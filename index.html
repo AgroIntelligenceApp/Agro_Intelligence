@@ -231,7 +231,8 @@
     <script>
         const supabaseUrl = 'https://keiydgyountsuzjybsng.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
-        const supabaseClient = supabase.create_client(supabaseUrl, supabaseKey);
+        // CORREÇÃO DO ERRO: createClient em vez de create_client
+        const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
         let mapa = null;
         let dadosTalhoes = [];
