@@ -46,8 +46,8 @@
         .login-box button { width: 100%; padding: 15px; background: #2d8659; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; margin-top: 15px; transition: all 0.3s; }
         .login-box button:hover { background: #1a472a; transform: translateY(-1px); }
         .login-box button:disabled { background: #999; cursor: not-allowed; transform: none; }
-        .login-box a { color: #25D366; text-decoration: none; font-weight: bold; }
-        #msg-erro-login { color: red; margin-top: 15px; font-size: 14px; min-height: 20px; font-weight: bold; }
+        .login-box a { color: #25D366; text-decoration: none; font-weight: bold; cursor: pointer; }
+        #msg-erro-login, #msg-cadastro { color: red; margin-top: 15px; font-size: 14px; min-height: 20px; font-weight: bold; }
         .dica-login { font-size: 12px; color: #888; margin-top: -5px; text-align: left; width: 100%; }
         
         /* CONTAINER DO OLHO DA SENHA (SVG PROFISSIONAL) */
@@ -134,26 +134,40 @@
             <h2>Agro Intelligence</h2>
             <p class="subtitulo">Plataforma de Inteligência Agrícola</p>
             
-            <form onsubmit="event.preventDefault(); fazerLogin();">
-                <input type="text" id="campo-whatsapp" placeholder="Seu WhatsApp (ex: (17) 99999-9999)" maxlength="15">
-                <p class="dica-login">Dica: Digite DDD + Número (11 dígitos).</p>
-                
-                <div class="input-senha-wrap">
-                    <input type="password" id="campo-senha" placeholder="Sua Senha">
-                    <div class="toggle-senha" id="toggle-senha" onclick="toggleSenha()">
-                        <svg id="eye-open" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                        <svg id="eye-closed" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            <!-- FORMULÁRIO DE LOGIN -->
+            <div id="wrap-login">
+                <form onsubmit="event.preventDefault(); fazerLogin();">
+                    <input type="text" id="campo-whatsapp" placeholder="Seu WhatsApp (ex: (17) 99999-9999)" maxlength="15">
+                    <p class="dica-login">Dica: Digite DDD + Número (11 dígitos).</p>
+                    <div class="input-senha-wrap">
+                        <input type="password" id="campo-senha" placeholder="Sua Senha">
+                        <div class="toggle-senha" id="toggle-senha" onclick="toggleSenha()">
+                            <svg id="eye-open" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <svg id="eye-closed" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        </div>
                     </div>
-                </div>
-                
-                <button type="submit" id="btn-entrar">Entrar</button>
-            </form>
-            
-            <div id="msg-erro-login"></div>
-            <p style="margin-top: 20px; font-size: 14px; color: #666;">
-                Esqueceu sua senha ou precisa de acesso?<br>
-                <a href="https://wa.me/5517997927252?text=Olá, preciso de ajuda com meu acesso na Agro Intelligence." target="_blank">Fale com o Suporte</a>
-            </p>
+                    <button type="submit" id="btn-entrar">Entrar</button>
+                </form>
+                <div id="msg-erro-login"></div>
+                <p style="margin-top: 20px; font-size: 14px; color: #666;">
+                    Não tem acesso? <a id="link-cadastro" onclick="toggleCadastro(true)">Solicite aqui</a>
+                </p>
+            </div>
+
+            <!-- FORMULÁRIO DE CADASTRO (SOLICITAÇÃO DE ACESSO) -->
+            <div id="wrap-cadastro" style="display:none;">
+                <form onsubmit="event.preventDefault(); enviarSolicitacao();">
+                    <input type="text" id="cad-fazenda" placeholder="Nome da Fazenda / Empresa" style="margin-top:0;">
+                    <input type="text" id="cad-nome" placeholder="Seu Nome Completo">
+                    <input type="text" id="cad-whatsapp" placeholder="Seu WhatsApp (ex: (17) 99999-9999)" maxlength="15">
+                    <input type="password" id="cad-senha" placeholder="Crie uma Senha (mín. 6 caracteres)" style="margin-bottom:0;">
+                    <button type="submit" id="btn-cadastrar" style="margin-top:15px;">Enviar Solicitação</button>
+                </form>
+                <div id="msg-cadastro"></div>
+                <p style="margin-top: 20px; font-size: 14px; color: #666;">
+                    Já tem acesso? <a id="link-login" onclick="toggleCadastro(false)">Voltar para Login</a>
+                </p>
+            </div>
             
             <div class="footer-login">
                 <p>&copy; 2026 Agro Intelligence<br>Plataforma de Inteligência Agrícola</p>
@@ -217,7 +231,7 @@
     <script>
         const supabaseUrl = 'https://keiydgyountsuzjybsng.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
-        const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+        const supabaseClient = supabase.create_client(supabaseUrl, supabaseKey);
 
         let mapa = null;
         let dadosTalhoes = [];
@@ -225,7 +239,7 @@
         let isMobile = window.innerWidth <= 768;
         let camadaDrone = null;
         let linkDroneCliente = null;
-        let modoMapa = 'ndvi'; // Padrão
+        let modoMapa = 'ndvi';
 
         function abrirListaMobile() { document.getElementById('painel-lateral').classList.add('aberto'); document.getElementById('overlay-mobile').classList.add('visivel'); }
         function fecharListaMobile() { document.getElementById('painel-lateral').classList.remove('aberto'); document.getElementById('overlay-mobile').classList.remove('visivel'); }
@@ -245,58 +259,31 @@
             }
         }
 
-        function toggleDrone() {
-            const btn = document.getElementById('btn-drone');
-            if (mapa.hasLayer(camadaDrone)) {
-                mapa.removeLayer(camadaDrone);
-                btn.innerText = "Visualizar Drone";
-                btn.style.background = "#2563eb";
-            } else {
-                camadaDrone = L.tileLayer(linkDroneCliente, { maxZoom: 22 });
-                camadaDrone.addTo(mapa);
-                btn.innerText = "Visualizar Satélite";
-                btn.style.background = "#1a472a";
-            }
-        }
-
-        window.onload = async () => {
-            window.addEventListener('resize', () => { isMobile = window.innerWidth <= 768; });
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            
-            const urlParams = new URLSearchParams(window.location.search);
-            const view = urlParams.get('view');
-            const mode = urlParams.get('mode');
-
-            if (session) {
-                const whatsapp = session.user.email.replace('@app.ndvi', '');
-                if (view !== 'map') {
-                    window.location.href = 'dashboard.html';
-                    return;
-                }
-                
-                // Lógica de Modo (Limites vs NDVI)
-                if (mode === 'limites') {
-                    modoMapa = 'limites';
-                    document.getElementById('titulo-pagina').innerText = "Limites da Fazenda";
-                    document.getElementById('wrap-cultura').style.display = 'none'; // Esconde seleção de cultura
-                    document.getElementById('btn-analisar').style.display = 'none'; // Esconde botão de analisar
-                } else {
-                    modoMapa = 'ndvi';
-                    document.getElementById('titulo-pagina').innerText = "Mapa NDVI";
-                }
-
-                await validarAcessoELoadar(whatsapp);
-            } else {
-                mostrarTela('login');
-            }
-        };
-
-        function mostrarTela(tela) {
-            document.getElementById('tela-login').style.display = tela === 'login' ? 'flex' : 'none';
-            document.getElementById('tela-app').style.display = tela === 'app' ? 'flex' : 'none';
+        // ALTERNAR ENTRE LOGIN E CADASTRO
+        function toggleCadastro(showCad) {
+            document.getElementById('wrap-login').style.display = showCad ? 'none' : 'block';
+            document.getElementById('wrap-cadastro').style.display = showCad ? 'block' : 'none';
+            document.getElementById('msg-erro-login').innerText = "";
+            document.getElementById('msg-cadastro').innerText = "";
         }
 
         function padronizarWhatsapp(numero) { let num = numero.replace(/\D/g, ''); if (num.length === 9) num = "17" + num; return num; }
+
+        // FUNÇÃO DE CADASTRO (SOLICITAÇÃO DE ACESSO)
+        async function enviarSolicitacao() {
+            const msgEl = document.getElementById('msg-cadastro'); const btn = document.getElementById('btn-cadastrar');
+            const whatsapp = padronizarWhatsapp(document.getElementById('cad-whatsapp').value);
+            const senha = document.getElementById('cad-senha').value;
+            
+            if (whatsapp.length < 11 || senha.length < 6) { msgEl.innerText = "❌ Dados inválidos ou senha muito curta."; return; }
+            btn.disabled = true; btn.innerText = "Enviando..."; msgEl.innerText = "";
+
+            const emailFake = whatsapp + "@app.ndvi";
+            const { data, error } = await supabaseClient.auth.signUp({ email: emailFake, password: senha });
+            
+            if (error) { msgEl.innerText = "❌ Erro: " + error.message; btn.disabled = false; btn.innerText = "Enviar Solicitação"; }
+            else { msgEl.style.color = "green"; msgEl.innerText = "✅ Solicitação enviada! Aguarde a liberação do administrador."; btn.innerText = "Solicitação Enviada"; }
+        }
 
         async function fazerLogin() {
             const msgErro = document.getElementById('msg-erro-login');
@@ -373,6 +360,56 @@
             buscarTalhoes();
         }
 
+        window.onload = async () => {
+            window.addEventListener('resize', () => { isMobile = window.innerWidth <= 768; });
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            const view = urlParams.get('view');
+            const mode = urlParams.get('mode');
+
+            if (session) {
+                const whatsapp = session.user.email.replace('@app.ndvi', '');
+                if (view !== 'map') {
+                    window.location.href = 'dashboard.html';
+                    return;
+                }
+                
+                if (mode === 'limites') {
+                    modoMapa = 'limites';
+                    document.getElementById('titulo-pagina').innerText = "Limites da Fazenda";
+                    document.getElementById('wrap-cultura').style.display = 'none'; 
+                    document.getElementById('btn-analisar').style.display = 'none'; 
+                } else {
+                    modoMapa = 'ndvi';
+                    document.getElementById('titulo-pagina').innerText = "Mapa NDVI";
+                }
+
+                await validarAcessoELoadar(whatsapp);
+            } else {
+                mostrarTela('login');
+            }
+        };
+
+        function mostrarTela(tela) {
+            document.getElementById('tela-login').style.display = tela === 'login' ? 'flex' : 'none';
+            document.getElementById('tela-app').style.display = tela === 'app' ? 'flex' : 'none';
+        }
+
+        function toggleDrone() {
+            const btn = document.getElementById('btn-drone');
+            if (mapa.hasLayer(camadaDrone)) {
+                mapa.removeLayer(camadaDrone);
+                btn.innerText = "Visualizar Drone";
+                btn.style.background = "#2563eb";
+            } else {
+                camadaDrone = L.tileLayer(linkDroneCliente, { maxZoom: 22 });
+                camadaDrone.addTo(mapa);
+                btn.innerText = "Visualizar Satélite";
+                btn.style.background = "#1a472a";
+            }
+        }
+
         async function buscarTalhoes() {
             const { data, error } = await supabaseClient.from('talhoes').select('id, codigo_talhao, codigo_bloco, geom, imagem_ndvi, data_ndvi, ndvi_medio, area_hectares').eq('cliente_id', clienteId).eq('tem_ndvi', true);
             if (!error) { dadosTalhoes = data; renderizarLista(dadosTalhoes); iniciarMapa(); }
@@ -435,7 +472,6 @@
                 try {
                     const geojson = typeof talhao.geom === 'string' ? JSON.parse(talhao.geom) : talhao.geom;
                     L.geoJSON(geojson, { style: { color: 'white', weight: 2, fillOpacity: 0 } }).addTo(mapa);
-                    // SÓ ADICIONA IMAGEM SE FOR MODO NDVI
                     if (talhao.imagem_ndvi && modoMapa === 'ndvi') { 
                         const bounds = L.geoJSON(geojson).getBounds(); 
                         const imageUrl = `data:image/png;base64,${talhao.imagem_ndvi}`; 
