@@ -6,9 +6,15 @@
     <title>Agro Intelligence | Painel</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        :root { --bg:#07130c; --tx:#e8f5ec; --mu:#9db8a8; --ac:#4ade80; --vd:rgba(255,255,255,.05); --bd:rgba(255,255,255,.1); }
-        * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif; background:var(--bg); color:var(--tx); min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
+        :root { --bg:#07130c; --tx:#e8f5ec; --mu:#b0c9ba; --ac:#4ade80; --vd:rgba(255,255,255,.05); --bd:rgba(255,255,255,.1); }
+        * { margin:0; padding:0; box-sizing:border-box; scrollbar-width:thin; scrollbar-color:#1f5a35 #07130c; }
+        html { color-scheme:dark; background:#07130c; }
+        ::-webkit-scrollbar { width:10px; height:10px; }
+        ::-webkit-scrollbar-track { background:#07130c; }
+        ::-webkit-scrollbar-thumb { background:#1f5a35; border-radius:9px; border:2px solid #07130c; }
+        ::-webkit-scrollbar-thumb:hover { background:#2f855a; }
+        ::-webkit-scrollbar-corner { background:#07130c; }
+        body { font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif; background:var(--bg); color:var(--tx); -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
         button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
         a { color:inherit; text-decoration:none; }
         .ic { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
@@ -22,7 +28,7 @@
         .top .ib:hover { background:rgba(255,255,255,.08); }
         .lg { width:36px; height:36px; border-radius:10px; background:#0a2414; border:1px solid rgba(74,222,128,.35); display:grid; place-items:center; padding:3px; }
         .lg img { width:100%; height:100%; object-fit:contain; }
-        .tt { font-weight:800; font-size:1.05rem; }
+        .tt { font-weight:700; font-size:1.05rem; }
         .grow { flex:1; }
         .user { display:flex; align-items:center; gap:10px; font-size:.9rem; }
         #user-avatar { width:34px; height:34px; border-radius:50%; background:rgba(74,222,128,.2); color:var(--ac); display:grid; place-items:center; font-weight:800; }
@@ -32,7 +38,7 @@
         /* MENU LATERAL */
         .shell { position:relative; z-index:1; display:flex; flex:1; }
         #sidebar { width:252px; flex:none; position:sticky; top:64px; height:calc(100vh - 64px); height:calc(100dvh - 64px); overflow-y:auto; padding:18px 14px; border-right:1px solid var(--bd); transition:width .25s, transform .3s; background:rgba(7,19,12,.4); }
-        #nome-cliente { font-size:1rem; font-weight:800; padding:0 8px 12px; border-bottom:1px solid var(--bd); margin-bottom:4px; }
+        #nome-cliente { font-size:1rem; font-weight:700; padding:0 8px 12px; border-bottom:1px solid var(--bd); margin-bottom:4px; }
         .cat { font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#7c9a88; margin:18px 8px 6px; }
         .mi { width:100%; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; font-size:.9rem; color:#c5dacd; text-align:left; transition:background .2s,color .2s; }
         .mi:hover { background:rgba(255,255,255,.07); color:#fff; }
@@ -47,13 +53,13 @@
 
         /* CONTEÚDO */
         main { flex:1; min-width:0; padding:32px 40px 40px; display:flex; flex-direction:column; gap:20px; }
-        h1 { font-size:1.9rem; font-weight:800; letter-spacing:-.01em; }
+        h1 { font-size:1.9rem; font-weight:700; letter-spacing:-.01em; }
         .sub { color:var(--mu); font-size:.9rem; margin-top:4px; }
         .g { background:var(--vd); border:1px solid var(--bd); border-radius:18px; padding:20px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
         .in { opacity:0; animation:subir .6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay:calc(.1s + var(--i,0) * .07s); }
         .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
         .l { font-size:.82rem; color:var(--mu); display:block; }
-        .v { font-size:1.75rem; font-weight:800; display:block; margin-top:6px; }
+        .v { font-size:1.75rem; font-weight:700; display:block; margin-top:6px; }
         .kpi small { display:block; font-size:.75rem; color:var(--mu); margin-top:10px; }
         .bar { height:6px; border-radius:9px; background:rgba(255,255,255,.1); margin-top:12px; overflow:hidden; }
         .bar span { display:block; height:100%; width:0; border-radius:9px; background:var(--ac); transition:width 1.1s cubic-bezier(.2,.8,.2,1) .3s; }
@@ -66,19 +72,19 @@
         .cg { display:grid; grid-template-columns:minmax(240px,1fr) 2fr; gap:22px; align-items:center; }
         .tm { display:flex; align-items:center; gap:14px; }
         #clima-icone svg { display:block; filter:drop-shadow(0 4px 14px rgba(0,0,0,.35)); }
-        #clima-temp { font-size:3.4rem; font-weight:800; line-height:1; }
-        #clima-condicao { margin-top:6px; font-weight:600; }
+        #clima-temp { font-size:3.4rem; font-weight:600; line-height:1; }
+        #clima-condicao { margin-top:6px; font-weight:500; font-size:1.05rem; }
         .sn { font-size:.78rem; color:var(--mu); margin-top:2px; }
         .sts { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
         .st { background:rgba(255,255,255,.07); border-radius:14px; padding:13px 14px; }
         .st span { font-size:.75rem; color:var(--mu); }
-        .st b { display:block; font-size:1.25rem; margin-top:4px; }
-        #clima-aviso { margin-top:16px; display:flex; gap:14px; align-items:flex-start; padding:16px; border-radius:14px; background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.12); }
+        .st b { display:block; font-size:1.25rem; font-weight:600; margin-top:4px; }
+        #clima-aviso { margin-top:16px; display:flex; gap:14px; align-items:flex-start; padding:16px; border-radius:14px; background:rgba(4,14,9,.78); border:1px solid rgba(255,255,255,.14); }
         #clima-aviso.n0 { border-color:rgba(74,222,128,.45); } #clima-aviso.n1 { border-color:rgba(250,204,21,.5); } #clima-aviso.n2 { border-color:rgba(248,113,113,.6); }
-        #aviso-badge { font-size:.72rem; font-weight:800; padding:5px 12px; border-radius:99px; white-space:nowrap; background:#4ade80; color:#052e16; }
+        #aviso-badge { font-size:.72rem; font-weight:700; padding:5px 12px; border-radius:99px; white-space:nowrap; background:#4ade80; color:#052e16; }
         .n1 #aviso-badge { background:#facc15; color:#422006; } .n2 #aviso-badge { background:#f87171; color:#450a0a; }
-        #aviso-titulo { font-weight:800; font-size:1rem; }
-        #clima-aviso-texto { font-size:.85rem; color:#c5dacd; margin-top:4px; line-height:1.55; }
+        #aviso-titulo { font-weight:700; font-size:1.08rem; letter-spacing:.01em; color:#fff; }
+        #clima-aviso-texto { font-size:.9rem; font-weight:400; color:#e1eee5; margin-top:6px; line-height:1.65; }
         #clima-aviso-texto div + div { margin-top:4px; }
 
         /* ALERTAS */
