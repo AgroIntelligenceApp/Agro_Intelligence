@@ -40,11 +40,6 @@
         #sidebar { width:252px; flex:none; position:sticky; top:64px; height:calc(100vh - 64px); height:calc(100dvh - 64px); overflow-y:auto; padding:18px 14px; border-right:1px solid var(--bd); transition:width .25s, transform .3s; background:rgba(7,19,12,.4); }
         #nome-cliente { display:none; font-size:1rem; font-weight:700; padding:0 8px 12px; border-bottom:1px solid var(--bd); margin-bottom:4px; }
         .cat { font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#7c9a88; margin:18px 8px 6px; }
-        .nav-sep { height:1px; background:var(--bd); margin:12px 8px; }
-        .mi[aria-current="page"] { background:rgba(74,222,128,.16); color:var(--ac); font-weight:700; box-shadow:inset 3px 0 0 var(--ac); }
-        .mi:focus-visible { outline-offset:-2px; }
-        .menu-note { margin:8px 10px 4px; color:#7c9a88; font-size:.72rem; line-height:1.45; }
-        body.mini .menu-note { display:none; }
         .mi { width:100%; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; font-size:.9rem; color:#c5dacd; text-align:left; transition:background .2s,color .2s; }
         .mi:hover { background:rgba(255,255,255,.07); color:#fff; }
         .mi.active { background:rgba(74,222,128,.16); color:var(--ac); font-weight:700; box-shadow:inset 3px 0 0 var(--ac); }
@@ -100,6 +95,28 @@
         .al b { display:block; color:#fff; font-size:.95rem; margin-bottom:3px; }
         .gt { font-weight:700; margin-bottom:14px; }
 
+        /* STATUS DE CADASTRO (Alertas e Recomendações) */
+        #status-cadastro-container { display:flex; flex-direction:column; gap:14px; }
+        .sc-item { padding:16px 16px 14px; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid var(--bd); transition:border-color .3s, background .3s; }
+        .sc-item.completo { background:rgba(74,222,128,.08); border-color:rgba(74,222,128,.45); }
+        .sc-item.parcial { background:rgba(250,204,21,.06); border-color:rgba(250,204,21,.4); }
+        .sc-item.pendente { background:rgba(248,113,113,.06); border-color:rgba(248,113,113,.4); }
+        .sc-cab { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
+        .sc-tit { font-weight:700; font-size:.98rem; color:#fff; display:flex; align-items:center; gap:8px; }
+        .sc-bdg { font-size:.72rem; font-weight:800; padding:5px 12px; border-radius:99px; white-space:nowrap; letter-spacing:.02em; }
+        .sc-bdg.ok { background:#4ade80; color:#052e16; }
+        .sc-bdg.quase { background:#facc15; color:#422006; }
+        .sc-bdg.falta { background:#f87171; color:#450a0a; }
+        .sc-bar { height:8px; border-radius:9px; background:rgba(255,255,255,.1); overflow:hidden; }
+        .sc-bar span { display:block; height:100%; width:0; border-radius:9px; transition:width 1.1s cubic-bezier(.2,.8,.2,1) .3s; }
+        .sc-bar span.ok { background:#4ade80; }
+        .sc-bar span.quase { background:#facc15; }
+        .sc-bar span.falta { background:#f87171; }
+        .sc-msg { display:block; font-size:.85rem; color:var(--mu); margin-top:10px; line-height:1.55; }
+        .sc-msg strong { color:#fff; font-weight:700; }
+        .sc-resumo { display:flex; gap:8px; align-items:center; margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,.25); font-size:.78rem; color:var(--mu); }
+        .sc-resumo b { color:#fff; font-weight:700; }
+
         /* NAVEGAÇÃO INFERIOR (CELULAR) */
         .bn { display:none; position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(7,19,12,.88); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-top:1px solid var(--bd); padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px)); grid-template-columns:repeat(5,1fr); }
         .bn a, .bn button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 0; font-size:.72rem; color:#b6cdbf; border-radius:12px; }
@@ -154,27 +171,23 @@
             <h2 id="nome-cliente"></h2>
 
             <div class="cat">Principal</div>
-            <a href="dashboard.html" class="mi active" aria-current="page"><span data-i="home"></span><span class="tx">Visão Geral</span></a>
-            <a href="#alertas" class="mi"><span data-i="alert"></span><span class="tx">Alertas & Recomendações</span></a>
+            <a href="dashboard.html" class="mi active"><span data-i="home"></span><span class="tx">Visão Geral</span></a>
+            <a href="index.html?view=map&mode=limites" class="mi"><span data-i="map"></span><span class="tx">Mapas</span></a>
 
-            <div class="cat">Gestão da fazenda</div>
-            <a href="index.html?view=map&mode=limites" class="mi"><span data-i="map"></span><span class="tx">Mapas & Talhões</span></a>
+            <div class="cat">Agronômico</div>
+            <button type="button" id="menu-dev" class="mi locked" onclick="checkLock('agronomico')"><span data-i="sprout"></span><span class="tx">Desenvolvimento</span><i class="bd">Pro</i></button>
+            <button type="button" id="menu-pragas" class="mi locked" onclick="checkLock('pragas')"><span data-i="bug"></span><span class="tx">Pragas e Doenças</span><i class="bd">Pro</i></button>
+            <button type="button" id="menu-solo" class="mi locked" onclick="checkLock('solo')"><span data-i="flask"></span><span class="tx">Análise de Solo</span><i class="bd">Pro</i></button>
+            <button type="button" id="menu-qualidade" class="mi locked" onclick="checkLock('qualidade')"><span data-i="trend"></span><span class="tx">Qualidade</span><i class="bd">Pro</i></button>
 
-            <div class="cat">Agronomia</div>
-            <a href="index.html?view=map&mode=ndvi" class="mi"><span data-i="layers"></span><span class="tx">Monitoramento da Lavoura</span></a>
-            <button type="button" id="menu-dev" class="mi locked" onclick="checkLock('agronomico')"><span data-i="sprout"></span><span class="tx">Desenvolvimento da Cultura</span><i class="bd">Pro</i></button>
-            <button type="button" id="menu-pragas" class="mi locked" onclick="checkLock('pragas')"><span data-i="bug"></span><span class="tx">Pragas & Doenças</span><i class="bd">Pro</i></button>
-            <button type="button" id="menu-solo" class="mi locked" onclick="checkLock('solo')"><span data-i="flask"></span><span class="tx">Solo & Fertilidade</span><i class="bd">Pro</i></button>
-            <button type="button" id="menu-qualidade" class="mi locked" onclick="checkLock('qualidade')"><span data-i="trend"></span><span class="tx">Colheita & Qualidade</span><i class="bd">Pro</i></button>
-            <a href="chuvas.html" class="mi"><span data-i="rain"></span><span class="tx">Clima</span></a>
-
-            <div class="cat">Gestão de resultados</div>
-            <a href="kpi.html" class="mi"><span data-i="bars"></span><span class="tx">Desempenho</span></a>
-            <a href="relatorios.html" class="mi"><span data-i="report"></span><span class="tx">Relatórios</span></a>
+            <div class="cat">Monitoramento</div>
+            <a href="index.html?view=map&mode=ndvi" class="mi"><span data-i="layers"></span><span class="tx">NDVI</span></a>
+            <a href="chuvas.html" class="mi"><span data-i="rain"></span><span class="tx">Clima e Chuva</span></a>
+            <a href="kpi.html" class="mi"><span data-i="bars"></span><span class="tx">Indicadores</span></a>
+            <button type="button" class="mi locked" onclick="alert('Módulo em desenvolvimento.')"><span data-i="tractor"></span><span class="tx">Operações</span><i class="bd">Em breve</i></button>
 
             <div class="cat">Sistema</div>
             <a href="configuracoes.html" class="mi"><span data-i="gear"></span><span class="tx">Configurações</span></a>
-            <p class="menu-note">Custos, rentabilidade e operações podem ser adicionados quando esses módulos estiverem disponíveis.</p>
         </aside>
 
         <main>
@@ -223,8 +236,13 @@
                 </div>
             </section>
 
-            <section class="g in" style="--i:6" id="alertas">
-                <h3 class="gt">Alertas & recomendações — variação de vigor</h3>
+            <section class="g in" style="--i:6">
+                <h3 class="gt">Alertas e Recomendações de Cadastro</h3>
+                <div id="status-cadastro-container"><p class="sub">Verificando cadastros...</p></div>
+            </section>
+
+            <section class="g in" style="--i:7">
+                <h3 class="gt">Variação de vigor (queda de biomassa)</h3>
                 <div id="variacoes-container"><p class="sub">Verificando talhões...</p></div>
             </section>
         </main>
@@ -233,8 +251,8 @@
     <nav class="bn" aria-label="Navegação principal">
         <a href="dashboard.html" class="on"><span data-i="home"></span>Início</a>
         <a href="index.html?view=map&mode=limites"><span data-i="map"></span>Mapas</a>
-        <a href="kpi.html"><span data-i="bars"></span>Desempenho</a>
-        <a href="relatorios.html"><span data-i="report"></span>Relatórios</a>
+        <a href="index.html?view=map&mode=ndvi"><span data-i="layers"></span>NDVI</a>
+        <a href="chuvas.html"><span data-i="rain"></span>Clima</a>
         <button type="button" onclick="toggleSidebar()"><span data-i="more"></span>Mais</button>
     </nav>
 
@@ -242,6 +260,17 @@
         const supabaseClient = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
         let permissoes = {};
         let dadosTalhoesDashboard = [];
+
+        // ====== CONFIGURAÇÃO DE CATEGORIAS DE CADASTRO ======
+        // Defina aqui quais colunas da tabela "talhoes" pertencem a cada categoria.
+        // O sistema vai verificar, talhão por talhão, quantos desses campos estão preenchidos
+        // e calcular o % de cadastro completo para cada categoria.
+        // IMPORTANTE: ajuste os nomes dos campos conforme as colunas reais do seu banco Supabase.
+        const CATEGORIAS_CADASTRO = {
+            'Maturação': ['ndvi_medio', 'ndvi_medio_anterior', 'estagio_maturacao', 'brix', 'data_colheita_prevista', 'variedade'],
+            'Ambiente de Produção': ['tipo_plantio', 'area_hectares', 'geom', 'tipo_solo', 'irrigacao', 'topografia'],
+            'Identificação do Talhão': ['codigo_talhao', 'codigo_bloco', 'area_hectares', 'geom', 'tipo_plantio']
+        };
 
         // ====== ÍCONES (linha) ======
         const ICONS = {
@@ -259,7 +288,6 @@
             gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
             alert: '<path d="M12 3 2 20h20zM12 10v5M12 18v.01"/>',
             check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
-            report: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
             more: '<circle cx="5" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="19" cy="12" r="1.500"/>'
         };
         function injetarIcones(raiz) {
@@ -285,6 +313,127 @@
             })(t0);
         }
 
+        // ====== STATUS DE CADASTRO (Alertas e Recomendações) ======
+        // Calcula o % de campos preenchidos por categoria, em todos os talhões do cliente
+        function calcularStatusCadastro(talhoes) {
+            const resultados = {};
+            if (!talhoes || talhoes.length === 0) {
+                for (const cat of Object.keys(CATEGORIAS_CADASTRO)) {
+                    resultados[cat] = { pct: 0, completo: false, faltam: 100, preenchidos: 0, total: 0, talhoesSemCadastro: 0, totalTalhoes: 0 };
+                }
+                return resultados;
+            }
+
+            for (const [categoria, campos] of Object.entries(CATEGORIAS_CADASTRO)) {
+                let totalPreenchidos = 0;
+                const totalEsperado = campos.length * talhoes.length;
+                let talhoesCompletos = 0;
+
+                talhoes.forEach(t => {
+                    let camposPreenchidosTalhao = 0;
+                    campos.forEach(campo => {
+                        const valor = t[campo];
+                        // considera preenchido: não é nulo, não é undefined, não é string vazia
+                        const ok = valor !== null && valor !== undefined && !(typeof valor === 'string' && valor.trim() === '');
+                        if (ok) { totalPreenchidos++; camposPreenchidosTalhao++; }
+                    });
+                    if (camposPreenchidosTalhao === campos.length) talhoesCompletos++;
+                });
+
+                const pct = totalEsperado > 0 ? Math.round((totalPreenchidos / totalEsperado) * 100) : 0;
+                resultados[categoria] = {
+                    pct: pct,
+                    completo: pct === 100,
+                    faltam: 100 - pct,
+                    preenchidos: totalPreenchidos,
+                    total: totalEsperado,
+                    talhoesCompletos: talhoesCompletos,
+                    totalTalhoes: talhoes.length
+                };
+            }
+            return resultados;
+        }
+
+        // Renderiza o status de cadastro na seção "Alertas e Recomendações de Cadastro"
+        function renderizarStatusCadastro(status) {
+            const container = document.getElementById('status-cadastro-container');
+            if (!container) return;
+
+            const categorias = Object.entries(status);
+            if (categorias.length === 0) {
+                container.innerHTML = `<div class="al v"><span data-i="check"></span><div><b>Nenhuma categoria configurada</b>Edite CATEGORIAS_CADASTRO no script.</div></div>`;
+                injetarIcones(container);
+                return;
+            }
+
+            // Verifica se existem talhões cadastrados
+            const temTalhoes = categorias.some(([, d]) => d.totalTalhoes > 0);
+            if (!temTalhoes) {
+                container.innerHTML = `<div class="al r"><span data-i="alert"></span><div><b>Nenhum talhão cadastrado</b>Cadastre ao menos um talhão para que o sistema calcule o status de cadastro por categoria.</div></div>`;
+                injetarIcones(container);
+                return;
+            }
+
+            container.innerHTML = categorias.map(([nome, d]) => {
+                // Define nível visual: 100% = completo, 50-99% = parcial, 0-49% = pendente
+                let nivel, badge, badgeTexto, msg;
+                if (d.pct === 100) {
+                    nivel = 'completo';
+                    badge = 'ok';
+                    badgeTexto = 'Item completado';
+                    msg = `<strong>${nome}</strong>: cadastro <strong>100% completo</strong>. Todos os ${d.totalTalhoes} talhões possuem os campos obrigatórios preenchidos. Sistema pronto para esta categoria.`;
+                } else if (d.pct >= 50) {
+                    nivel = 'parcial';
+                    badge = 'quase';
+                    badgeTexto = `Faltam ${d.faltam}%`;
+                    msg = `<strong>${nome}</strong>: falta cadastro em <strong>${d.faltam}%</strong> para completar. ${d.preenchidos} de ${d.total} campos preenchidos (${d.talhoesCompletos}/${d.totalTalhoes} talhões 100% preenchidos).`;
+                } else {
+                    nivel = 'pendente';
+                    badge = 'falta';
+                    badgeTexto = `Faltam ${d.faltam}%`;
+                    msg = `<strong>${nome}</strong>: falta cadastro em <strong>${d.faltam}%</strong> para completar. Apenas ${d.preenchidos} de ${d.total} campos preenchidos (${d.talhoesCompletos}/${d.totalTalhoes} talhões 100% preenchidos). Complemente os dados para o sistema rodar perfeitamente.`;
+                }
+                return `
+                    <div class="sc-item ${nivel}">
+                        <div class="sc-cab">
+                            <span class="sc-tit">${nome}</span>
+                            <span class="sc-bdg ${badge}">${badgeTexto}</span>
+                        </div>
+                        <div class="sc-bar"><span class="${badge}" data-pct="${d.pct}"></span></div>
+                        <span class="sc-msg">${msg}</span>
+                        <div class="sc-resumo">
+                            <span><b>${d.pct}%</b> concluído</span>
+                            <span>·</span>
+                            <span><b>${d.talhoesCompletos}/${d.totalTalhoes}</b> talhões 100%</span>
+                            <span>·</span>
+                            <span><b>${d.preenchidos}/${d.total}</b> campos</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Anima as barras de progresso
+            setTimeout(() => {
+                container.querySelectorAll('.sc-bar span').forEach(span => {
+                    span.style.width = (span.dataset.pct || 0) + '%';
+                });
+            }, 50);
+
+            // Mensagem final com recomendação geral
+            const todosCompletos = categorias.every(([, d]) => d.completo);
+            const resumoFinal = document.createElement('div');
+            resumoFinal.className = 'sc-resumo';
+            resumoFinal.style.marginTop = '0';
+            if (todosCompletos) {
+                resumoFinal.innerHTML = `<span data-i="check" style="display:inline-flex;color:#4ade80"></span><span><b>Todos os cadastros estão 100% completos.</b> O sistema está pronto para rodar perfeitamente.</span>`;
+            } else {
+                const pendentes = categorias.filter(([, d]) => !d.completo).map(([n]) => n).join(', ');
+                resumoFinal.innerHTML = `<span data-i="alert" style="display:inline-flex;color:#facc15"></span><span><b>Pendente:</b> ${pendentes}. Complemente os cadastros para que o sistema rode perfeitamente.</span>`;
+            }
+            container.appendChild(resumoFinal);
+            injetarIcones(container);
+        }
+
         window.onload = async () => {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session) { window.location.href = 'index.html'; return; }
@@ -298,13 +447,14 @@
                 clienteId = usuario.cliente_id;
                 nomeUsuario = usuario.nome || "Cliente";
             } else {
-                let { data: cli } = await supabaseClient.from('clientes').select('id, nome').eq('whatsapp', whatsapp).maybeSingle();
-                if (cli) { clienteId = cli.id; nomeUsuario = cli.nome || "Cliente"; }
+                let { data: cliBusca } = await supabaseClient.from('clientes').select('id, nome').eq('whatsapp', whatsapp).maybeSingle();
+                if (cliBusca) { clienteId = cliBusca.id; nomeUsuario = cliBusca.nome || "Cliente"; }
             }
 
             if (!clienteId) { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; return; }
 
-            const { data: cli } = await supabaseClient.from('clientes').select('id, nome, mod_qualidade, mod_pragas, mod_agronomico, mod_solo').eq('id', clienteId).single();
+            const { data: cli, error: errCli } = await supabaseClient.from('clientes').select('id, nome, mod_qualidade, mod_pragas, mod_agronomico, mod_solo').eq('id', clienteId).single();
+            if (errCli) { console.error('Erro ao buscar cliente:', errCli); }
 
             if (cli) {
                 const hora = new Date().getHours();
@@ -321,11 +471,17 @@
                 permissoes = cli;
                 atualizarMenuPermissoes();
 
-                const { data: talhoes } = await supabaseClient.from('talhoes').select('codigo_talhao, codigo_bloco, geom, area_hectares, tipo_plantio, ndvi_medio, ndvi_medio_anterior').eq('cliente_id', clienteId);
+                // Busca TODAS as colunas da tabela talhoes (necessário para calcular o status de cadastro por categoria)
+                const { data: talhoes, error: errTalhoes } = await supabaseClient.from('talhoes').select('*').eq('cliente_id', clienteId);
+                if (errTalhoes) { console.error('Erro ao buscar talhões:', errTalhoes); }
                 if (talhoes) {
                     dadosTalhoesDashboard = talhoes;
                     let tg=0, tp=0, ts=0;
                     let alertas = [];
+
+                    // Renderiza o status de cadastro (Alertas e Recomendações)
+                    const statusCadastro = calcularStatusCadastro(talhoes);
+                    renderizarStatusCadastro(statusCadastro);
 
                     talhoes.forEach(t => {
                         let area = t.area_hectares || (t.geom ? calcArea(typeof t.geom === 'string' ? JSON.parse(t.geom) : t.geom) : 0);
@@ -398,14 +554,6 @@
             }
         }
         function checkLock(modulo) { alert('Módulo Bloqueado! Contate o suporte para liberar.'); }
-        document.querySelectorAll('#sidebar a[href^="#"]').forEach(link => {
-            link.addEventListener('click', () => {
-                if (window.innerWidth <= 860) {
-                    document.getElementById('sidebar').classList.remove('open');
-                    document.getElementById('overlay').classList.remove('open');
-                }
-            });
-        });
         function toggleSidebar() {
             if (window.innerWidth <= 860) {
                 document.getElementById('sidebar').classList.toggle('open');
