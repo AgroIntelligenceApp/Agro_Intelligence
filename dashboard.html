@@ -38,7 +38,7 @@
         /* MENU LATERAL */
         .shell { position:relative; z-index:1; display:flex; flex:1; }
         #sidebar { width:252px; flex:none; position:sticky; top:64px; height:calc(100vh - 64px); height:calc(100dvh - 64px); overflow-y:auto; padding:18px 14px; border-right:1px solid var(--bd); transition:width .25s, transform .3s; background:rgba(7,19,12,.4); }
-        #nome-cliente { font-size:1rem; font-weight:700; padding:0 8px 12px; border-bottom:1px solid var(--bd); margin-bottom:4px; }
+        #nome-cliente { display:none; font-size:1rem; font-weight:700; padding:0 8px 12px; border-bottom:1px solid var(--bd); margin-bottom:4px; }
         .cat { font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#7c9a88; margin:18px 8px 6px; }
         .mi { width:100%; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; font-size:.9rem; color:#c5dacd; text-align:left; transition:background .2s,color .2s; }
         .mi:hover { background:rgba(255,255,255,.07); color:#fff; }
@@ -49,7 +49,7 @@
         .bd.ok { background:rgba(74,222,128,.18); color:var(--ac); }
         body.mini #sidebar { width:76px; }
         body.mini .mi .tx, body.mini .bd, body.mini .cat, body.mini #nome-cliente { display:none; }
-        #overlay { display:none; position:fixed; inset:64px 0 0 0; background:rgba(0,0,0,.55); z-index:25; }
+        #overlay { display:none; position:fixed; inset:64px 0 0 0; background:rgba(0,0,0,.55); z-index:35; }
 
         /* CONTEÚDO */
         main { flex:1; min-width:0; padding:32px 40px 40px; display:flex; flex-direction:column; gap:20px; }
@@ -104,7 +104,7 @@
         @keyframes respirar { 0%,100% { opacity:.75; } 50% { opacity:1; } }
 
         @media (max-width:860px) {
-            #sidebar { position:fixed; left:0; top:64px; z-index:26; width:280px; transform:translateX(-100%); background:#0a1a10; }
+            #sidebar { position:fixed; left:0; top:64px; bottom:0; height:auto; z-index:40; width:280px; transform:translateX(-100%); background:#0a1a10; padding-bottom:calc(32px + env(safe-area-inset-bottom,0px)); overscroll-behavior:contain; }
             #sidebar.open { transform:none; }
             #overlay.open { display:block; }
             .bn { display:grid; }
@@ -114,7 +114,7 @@
             .v { font-size:1.3rem; }
             .cg { grid-template-columns:1fr; }
             .sts { grid-template-columns:repeat(2,1fr); }
-            #header-nome, .tt { display:none; }
+            .tt { display:none; }
             #clima-aviso { flex-direction:column; gap:10px; }
         }
         @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } .in { opacity:1 !important; } }
@@ -138,14 +138,15 @@
         <div class="lg"><img src="logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
         <span class="tt">Agro Intelligence</span>
         <div class="grow"></div>
-        <div class="user"><div id="user-avatar"></div><span id="header-nome">Carregando...</span></div>
+        <a class="ib" href="configuracoes.html" aria-label="Configurações" title="Configurações"><span data-i="gear"></span></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
         <button class="btn-logout" onclick="deslogar()">Sair</button>
     </header>
 
     <div class="shell">
         <div id="overlay" onclick="toggleSidebar()"></div>
         <aside id="sidebar">
-            <h2 id="nome-cliente">Carregando...</h2>
+            <h2 id="nome-cliente"></h2>
 
             <div class="cat">Principal</div>
             <a href="dashboard.html" class="mi active"><span data-i="home"></span><span class="tx">Visão Geral</span></a>
@@ -174,10 +175,10 @@
             </div>
 
             <div class="kpis">
-                <div class="g kpi in" style="--i:1"><span class="l">Área Total</span><b class="v" id="card-area" style="color:var(--ac)">0 ha</b><small>Soma de todos os talhões</small></div>
+                <div class="g kpi in" style="--i:1"><span class="l">Área Total</span><b class="v" id="card-area" style="color:var(--ac)">0 ha</b></div>
                 <div class="g kpi in" style="--i:2"><span class="l">Área Plantio</span><b class="v" id="card-plantio">0 ha</b><div class="bar"><span id="bar-plantio" style="background:#60a5fa"></span></div><small id="pct-plantio">0% da área total</small></div>
                 <div class="g kpi in" style="--i:3"><span class="l">Área Soca</span><b class="v" id="card-soca">0 ha</b><div class="bar"><span id="bar-soca"></span></div><small id="pct-soca">0% da área total</small></div>
-                <div class="g kpi in" style="--i:4"><span class="l">Talhões</span><b class="v" id="card-talhoes" style="color:#facc15">0</b><small>Cadastrados na fazenda</small></div>
+                <div class="g kpi in" style="--i:4"><span class="l">Talhões</span><b class="v" id="card-talhoes" style="color:#facc15">0</b></div>
             </div>
 
             <!-- CARD DE CLIMA EM TEMPO REAL -->
@@ -302,8 +303,9 @@
                 const pNome = nomeUsuario.split(" ")[0];
                 document.getElementById('saudacao').innerText = saud;
                 document.getElementById('nome-saudacao').innerText = pNome;
-                document.getElementById('header-nome').innerText = pNome;
-                document.getElementById('nome-cliente').innerText = cli.nome || "Cliente";
+                document.getElementById('user-avatar').title = nomeUsuario;
+                const nc = (cli.nome || '').trim().toLowerCase(), nu = nomeUsuario.trim().toLowerCase();
+                if (nc && !nc.includes(nu) && !nu.includes(nc)) { const h = document.getElementById('nome-cliente'); h.innerText = cli.nome; h.style.display = 'block'; }
                 document.getElementById('user-avatar').innerText = pNome.charAt(0).toUpperCase();
 
                 permissoes = cli;
