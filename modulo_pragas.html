@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Agro Intelligence | Pragas e Doenças</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --bg:#07130c; --tx:#e8f5ec; --mu:#b0c9ba; --ac:#4ade80; --vd:rgba(255,255,255,.05); --bd:rgba(255,255,255,.1); }
+        * { margin:0; padding:0; box-sizing:border-box; scrollbar-width:thin; scrollbar-color:#1f5a35 #07130c; }
+        html { color-scheme:dark; background:#07130c; }
+        ::-webkit-scrollbar { width:10px; height:10px; }
+        ::-webkit-scrollbar-track { background:#07130c; }
+        ::-webkit-scrollbar-thumb { background:#1f5a35; border-radius:9px; border:2px solid #07130c; }
+        ::-webkit-scrollbar-thumb:hover { background:#2f855a; }
+        ::-webkit-scrollbar-corner { background:#07130c; }
+        body { font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif; background:var(--bg); color:var(--tx); -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
+        button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+        a { color:inherit; text-decoration:none; }
+        .ic { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+        :focus-visible { outline:2px solid #bbf7d0; outline-offset:2px; }
+
+        .bgf { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(900px 500px at 85% -5%,rgba(74,222,128,.15),transparent 60%),radial-gradient(700px 500px at 0% 100%,rgba(47,133,90,.18),transparent 60); animation:respirar 12s ease-in-out infinite; }
+
+        /* TOPO */
+        .top { position:sticky; top:0; z-index:30; height:64px; display:flex; align-items:center; gap:12px; padding:0 18px; background:rgba(7,19,12,.72); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--bd); }
+        .top .ib { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; }
+        .top .ib:hover { background:rgba(255,255,255,.08); }
+        .lg { width:36px; height:36px; border-radius:10px; background:#0a2414; border:1px solid rgba(74,222,128,.35); display:grid; place-items:center; padding:3px; }
+        .lg img { width:100%; height:100%; object-fit:contain; }
+        .tt { font-weight:700; font-size:1.05rem; }
+        .grow { flex:1; }
+        .user { display:flex; align-items:center; gap:10px; font-size:.9rem; }
+        #user-avatar { width:34px; height:34px; border-radius:50%; background:rgba(74,222,128,.2); color:var(--ac); display:grid; place-items:center; font-weight:800; }
+        .btn-logout { background:rgba(248,113,113,.15); color:#fecaca; border:1px solid rgba(248,113,113,.4); padding:8px 16px; border-radius:10px; font-weight:700; font-size:.85rem; transition:background .2s; }
+        .btn-logout:hover { background:rgba(248,113,113,.3); }
+
+        /* MENU LATERAL */
+        .shell { position:relative; z-index:1; display:flex; flex:1; }
+        #sidebar { width:252px; flex:none; position:sticky; top:64px; height:calc(100vh - 64px); height:calc(100dvh - 64px); overflow-y:auto; padding:18px 14px; border-right:1px solid var(--bd); transition:width .25s, transform .3s; background:rgba(7,19,12,.4); }
+        #nome-cliente { display:none; font-size:1rem; font-weight:700; padding:0 8px 12px; border-bottom:1px solid var(--bd); margin-bottom:4px; }
+        .cat { font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#7c9a88; margin:18px 8px 6px; }
+        .mi { width:100%; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; font-size:.9rem; color:#c5dacd; text-align:left; transition:background .2s,color .2s; }
+        .mi:hover { background:rgba(255,255,255,.07); color:#fff; }
+        .mi.active { background:rgba(74,222,128,.16); color:var(--ac); font-weight:700; box-shadow:inset 3px 0 0 var(--ac); }
+        .mi.locked { color:#7c9a88; cursor:not-allowed; }
+        .mi .tx { flex:1; white-space:nowrap; }
+        .bd { font-size:.65rem; font-weight:700; padding:2px 8px; border-radius:99px; background:rgba(255,255,255,.1); color:#b6cdbf; font-style:normal; }
+        .bd.ok { background:rgba(74,222,128,.18); color:var(--ac); }
+        body.mini #sidebar { width:76px; }
+        body.mini .mi .tx, body.mini .bd, body.mini .cat, body.mini #nome-cliente { display:none; }
+        #overlay { display:none; position:fixed; inset:64px 0 0 0; background:rgba(0,0,0,.55); z-index:35; }
+
+        /* CONTEÚDO */
+        main { flex:1; min-width:0; padding:32px 40px 40px; display:flex; flex-direction:column; gap:20px; }
+        h1 { font-size:1.9rem; font-weight:700; letter-spacing:-.01em; }
+        .sub { color:var(--mu); font-size:.9rem; margin-top:4px; }
+        .g { background:var(--vd); border:1px solid var(--bd); border-radius:18px; padding:20px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
+        .in { opacity:0; animation:subir .6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay:calc(.1s + var(--i,0) * .07s); }
+        .gt { font-weight:700; margin-bottom:14px; }
+
+        /* KPIs DE FAIXA DE MONITORAMENTO */
+        .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+        .kpi { position:relative; overflow:hidden; }
+        .kpi .l { font-size:.82rem; color:var(--mu); display:block; }
+        .kpi .v { font-size:1.75rem; font-weight:700; display:block; margin-top:6px; }
+        .kpi small { display:block; font-size:.75rem; color:var(--mu); margin-top:10px; }
+        .kpi .tag { position:absolute; top:14px; right:14px; font-size:.68rem; font-weight:800; padding:3px 10px; border-radius:99px; }
+        .tag.urgent { background:rgba(248,113,113,.2); color:#fecaca; border:1px solid rgba(248,113,113,.4); }
+        .tag.warn { background:rgba(250,204,21,.2); color:#fde68a; border:1px solid rgba(250,204,21,.4); }
+        .tag.ok { background:rgba(74,222,128,.2); color:#bbf7d0; border:1px solid rgba(74,222,128,.4); }
+
+        /* FILTROS */
+        .filtros { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }
+        .filtros select, .filtros input { background:rgba(255,255,255,.06); border:1px solid var(--bd); color:var(--tx); padding:9px 14px; border-radius:10px; font-size:.85rem; font-family:inherit; }
+        .filtros select:focus, .filtros input:focus { outline:2px solid var(--ac); outline-offset:1px; }
+        .filtros label { font-size:.8rem; color:var(--mu); }
+
+        /* TABELA DE TALHÕES APTOS */
+        .tab-wrap { overflow-x:auto; border-radius:12px; border:1px solid var(--bd); }
+        table { width:100%; border-collapse:collapse; font-size:.85rem; min-width:680px; }
+        thead th { background:rgba(255,255,255,.05); padding:12px 14px; text-align:left; font-weight:700; color:#c5dacd; font-size:.78rem; letter-spacing:.04em; text-transform:uppercase; border-bottom:1px solid var(--bd); }
+        tbody td { padding:12px 14px; border-bottom:1px solid rgba(255,255,255,.05); }
+        tbody tr:hover { background:rgba(74,222,128,.05); }
+        tbody tr:last-child td { border-bottom:0; }
+        .badge-faixa { font-size:.72rem; font-weight:800; padding:3px 10px; border-radius:99px; white-space:nowrap; }
+        .badge-faixa.f0 { background:rgba(74,222,128,.18); color:#bbf7d0; }
+        .badge-faixa.f1 { background:rgba(250,204,21,.18); color:#fde68a; }
+        .badge-faixa.f2 { background:rgba(248,113,113,.18); color:#fecaca; }
+        .badge-estado { font-size:.72rem; font-weight:700; padding:3px 10px; border-radius:99px; }
+        .badge-estado.apto { background:rgba(74,222,128,.18); color:#bbf7d0; }
+        .badge-estado.futuro { background:rgba(148,163,184,.18); color:#cbd5e1; }
+        .vazio { padding:40px 20px; text-align:center; color:var(--mu); font-size:.9rem; }
+
+        /* NAVEGAÇÃO INFERIOR (CELULAR) */
+        .bn { display:none; position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(7,19,12,.88); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-top:1px solid var(--bd); padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px)); grid-template-columns:repeat(5,1fr); }
+        .bn a, .bn button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 0; font-size:.72rem; color:#b6cdbf; border-radius:12px; }
+        .bn .on { color:var(--ac); font-weight:700; }
+
+        @keyframes subir { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+        @keyframes respirar { 0%,100% { opacity:.75; } 50% { opacity:1; } }
+
+        @media (max-width:860px) {
+            #sidebar { position:fixed; left:0; top:64px; bottom:0; height:auto; z-index:40; width:280px; transform:translateX(-100%); background:#0a1a10; padding-bottom:calc(32px + env(safe-area-inset-bottom,0px)); overscroll-behavior:contain; }
+            #sidebar.open { transform:none; }
+            #overlay.open { display:block; }
+            .bn { display:grid; }
+            main { padding:22px 16px 100px; }
+            h1 { font-size:1.5rem; }
+            .kpis { grid-template-columns:1fr; gap:12px; }
+            .v { font-size:1.3rem; }
+            .tt { display:none; }
+        }
+        @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } .in { opacity:1 !important; } }
+
+        @media print {
+            body { background:#fff !important; color:#000 !important; }
+            .top, #sidebar, .bn, #overlay, .bgf, button, .filtros { display:none !important; }
+            main { padding:0 !important; }
+            .g { background:#fff !important; border:1px solid #ddd !important; box-shadow:none !important; backdrop-filter:none !important; color:#000 !important; }
+            .l, .v, .sub, small, thead th, tbody td, .badge-faixa, .badge-estado { color:#000 !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bgf" aria-hidden="true"></div>
+
+    <header class="top">
+        <button class="ib" onclick="toggleSidebar()" aria-label="Abrir ou fechar o menu"><span data-i="menu"></span></button>
+        <div class="lg"><img src="logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+        <span class="tt">Agro Intelligence</span>
+        <div class="grow"></div>
+        <a class="ib" href="configuracoes.html" aria-label="Configurações" title="Configurações"><span data-i="gear"></span></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" onclick="deslogar()">Sair</button>
+    </header>
+
+    <div class="shell">
+        <div id="overlay" onclick="toggleSidebar()"></div>
+        <aside id="sidebar">
+            <h2 id="nome-cliente"></h2>
+
+            <div class="cat">Principal</div>
+            <a href="dashboard.html" class="mi"><span data-i="home"></span><span class="tx">Visão Geral</span></a>
+            <a href="index.html?view=map&mode=limites" class="mi"><span data-i="map"></span><span class="tx">Mapas</span></a>
+
+            <div class="cat">Agronômico</div>
+            <button type="button" id="menu-dev" class="mi locked" onclick="checkLock('agronomico')"><span data-i="sprout"></span><span class="tx">Desenvolvimento</span><i class="bd">Pro</i></button>
+            <button type="button" id="menu-pragas" class="mi active"><span data-i="bug"></span><span class="tx">Pragas e Doenças</span><i class="bd ok">Ativo</i></button>
+            <button type="button" id="menu-solo" class="mi locked" onclick="checkLock('solo')"><span data-i="flask"></span><span class="tx">Análise de Solo</span><i class="bd">Pro</i></button>
+            <button type="button" id="menu-qualidade" class="mi locked" onclick="checkLock('qualidade')"><span data-i="trend"></span><span class="tx">Qualidade</span><i class="bd">Pro</i></button>
+
+            <div class="cat">Monitoramento</div>
+            <a href="index.html?view=map&mode=ndvi" class="mi"><span data-i="layers"></span><span class="tx">NDVI</span></a>
+            <a href="chuvas.html" class="mi"><span data-i="rain"></span><span class="tx">Clima e Chuva</span></a>
+            <a href="kpi.html" class="mi"><span data-i="bars"></span><span class="tx">Indicadores</span></a>
+
+            <div class="cat">Sistema</div>
+            <a href="configuracoes.html" class="mi"><span data-i="gear"></span><span class="tx">Configurações</span></a>
+        </aside>
+
+        <main>
+            <div class="in" style="--i:0">
+                <h1>Pragas e Doenças</h1>
+                <p class="sub">Monitoramento de <em>Sphenophorus</em> e outras pragas da cana-de-açúcar conforme a idade do canavial.</p>
+            </div>
+
+            <!-- KPIs POR FAIXA DE MONITORAMENTO -->
+            <div class="kpis">
+                <div class="g kpi in" style="--i:1">
+                    <span class="tag ok">Apto</span>
+                    <span class="l">0 a 30 dias (recente)</span>
+                    <b class="v" id="kpi-0-30" style="color:var(--ac)">0 ha</b>
+                    <small id="kpi-0-30-sub">0 talhões aptos</small>
+                </div>
+                <div class="g kpi in" style="--i:2">
+                    <span class="tag warn">Atenção</span>
+                    <span class="l">31 a 60 dias</span>
+                    <b class="v" id="kpi-31-60" style="color:#facc15">0 ha</b>
+                    <small id="kpi-31-60-sub">0 talhões aptos</small>
+                </div>
+                <div class="g kpi in" style="--i:3">
+                    <span class="tag urgent">Urgente</span>
+                    <span class="l">Mais de 60 dias</span>
+                    <b class="v" id="kpi-60" style="color:#f87171">0 ha</b>
+                    <small id="kpi-60-sub">0 talhões aptos</small>
+                </div>
+            </div>
+
+            <!-- RESUMO GERAL -->
+            <section class="g in" style="--i:4">
+                <h3 class="gt">Resumo de talhões aptos ao monitoramento</h3>
+                <div id="resumo-container"><p class="sub">Carregando...</p></div>
+            </section>
+
+            <!-- TABELA DE TALHÕES APTOS -->
+            <section class="g in" style="--i:5">
+                <div class="filtros">
+                    <label for="filtro-faixa">Faixa:</label>
+                    <select id="filtro-faixa" onchange="renderTabela()">
+                        <option value="todos">Todas as faixas</option>
+                        <option value="0">0 a 30 dias</option>
+                        <option value="1">31 a 60 dias</option>
+                        <option value="2">Mais de 60 dias</option>
+                    </select>
+                    <label for="filtro-busca">Buscar:</label>
+                    <input type="text" id="filtro-busca" placeholder="Código do talhão ou bloco" oninput="renderTabela()">
+                </div>
+                <h3 class="gt">Talhões aptos ao monitoramento de Sphenophorus</h3>
+                <div class="tab-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Talhão</th>
+                                <th>Bloco</th>
+                                <th>Área (ha)</th>
+                                <th>Data Último Corte</th>
+                                <th>Idade (dias)</th>
+                                <th>Faixa</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-talhoes">
+                            <tr><td colspan="7" class="vazio">Carregando talhões...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <nav class="bn" aria-label="Navegação principal">
+        <a href="dashboard.html"><span data-i="home"></span>Início</a>
+        <a href="index.html?view=map&mode=limites"><span data-i="map"></span>Mapas</a>
+        <a href="index.html?view=map&mode=ndvi"><span data-i="layers"></span>NDVI</a>
+        <a href="chuvas.html"><span data-i="rain"></span>Clima</a>
+        <button type="button" onclick="toggleSidebar()"><span data-i="more"></span>Mais</button>
+    </nav>
+
+    <script>
+        // ====== CONFIGURAÇÃO ======
+        // IMPORTANTE: ajuste a URL/anon key do seu projeto Supabase abaixo.
+        const supabaseClient = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+
+        // Nome da coluna no Supabase que guarda a data do último corte do talhão.
+        const CAMPO_DATA_COLHEITA = 'data_ultimo_corte';
+
+        // Faixas de dias para classificação do monitoramento.
+        // Sphenophorus levis: monitoramento recomendado a partir do corte (idade dos ratoon).
+        // 0-30 dias: janela ideal de amostragem inicial
+        // 31-60 dias: acompanhamento (população em elevação)
+        // >60 dias: urgência (risco de dano econômico alto)
+        const FAIXAS = [
+            { id: 0, min: 0,  max: 30,  label: '0 a 30 dias',   cor: 'f0' },
+            { id: 1, min: 31, max: 60,  label: '31 a 60 dias',  cor: 'f1' },
+            { id: 2, min: 61, max: 9999, label: 'Mais de 60 dias', cor: 'f2' }
+        ];
+
+        let dadosTalhoes = [];
+        let clienteIdAtual = null;
+
+        // ====== ÍCONES (linha) ======
+        const ICONS = {
+            menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+            home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+            map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',
+            sprout: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/>',
+            bug: '<rect x="8" y="8" width="8" height="12" rx="4"/><path d="M12 8V5M8 13H4M16 13h4M8 17l-3 2M16 17l3 2M9 4l3 2 3-2"/>',
+            flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>',
+            trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+            layers: '<path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/>',
+            rain: '<path d="M7 16a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a3.500 3.500 0 0 1-.5 7zM8 19l-1 2M12 19l-1 2M16 19l-1 2"/>',
+            bars: '<path d="M5 21V10M12 21V4M19 21v-7"/>',
+            gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+            alert: '<path d="M12 3 2 20h20zM12 10v5M12 18v.01"/>',
+            check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+            more: '<circle cx="5" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="19" cy="12" r="1.500"/>'
+        };
+        function injetarIcones(raiz) {
+            (raiz || document).querySelectorAll('[data-i]').forEach(el => {
+                el.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[el.dataset.i] || ''}</svg>`;
+                el.style.display = 'inline-flex';
+            });
+        }
+        injetarIcones();
+
+        function formatBR(num, dec = 2) { return num.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+        function formatData(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            if (isNaN(d)) return '—';
+            return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        // Calcula dias decorridos entre a data de colheita e hoje.
+        // Retorna null se a data de colheita for futura (ainda não colhido).
+        function diasDesdeColheita(dataColheitaISO) {
+            if (!dataColheitaISO) return null;
+            const colheita = new Date(dataColheitaISO);
+            if (isNaN(colheita)) return null;
+            // Zera as horas para comparar só datas
+            const hoje = new Date();
+            colheita.setHours(0,0,0,0);
+            hoje.setHours(0,0,0,0);
+            const diffMs = hoje - colheita;
+            const dias = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            return dias; // negativo = ainda não colheu; >= 0 = apto
+        }
+
+        // Classifica o talhão em uma faixa (0, 1, 2) com base nos dias desde a colheita.
+        // Retorna null se o talhão ainda não foi colhido (dias < 0).
+        function classificarFaixa(dias) {
+            if (dias === null || dias < 0) return null;
+            for (const f of FAIXAS) {
+                if (dias >= f.min && dias <= f.max) return f;
+            }
+            return null;
+        }
+
+        function calcArea(geojson) {
+            if (!geojson) return 0;
+            try {
+                const g = typeof geojson === 'string' ? JSON.parse(geojson) : geojson;
+                if (!g.coordinates || !g.coordinates[0]) return 0;
+                let a = 0; const c = g.coordinates[0]; const R = 6378137;
+                for (let i = 0; i < c.length; i++) {
+                    const [l1, w1] = c[i];
+                    const [l2, w2] = c[(i + 1) % c.length];
+                    a += ((l2 - l1) * Math.PI / 180) * (2 + Math.sin(w1 * Math.PI / 180) + Math.sin(w2 * Math.PI / 180));
+                }
+                return Math.abs(a * R * R / 2) / 10000;
+            } catch (e) { return 0; }
+        }
+
+        // ====== INICIALIZAÇÃO ======
+        window.onload = async () => {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session) { window.location.href = 'index.html'; return; }
+            const whatsapp = session.user.email.replace('@app.ndvi', '');
+
+            let clienteId = null;
+            let nomeUsuario = "Cliente";
+            let { data: usuario, error: errUsr } = await supabaseClient.from('usuarios').select('cliente_id, nome').eq('whatsapp', whatsapp).maybeSingle();
+            if (errUsr) console.error('Erro ao buscar usuário:', errUsr);
+
+            if (usuario) {
+                clienteId = usuario.cliente_id;
+                nomeUsuario = usuario.nome || "Cliente";
+            } else {
+                let { data: cliBusca } = await supabaseClient.from('clientes').select('id, nome').eq('whatsapp', whatsapp).maybeSingle();
+                if (cliBusca) { clienteId = cliBusca.id; nomeUsuario = cliBusca.nome || "Cliente"; }
+            }
+
+            if (!clienteId) { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; return; }
+            clienteIdAtual = clienteId;
+
+            const { data: cli, error: errCli } = await supabaseClient.from('clientes').select('id, nome, mod_pragas').eq('id', clienteId).single();
+            if (errCli) { console.error('Erro ao buscar cliente:', errCli); }
+
+            if (cli) {
+                // Verifica se o módulo de Pragas está liberado
+                if (cli.mod_pragas !== true) {
+                    document.querySelector('main').innerHTML = `
+                        <div class="g in" style="--i:0; text-align:center; padding:60px 20px;">
+                            <h1 style="margin-bottom:8px;">Módulo bloqueado</h1>
+                            <p class="sub">O módulo de Pragas e Doenças não está liberado para esta conta. Contate o suporte.</p>
+                        </div>`;
+                    return;
+                }
+
+                const pNome = nomeUsuario.split(" ")[0];
+                document.getElementById('user-avatar').title = nomeUsuario;
+                document.getElementById('user-avatar').innerText = pNome.charAt(0).toUpperCase();
+                const nc = (cli.nome || '').trim().toLowerCase(), nu = nomeUsuario.trim().toLowerCase();
+                if (nc && !nc.includes(nu) && !nu.includes(nc)) { const h = document.getElementById('nome-cliente'); h.innerText = cli.nome; h.style.display = 'block'; }
+
+                // Busca os talhões. Inclui a coluna de data do último corte (ajuste CAMPO_DATA_COLHEITA acima).
+                const { data: talhoes, error: errTalhoes } = await supabaseClient
+                    .from('talhoes')
+                    .select(`codigo_talhao, codigo_bloco, area_hectares, geom, tipo_plantio, ${CAMPO_DATA_COLHEITA}`)
+                    .eq('cliente_id', clienteId);
+                if (errTalhoes) {
+                    console.error('Erro ao buscar talhões:', errTalhoes);
+                    // Mensagem amigável para o usuário
+                    document.getElementById('tbody-talhoes').innerHTML = `<tr><td colspan="7" class="vazio">Não foi possível carregar os talhões. Verifique se a coluna <b>${CAMPO_DATA_COLHEITA}</b> existe na tabela.</td></tr>`;
+                    return;
+                }
+
+                if (!talhoes || talhoes.length === 0) {
+                    document.getElementById('tbody-talhoes').innerHTML = `<tr><td colspan="7" class="vazio">Nenhum talhão cadastrado para este cliente.</td></tr>`;
+                    return;
+                }
+
+                // Enriquece cada talhão com: área (calculada se faltar), dias desde a colheita e faixa.
+                dadosTalhoes = talhoes.map(t => {
+                    const area = t.area_hectares || (t.geom ? calcArea(t.geom) : 0);
+                    const dias = diasDesdeColheita(t[CAMPO_DATA_COLHEITA]);
+                    const faixa = classificarFaixa(dias);
+                    return { ...t, _area: area, _dias: dias, _faixa: faixa };
+                });
+
+                renderKPIs();
+                renderResumo();
+                renderTabela();
+            }
+        };
+
+        // ====== RENDERIZAÇÃO ======
+        function renderKPIs() {
+            const aptos = dadosTalhoes.filter(t => t._faixa !== null);
+            const hectares = (faixaId) => aptos.filter(t => t._faixa.id === faixaId).reduce((s, t) => s + t._area, 0);
+            const qtde = (faixaId) => aptos.filter(t => t._faixa.id === faixaId).length;
+
+            const setKpi = (idV, idSub, ha, qtd) => {
+                document.getElementById(idV).innerText = formatBR(ha, 2) + ' ha';
+                document.getElementById(idSub).innerText = qtd + (qtd === 1 ? ' talhão apto' : ' talhões aptos');
+            };
+            setKpi('kpi-0-30', 'kpi-0-30-sub', hectares(0), qtde(0));
+            setKpi('kpi-31-60', 'kpi-31-60-sub', hectares(1), qtde(1));
+            setKpi('kpi-60', 'kpi-60-sub', hectares(2), qtde(2));
+        }
+
+        function renderResumo() {
+            const aptos = dadosTalhoes.filter(t => t._faixa !== null);
+            const naoAptos = dadosTalhoes.filter(t => t._faixa === null);
+            const totalHa = aptos.reduce((s, t) => s + t._area, 0);
+
+            const c = document.getElementById('resumo-container');
+            c.innerHTML = `
+                <div style="display:flex; gap:24px; flex-wrap:wrap; align-items:center;">
+                    <div>
+                        <span class="l" style="color:var(--mu); font-size:.82rem;">Talhões aptos</span>
+                        <b style="display:block; font-size:1.4rem; color:#fff; margin-top:4px;">${aptos.length} <span style="color:var(--mu); font-size:.9rem; font-weight:400;">de ${dadosTalhoes.length}</span></b>
+                    </div>
+                    <div>
+                        <span class="l" style="color:var(--mu); font-size:.82rem;">Área apta total</span>
+                        <b style="display:block; font-size:1.4rem; color:var(--ac); margin-top:4px;">${formatBR(totalHa, 2)} ha</b>
+                    </div>
+                    <div>
+                        <span class="l" style="color:var(--mu); font-size:.82rem;">Ainda não cortados</span>
+                        <b style="display:block; font-size:1.4rem; color:#94a3b8; margin-top:4px;">${naoAptos.length}</b>
+                    </div>
+                </div>
+                <p style="margin-top:14px; font-size:.82rem; color:var(--mu); line-height:1.55;">
+                    Considera-se <b style="color:#fff;">apto</b> o talhão cuja data do último corte já passou (idade ≥ 0 dias).
+                    A janela ideal de amostragem de <em>Sphenophorus</em> inicia logo após o corte e se estende por até 60 dias;
+                    talhões com mais de 60 dias sem amostragem devem ser tratados como <b style="color:#f87171;">urgência</b>.
+                </p>
+            `;
+        }
+
+        function renderTabela() {
+            const faixaFiltro = document.getElementById('filtro-faixa').value;
+            const busca = document.getElementById('filtro-busca').value.trim().toLowerCase();
+            const tbody = document.getElementById('tbody-talhoes');
+
+            let lista = dadosTalhoes.filter(t => t._faixa !== null);
+            if (faixaFiltro !== 'todos') lista = lista.filter(t => String(t._faixa.id) === faixaFiltro);
+            if (busca) {
+                lista = lista.filter(t =>
+                    String(t.codigo_talhao || '').toLowerCase().includes(busca) ||
+                    String(t.codigo_bloco || '').toLowerCase().includes(busca)
+                );
+            }
+
+            // Ordena por dias decrescente (mais antigos primeiro — maior urgência)
+            lista.sort((a, b) => (b._dias || 0) - (a._dias || 0));
+
+            if (lista.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="vazio">Nenhum talhão apto nesta faixa/filtro.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = lista.map(t => `
+                <tr>
+                    <td><b style="color:#fff;">${t.codigo_talhao || '—'}</b></td>
+                    <td>${t.codigo_bloco || '—'}</td>
+                    <td>${formatBR(t._area, 2)}</td>
+                    <td>${formatData(t[CAMPO_DATA_COLHEITA])}</td>
+                    <td>${t._dias}</td>
+                    <td><span class="badge-faixa ${t._faixa.cor}">${t._faixa.label}</span></td>
+                    <td><span class="badge-estado apto">Apto</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function checkLock(modulo) { alert('Módulo Bloqueado! Contate o suporte para liberar.'); }
+        function toggleSidebar() {
+            if (window.innerWidth <= 860) {
+                document.getElementById('sidebar').classList.toggle('open');
+                document.getElementById('overlay').classList.toggle('open');
+            } else {
+                document.body.classList.toggle('mini');
+            }
+        }
+        async function deslogar() { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; }
+    </script>
+</body>
+</html>
