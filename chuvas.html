@@ -2,219 +2,269 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Agro Intelligence | Clima & Chuva</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- Bibliotecas de Gráficos -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
     <style>
-        .resultados-busca { max-height: 200px; overflow-y: auto; }
-        .item-busca:hover { background-color: #f0f0f0; }
+        :root { --bg:#07130c; --tx:#e8f5ec; --mu:#b0c9ba; --ac:#4ade80; --vd:rgba(255,255,255,.05); --bd:rgba(255,255,255,.1); --blue:#60a5fa; }
+        * { margin:0; padding:0; box-sizing:border-box; scrollbar-width:thin; scrollbar-color:#1f5a35 #07130c; }
+        html { color-scheme:dark; background:#07130c; scroll-behavior:smooth; }
+        ::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-track { background:#07130c; } ::-webkit-scrollbar-thumb { background:#1f5a35; border-radius:9px; border:2px solid #07130c; }
+        body { font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif; background:var(--bg); color:var(--tx); min-height:100vh; min-height:100dvh; -webkit-font-smoothing:antialiased; }
+        button,input { font:inherit; } button,a { color:inherit; } button { cursor:pointer; border:0; }
+        :focus-visible { outline:2px solid #bbf7d0; outline-offset:2px; }
+        .bgf { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(900px 500px at 85% -5%,rgba(74,222,128,.15),transparent 60%),radial-gradient(700px 500px at 0% 100%,rgba(47,133,90,.18),transparent 60%); }
+        .top { position:sticky; top:0; z-index:30; height:64px; display:flex; align-items:center; gap:12px; padding:0 18px; background:rgba(7,19,12,.88); backdrop-filter:blur(16px); border-bottom:1px solid var(--bd); }
+        .ib { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:none; color:var(--tx); text-decoration:none; }
+        .ib:hover { background:rgba(255,255,255,.08); }
+        .ic { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+        .lg { width:36px; height:36px; border-radius:10px; background:#0a2414; border:1px solid rgba(74,222,128,.35); display:grid; place-items:center; padding:3px; }
+        .lg img { width:100%; height:100%; object-fit:contain; } .tt { font-weight:700; font-size:1.05rem; } .grow { flex:1; }
+        .top-link { color:var(--mu); text-decoration:none; font-size:.85rem; padding:8px 10px; border-radius:9px; } .top-link:hover { color:var(--ac); background:var(--vd); }
+        .user { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(74,222,128,.2); color:var(--ac); font-weight:800; }
+        .btn-logout { background:rgba(248,113,113,.15); color:#fecaca; border:1px solid rgba(248,113,113,.4); padding:8px 16px; border-radius:10px; font-weight:700; font-size:.85rem; }
+        .shell { position:relative; z-index:1; display:flex; min-height:calc(100vh - 64px); }
+        #sidebar { width:252px; flex:none; position:sticky; top:64px; height:calc(100vh - 64px); overflow-y:auto; padding:18px 14px; border-right:1px solid var(--bd); background:rgba(7,19,12,.4); transition:width .25s,transform .3s; }
+        .cat { font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#7c9a88; margin:18px 8px 6px; }
+        .mi { width:100%; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; font-size:.9rem; color:#c5dacd; text-align:left; text-decoration:none; transition:background .2s,color .2s; }
+        .mi:hover { background:rgba(255,255,255,.07); color:#fff; } .mi.active { background:rgba(74,222,128,.16); color:var(--ac); font-weight:700; box-shadow:inset 3px 0 0 var(--ac); }
+        .mi .tx { flex:1; } #overlay { display:none; }
+        main { flex:1; min-width:0; padding:32px 40px 48px; display:flex; flex-direction:column; gap:20px; }
+        h1 { font-size:1.9rem; font-weight:700; letter-spacing:-.01em; } h2 { font-size:1.08rem; } h3 { font-size:1rem; }
+        .sub { color:var(--mu); font-size:.9rem; margin-top:5px; } .muted { color:var(--mu); }
+        .panel { background:var(--vd); border:1px solid var(--bd); border-radius:18px; padding:20px; backdrop-filter:blur(14px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
+        .search-layout { display:grid; grid-template-columns:minmax(220px,1fr) auto; gap:12px; align-items:end; margin-top:16px; }
+        .field-label { display:block; color:var(--mu); font-size:.82rem; margin-bottom:7px; }
+        .search-wrap { position:relative; }
+        #input-cidade { width:100%; padding:12px 14px; border:1px solid rgba(255,255,255,.16); border-radius:11px; background:rgba(0,0,0,.22); color:var(--tx); }
+        #input-cidade::placeholder { color:#7c9a88; }
+        .btn { background:#17653b; color:#effff4; padding:12px 18px; border-radius:11px; font-weight:700; transition:background .2s; white-space:nowrap; }
+        .btn:hover { background:#20804b; } .btn:disabled { opacity:.55; cursor:wait; }
+        #resultados-busca { position:absolute; top:calc(100% + 5px); left:0; right:0; z-index:10; max-height:230px; overflow:auto; background:#102319; border:1px solid var(--bd); border-radius:11px; box-shadow:0 12px 32px #0008; }
+        #resultados-busca[hidden] { display:none; }
+        .item-busca { width:100%; display:block; text-align:left; padding:11px 13px; color:var(--tx); background:transparent; border-bottom:1px solid var(--bd); }
+        .item-busca:hover,.item-busca:focus { background:rgba(74,222,128,.14); }
+        #status-chuva { padding:12px 14px; border-radius:12px; color:var(--mu); background:rgba(255,255,255,.05); border:1px solid var(--bd); font-size:.88rem; }
+        #status-chuva[hidden] { display:none; } #status-chuva.error { color:#fecaca; border-color:rgba(248,113,113,.4); }
+        .section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:16px; }
+        .place { color:var(--ac); font-weight:600; font-size:.9rem; text-align:right; }
+        .kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; }
+        .kpi { min-height:112px; } .kpi .label { color:var(--mu); font-size:.8rem; display:block; } .kpi .value { display:block; font-size:1.55rem; font-weight:750; margin-top:11px; }
+        .kpi .hint { display:block; color:var(--mu); font-size:.72rem; margin-top:5px; }
+        .rain-value { color:#7dbaff; } .forecast-value { color:#a5f3fc; } .balance-value { color:#facc15; }
+        .notice { color:#c7d9cd; font-size:.78rem; line-height:1.55; margin-top:12px; padding:11px 13px; border-radius:11px; background:rgba(250,204,21,.07); border:1px solid rgba(250,204,21,.18); }
+        .chart-wrap { position:relative; height:280px; } .chart-wrap.tall { height:330px; }
+        .total { color:#bfdbfe; background:rgba(96,165,250,.12); border:1px solid rgba(96,165,250,.25); border-radius:99px; padding:5px 11px; font-size:.8rem; font-weight:700; white-space:nowrap; }
+        .table-wrap { overflow-x:auto; border:1px solid var(--bd); border-radius:12px; }
+        table { width:100%; border-collapse:collapse; min-width:520px; font-size:.86rem; }
+        th,td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--bd); }
+        th { color:var(--mu); font-weight:600; font-size:.76rem; background:rgba(255,255,255,.035); }
+        tr:last-child td { border-bottom:0; } td:last-child,th:last-child { text-align:right; }
+        .prob { color:#a5f3fc; font-weight:700; } .prob.high { color:#7dd3fc; } .rain-mm { color:#bfdbfe; font-weight:600; }
+        .bn { display:none; }
+        @media(max-width:1100px) { .kpis { grid-template-columns:repeat(3,1fr); } }
+        @media(max-width:860px) {
+            #sidebar { position:fixed; left:0; top:64px; bottom:0; height:auto; z-index:40; width:280px; transform:translateX(-100%); background:#0a1a10; padding-bottom:calc(32px + env(safe-area-inset-bottom,0px)); }
+            #sidebar.open { transform:none; } #overlay { display:none; position:fixed; inset:64px 0 0; background:rgba(0,0,0,.55); z-index:35; } #overlay.open { display:block; }
+            main { padding:22px 16px 92px; } h1 { font-size:1.55rem; } .tt { display:none; }
+            .bn { display:grid; position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(7,19,12,.92); backdrop-filter:blur(16px); border-top:1px solid var(--bd); padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px)); grid-template-columns:repeat(5,1fr); }
+            .bn a,.bn button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 0; font-size:.67rem; color:var(--mu); text-decoration:none; background:none; }
+            .bn .on { color:var(--ac); font-weight:700; } .search-layout { grid-template-columns:1fr; } .search-layout .btn { width:100%; }
+            .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .kpi { min-height:100px; padding:15px; } .kpi .value { font-size:1.3rem; }
+            .chart-wrap { height:250px; } .chart-wrap.tall { height:290px; }
+        }
+        @media(max-width:430px) { .top { padding:0 10px; gap:7px; } .btn-logout { padding:7px 10px; } .top-link { font-size:.75rem; } .panel { padding:16px; } .section-head { flex-direction:column; } .place { text-align:left; } }
+        @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
     </style>
 </head>
-<body class="bg-gray-100 min-h-screen flex flex-col">
-    
-    <header class="bg-[#1a472a] text-white p-4 flex justify-between items-center shadow-md z-10">
-        <a href="dashboard.html" style="text-decoration: none; color: white; font-size: 14px; font-weight: bold;">← Painel</a>
-        <div class="flex items-center gap-2">
-            <img src="logo.png" alt="Logo" class="h-8 w-8 object-contain" onerror="this.style.display='none'">
-            <div class="text-right">
-                <h1 class="text-lg font-bold">Agro Intelligence</h1>
-                <p class="text-xs opacity-80">Clima & Chuva</p>
-            </div>
-        </div>
-        <div style="width: 50px;"></div>
+<body>
+    <div class="bgf" aria-hidden="true"></div>
+    <header class="top">
+        <button class="ib" id="menu-toggle" type="button" aria-label="Abrir ou fechar o menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <a class="lg" href="dashboard.html" aria-label="Agro Intelligence"><img src="logo.png" alt="" onerror="this.parentNode.style.display='none'"></a>
+        <span class="tt">Agro Intelligence</span><span class="grow"></span>
+        <a href="dashboard.html" class="top-link">Painel</a>
+        <div class="user" id="user-avatar" aria-label="Usuário">M</div>
+        <button class="btn-logout" id="btn-sair" type="button">Sair</button>
     </header>
-
-    <main class="flex-1 p-4 md:p-8 flex flex-col items-center w-full max-w-5xl mx-auto">
-        
-        <div class="w-full bg-white rounded-xl shadow-lg p-6 mb-6 border border-gray-100">
-            <h2 class="text-xl font-bold text-gray-800 mb-4">🌧️ Histórico e Previsão Pluviométrica</h2>
-            <label class="block text-sm font-medium text-gray-300 mb-1 text-gray-600">Buscar Município</label>
-            <div class="relative">
-                <input type="text" id="input-cidade" oninput="buscarCidades()" placeholder="Digite o nome da cidade (ex: Uberaba)" class="w-full p-3 border border-gray-300 rounded-lg text-gray-700 focus:ring-2 focus:ring-green-500 outline-none">
-                <div id="resultados-busca" class="resultados-busca absolute z-10 w-full bg-white border border-gray-300 rounded-lg mt-1 hidden"></div>
-            </div>
-            <button onclick="buscarDados()" class="w-full bg-[#1a472a] text-white font-bold py-3 px-4 rounded-lg hover:bg-[#2d8659] transition duration-200 mt-4">Buscar Dados</button>
-        </div>
-
-        <div id="status-chuva" class="text-gray-500 text-sm text-center hidden p-3 rounded-lg bg-gray-50 mb-6">Processando...</div>
-
-        <!-- CARDS DE RESUMO (Acumulado e Déficit) -->
-        <div class="w-full grid grid-cols-2 md:grid-cols-5 gap-4 mb-6" id="cards-resumo">
-            <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-blue-500 text-center">
-                <p class="text-xs text-gray-500 font-medium">Chuva Diária</p>
-                <p class="text-xl font-bold text-blue-600 mt-1" id="resumo-diaria">0 mm</p>
-            </div>
-            <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-cyan-500 text-center">
-                <p class="text-xs text-gray-500 font-medium">Acumulado 7 Dias</p>
-                <p class="text-xl font-bold text-cyan-600 mt-1" id="resumo-7dias">0 mm</p>
-            </div>
-            <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-teal-500 text-center">
-                <p class="text-xs text-gray-500 font-medium">Acumulado 15 Dias</p>
-                <p class="text-xl font-bold text-teal-600 mt-1" id="resumo-15dias">0 mm</p>
-            </div>
-            <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-green-600 text-center">
-                <p class="text-xs text-gray-500 font-medium">Acumulado 30 Dias</p>
-                <p class="text-xl font-bold text-green-600 mt-1" id="resumo-30dias">0 mm</p>
-            </div>
-            <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-orange-500 text-center">
-                <p class="text-xs text-gray-500 font-medium">Déficit Hídrico (30d)</p>
-                <p class="text-xl font-bold text-orange-600 mt-1" id="resumo-deficit">0 mm</p>
-            </div>
-        </div>
-
-        <!-- GRÁFICOS -->
-        <div class="w-full bg-white rounded-xl shadow-lg p-6 mb-6 border border-gray-100">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-bold text-gray-700">Previsão Próximos 15 Dias</h3>
-                <span id="total-previsao" class="bg-blue-100 text-blue-800 text-sm font-bold px-3 py-1 rounded-full">0 mm</span>
-            </div>
-            <canvas id="graficoPrevisao" height="100"></canvas>
-        </div>
-
-        <div class="w-full bg-white rounded-xl shadow-lg p-6 mb-6 border border-gray-100">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-bold text-gray-700">Chuva Diária (Últimos 30 Dias)</h3>
-            </div>
-            <canvas id="grafico30dias" height="100"></canvas>
-        </div>
-
-        <div class="w-full bg-white rounded-xl shadow-lg p-6 mb-6 border border-gray-100">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-bold text-gray-700">Acumulado Mensal (Últimos 12 Meses) vs Média Histórica</h3>
-            </div>
-            <canvas id="grafico12meses" height="100"></canvas>
-        </div>
-
-    </main>
-
+    <div class="shell">
+        <div id="overlay"></div>
+        <aside id="sidebar" aria-label="Navegação principal">
+            <div class="cat">Principal</div>
+            <a href="dashboard.html" class="mi"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tx">Visão Geral</span></a>
+            <a href="dashboard.html#alertas" class="mi"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v5M12 18v.01"/></svg><span class="tx">Alertas & Recomendações</span></a>
+            <div class="cat">Gestão da fazenda</div>
+            <a href="index.html?view=map&mode=limites" class="mi"><svg class="ic" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg><span class="tx">Mapas & Talhões</span></a>
+            <div class="cat">Agronomia</div>
+            <a href="index.html?view=map&mode=ndvi" class="mi"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/></svg><span class="tx">Monitoramento da Lavoura</span></a>
+            <a href="chuvas.html" class="mi active" aria-current="page"><svg class="ic" viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a3.5 3.5 0 0 1-.5 7zM8 19l-1 2M12 19l-1 2M16 19l-1 2"/></svg><span class="tx">Clima & Janela de Operação</span></a>
+            <div class="cat">Gestão de resultados</div>
+            <a href="kpi.html" class="mi"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V10M12 21V4M19 21v-7"/></svg><span class="tx">Desempenho</span></a>
+            <a href="relatorios.html" class="mi"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span class="tx">Relatórios</span></a>
+            <div class="cat">Sistema</div>
+            <a href="configuracoes.html" class="mi"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="tx">Configurações</span></a>
+        </aside>
+        <main>
+            <section>
+                <h1>Clima & Chuva</h1>
+                <p class="sub">Planeje as atividades de campo com a previsão e o histórico pluviométrico.</p>
+            </section>
+            <section class="panel" aria-labelledby="busca-titulo">
+                <div class="section-head"><div><h2 id="busca-titulo">Consulte uma localidade</h2><p class="sub">Busque o município mais próximo da fazenda ou dos talhões.</p></div><div id="local-selecionado" class="place">Nenhum município selecionado</div></div>
+                <div class="search-layout">
+                    <div class="search-wrap"><label class="field-label" for="input-cidade">Município</label><input id="input-cidade" type="search" autocomplete="off" placeholder="Digite ao menos 3 letras — ex.: Uberaba" aria-controls="resultados-busca" aria-expanded="false"><div id="resultados-busca" hidden role="listbox" aria-label="Resultados de municípios"></div></div>
+                    <button class="btn" id="btn-buscar" type="button">Atualizar dados</button>
+                </div>
+            </section>
+            <div id="status-chuva" role="status" aria-live="polite" hidden></div>
+            <section class="kpis" aria-label="Resumo pluviométrico">
+                <article class="panel kpi"><span class="label">Chuva observada — último dia</span><b class="value rain-value" id="resumo-diaria">— mm</b></article>
+                <article class="panel kpi"><span class="label">Acumulado — 7 dias</span><b class="value rain-value" id="resumo-7dias">— mm</b></article>
+                <article class="panel kpi"><span class="label">Acumulado — 30 dias</span><b class="value rain-value" id="resumo-30dias">— mm</b></article>
+                <article class="panel kpi"><span class="label">Previsão — próximos 15 dias</span><b class="value forecast-value" id="total-previsao">— mm</b></article>
+                <article class="panel kpi"><span class="label">Saldo climático estimado — 30 dias</span><b class="value balance-value" id="resumo-deficit">— mm</b><small class="hint">Chuva observada menos ET₀ estimada</small></article>
+            </section>
+            <p class="notice">O saldo climático compara chuva com evapotranspiração de referência (ET₀); não representa a umidade real do solo nem substitui uma avaliação da lavoura.</p>
+            <section class="panel" id="previsao" aria-labelledby="previsao-titulo">
+                <div class="section-head"><div><h2 id="previsao-titulo">Previsão diária — próximos 15 dias</h2><p class="sub">Volume estimado e chance de ocorrência de chuva.</p></div></div>
+                <div class="chart-wrap"><canvas id="graficoPrevisao" role="img" aria-label="Gráfico de previsão de chuva para os próximos 15 dias"></canvas></div>
+            </section>
+            <section class="panel" aria-labelledby="tabela-titulo">
+                <div class="section-head"><div><h2 id="tabela-titulo">Detalhamento da previsão</h2><p class="sub">Probabilidade em porcentagem para cada dia previsto.</p></div></div>
+                <div class="table-wrap"><table><thead><tr><th scope="col">Data</th><th scope="col">Chuva prevista</th><th scope="col">Chance de chuva</th></tr></thead><tbody id="tabela-previsao"><tr><td colspan="3" class="muted">Selecione um município e atualize os dados.</td></tr></tbody></table></div>
+            </section>
+            <section class="panel" aria-labelledby="historico-titulo">
+                <div class="section-head"><div><h2 id="historico-titulo">Chuva diária — últimos 30 dias</h2><p class="sub">Observações históricas da localidade consultada.</p></div></div>
+                <div class="chart-wrap"><canvas id="grafico30dias" role="img" aria-label="Gráfico de chuva diária nos últimos 30 dias"></canvas></div>
+            </section>
+            <section class="panel" aria-labelledby="mensal-titulo">
+                <div class="section-head"><div><h2 id="mensal-titulo">Chuva mensal — últimos 12 meses</h2><p class="sub">Acumulado observado por mês; não é uma média climatológica histórica.</p></div></div>
+                <div class="chart-wrap tall"><canvas id="grafico12meses" role="img" aria-label="Gráfico do acumulado de chuva mensal nos últimos 12 meses"></canvas></div>
+            </section>
+        </main>
+    </div>
+    <nav class="bn" aria-label="Navegação rápida">
+        <a href="dashboard.html"><span>⌂</span>Início</a>
+        <a href="index.html?view=map&mode=limites"><span>▧</span>Mapas</a>
+        <a href="chuvas.html" class="on"><span>☂</span>Clima</a>
+        <a href="kpi.html"><span>▥</span>Desempenho</a>
+        <button type="button" id="mobile-more"><span>•••</span>Mais</button>
+    </nav>
     <script>
-        const supabaseClient = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+        const supabaseClient = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
         Chart.register(ChartDataLabels);
+        let cidadeSelecionada = null, debounceBusca = null, graficoPrevisao = null, grafico30 = null, grafico12 = null;
+        const el = id => document.getElementById(id);
+        const formatDate = value => new Date(value + 'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
 
-        let cidadeSelecionada = null;
-        let graficoPrevisao = null, grafico30 = null, grafico12 = null;
+        window.addEventListener('load', async () => {
+            const { data:{ session } } = await supabaseClient.auth.getSession();
+            if (!session) { window.location.href='index.html'; return; }
+            const name = session.user?.user_metadata?.name || session.user?.email || 'Usuário';
+            el('user-avatar').textContent = name.trim().charAt(0).toUpperCase();
+            el('user-avatar').title = name;
+        });
+        el('btn-sair').addEventListener('click', async () => { await supabaseClient.auth.signOut(); window.location.href='index.html'; });
+        el('menu-toggle').addEventListener('click', toggleSidebar);
+        el('overlay').addEventListener('click', toggleSidebar);
+        el('mobile-more').addEventListener('click', toggleSidebar);
+        function toggleSidebar(){ el('sidebar').classList.toggle('open'); el('overlay').classList.toggle('open'); }
 
-        window.onload = async () => {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) window.location.href = 'index.html';
-        };
+        el('input-cidade').addEventListener('input', () => {
+            cidadeSelecionada = null;
+            el('local-selecionado').textContent = 'Selecione um resultado da busca';
+            clearTimeout(debounceBusca);
+            const q = el('input-cidade').value.trim();
+            if (q.length < 3) { esconderResultados(); return; }
+            debounceBusca = setTimeout(() => buscarCidades(q), 350);
+        });
+        el('input-cidade').addEventListener('keydown', e => {
+            if (e.key === 'Escape') esconderResultados();
+            if (e.key === 'Enter') { const first=el('resultados-busca').querySelector('button'); if(first){e.preventDefault();first.click();} }
+        });
+        document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) esconderResultados(); });
+        el('btn-buscar').addEventListener('click', buscarDados);
 
-        async function buscarCidades() {
-            const texto = document.getElementById('input-cidade').value.trim();
-            const divResultados = document.getElementById('resultados-busca');
-            if (texto.length < 3) { divResultados.classList.add('hidden'); return; }
-            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${texto}&count=5&language=pt&format=json`);
-            const data = await res.json();
-            divResultados.innerHTML = '';
-            if (data.results) {
-                data.results.forEach(c => {
-                    let btn = document.createElement('div');
-                    btn.className = 'item-busca p-2 cursor-pointer border-b text-gray-700 text-sm';
-                    btn.innerText = `${c.name} - ${c.admin1 || ''} (${c.country_code})`;
-                    btn.onclick = () => selecionarCidade(c);
-                    divResultados.appendChild(btn);
-                });
-                divResultados.classList.remove('hidden');
-            } else { divResultados.classList.add('hidden'); }
-        }
-
-        function selecionarCidade(c) {
-            cidadeSelecionada = { lat: c.latitude, lon: c.longitude, nome: c.name };
-            document.getElementById('input-cidade').value = `${c.name} - ${c.admin1 || ''}`;
-            document.getElementById('resultados-busca').classList.add('hidden');
-        }
-
-        async function buscarDados() {
-            if (!cidadeSelecionada) { alert("Digite e selecione uma cidade."); return; }
-            const status = document.getElementById('status-chuva');
-            status.classList.remove('hidden');
-            status.innerText = "Buscando dados na nuvem... Isso pode levar alguns segundos.";
-
+        function esconderResultados(){ el('resultados-busca').hidden=true; el('input-cidade').setAttribute('aria-expanded','false'); }
+        async function buscarCidades(texto){
+            const box=el('resultados-busca');
             try {
-                const lat = cidadeSelecionada.lat, lon = cidadeSelecionada.lon;
-                const dataFim = new Date();
-                const dataInicio = new Date(); dataInicio.setFullYear(dataFim.getFullYear() - 1);
-                
-                // Busca Chuva e Evapotranspiração (ET0) no histórico
-                const urlHist = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${dataInicio.toISOString().split('T')[0]}&end_date=${dataFim.toISOString().split('T')[0]}&daily=precipitation_sum,et0_fao_evapotranspiration&timezone=America/Sao_Paulo`;
-                const resHist = await fetch(urlHist); const dataHist = await resHist.json();
-
-                // Busca Chuva e ET0 na previsão
-                const urlPrev = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=precipitation_sum,et0_fao_evapotranspiration&timezone=America/Sao_Paulo&forecast_days=15`;
-                const resPrev = await fetch(urlPrev); const dataPrev = await resPrev.json();
-
-                if (dataHist && dataHist.daily && dataPrev && dataPrev.daily) {
-                    const datas = dataHist.daily.time;
-                    const chuvas = dataHist.daily.precipitation_sum.map(v => v === null ? 0 : v);
-                    const et0s = dataHist.daily.et0_fao_evapotranspiration.map(v => v === null ? 0 : v);
-                    
-                    const datasPrev = dataPrev.daily.time;
-                    const chuvaPrev = dataPrev.daily.precipitation_sum.map(v => v === null ? 0 : v);
-
-                    // Cálculos Cards de Resumo
-                    const calcSoma = (arr) => arr.reduce((a, b) => a + b, 0);
-                    const diaria = chuvas[chuvas.length - 1];
-                    const soma7 = calcSoma(chuvas.slice(-7));
-                    const soma15 = calcSoma(chuvas.slice(-15));
-                    const soma30 = calcSoma(chuvas.slice(-30));
-                    const somaET0_30 = calcSoma(et0s.slice(-30));
-                    const deficit = somaET0_30 - soma30; // Se positivo, déficit. Se negativo, excedente.
-
-                    document.getElementById('resumo-diaria').innerText = diaria.toFixed(1) + " mm";
-                    document.getElementById('resumo-7dias').innerText = soma7.toFixed(1) + " mm";
-                    document.getElementById('resumo-15dias').innerText = soma15.toFixed(1) + " mm";
-                    document.getElementById('resumo-30dias').innerText = soma30.toFixed(1) + " mm";
-                    document.getElementById('resumo-deficit').innerText = (deficit >= 0 ? "-" : "+") + Math.abs(deficit).toFixed(1) + " mm";
-                    document.getElementById('resumo-deficit').className = "text-xl font-bold mt-1 " + (deficit >= 0 ? "text-orange-600" : "text-blue-600");
-
-                    document.getElementById('total-previsao').innerText = calcSoma(chuvaPrev).toFixed(1) + " mm";
-                    status.classList.add('hidden');
-
-                    // Gráficos
-                    desenharGrafico('graficoPrevisao', datasPrev, chuvaPrev, 'bar', 'rgba(59, 130, 246, 0.7)', true);
-                    desenharGrafico('grafico30dias', datas.slice(-30), chuvas.slice(-30), 'bar', 'rgba(54, 162, 235, 0.7)', false);
-                    
-                    // Gráfico 12 meses (Comparação de Chuva Acumulada por Mês)
-                    const mesesNomes = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-                    let monthlyData = {}, monthlyET0 = {};
-                    for (let i = 0; i < datas.length; i++) {
-                        let ym = datas[i].substring(0, 7);
-                        if (!monthlyData[ym]) { monthlyData[ym] = 0; monthlyET0[ym] = 0; }
-                        monthlyData[ym] += chuvas[i]; monthlyET0[ym] += et0s[i];
-                    }
-                    let datas12Fmt = [], chuva12 = [];
-                    let hoje = new Date();
-                    for (let i = 11; i >= 0; i--) {
-                        let d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
-                        let ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-                        datas12Fmt.push(mesesNomes[d.getMonth()]);
-                        chuva12.push(monthlyData[ym] || 0);
-                    }
-                    desenharGrafico('grafico12meses', datas12Fmt, chuva12, 'bar', 'rgba(26, 71, 42, 0.7)', true);
-                } else { status.innerText = "Não foi possível obter dados."; }
-            } catch (error) { status.innerText = "Erro: " + error.message; }
+                const res=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(texto)}&count=6&language=pt&format=json`);
+                if(!res.ok) throw new Error('Falha na busca de municípios');
+                const data=await res.json(); box.replaceChildren();
+                if(!data.results?.length){ const empty=document.createElement('div'); empty.className='item-busca'; empty.textContent='Nenhum município encontrado.'; box.appendChild(empty); }
+                else data.results.forEach(c=>{
+                    const btn=document.createElement('button'); btn.type='button'; btn.className='item-busca'; btn.setAttribute('role','option');
+                    btn.textContent=[c.name,c.admin1,c.country_code].filter(Boolean).join(' — '); btn.addEventListener('click',()=>selecionarCidade(c)); box.appendChild(btn);
+                });
+                box.hidden=false; el('input-cidade').setAttribute('aria-expanded','true');
+            } catch(err){ mostrarStatus('Não foi possível buscar municípios. Verifique sua conexão e tente novamente.',true); }
         }
+        function selecionarCidade(c){
+            cidadeSelecionada={lat:c.latitude,lon:c.longitude,nome:c.name,uf:c.admin1||'',pais:c.country_code||''};
+            el('input-cidade').value=[c.name,c.admin1].filter(Boolean).join(' — ');
+            el('local-selecionado').textContent=[c.name,c.admin1,c.country_code].filter(Boolean).join(' — ');
+            esconderResultados();
+        }
+        function mostrarStatus(texto,erro=false){ const s=el('status-chuva'); s.textContent=texto; s.hidden=false; s.classList.toggle('error',erro); }
 
-        function desenharGrafico(canvasId, labels, dados, tipo, cor, mostrarValores) {
-            const ctx = document.getElementById(canvasId).getContext('2d');
-            if (Chart.getChart(canvasId)) Chart.getChart(canvasId).destroy();
-            new Chart(ctx, {
-                type: tipo,
-                data: { labels, datasets: [{ label: 'Precipitação (mm)', data: dados, backgroundColor: cor, borderColor: cor, borderWidth: 1 }] },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: { callbacks: { label: (c) => `Chuva: ${c.raw.toFixed(1)} mm` } },
-                        datalabels: { display: mostrarValores, align: 'end', anchor: 'end', color: '#333', font: { weight: 'bold', size: 10 }, formatter: (v) => v > 0 ? v.toFixed(0) : '' }
-                    },
-                    scales: { y: { beginAtZero: true, grid: { display: false } }, x: { grid: { display: false } } }
-                }
+        async function buscarDados(){
+            if(!cidadeSelecionada){ mostrarStatus('Digite o município e selecione uma opção da lista para consultar os dados.',true); el('input-cidade').focus(); return; }
+            const btn=el('btn-buscar'); btn.disabled=true; mostrarStatus(`Consultando chuva e previsão para ${cidadeSelecionada.nome}…`);
+            try {
+                const {lat,lon}=cidadeSelecionada;
+                const hoje=new Date();
+                const dataFim=new Date(hoje); dataFim.setDate(dataFim.getDate()-1);
+                const dataInicio=new Date(dataFim); dataInicio.setFullYear(dataInicio.getFullYear()-1);
+                const iso=d=>d.toISOString().slice(0,10);
+                const urlHist=`https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${iso(dataInicio)}&end_date=${iso(dataFim)}&daily=precipitation_sum,et0_fao_evapotranspiration&timezone=America%2FSao_Paulo`;
+                const urlPrev=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=precipitation_sum,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=15`;
+                const [rh,rp]=await Promise.all([fetch(urlHist),fetch(urlPrev)]);
+                if(!rh.ok||!rp.ok) throw new Error('A fonte meteorológica não respondeu corretamente.');
+                const [hist,prev]=await Promise.all([rh.json(),rp.json()]);
+                if(!hist.daily?.time?.length||!prev.daily?.time?.length) throw new Error('Não há dados suficientes para esta localidade.');
+                atualizarTela(hist.daily,prev.daily);
+                const agora=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+                mostrarStatus(`Dados atualizados em ${agora}. Histórico observado até ${formatDate(hist.daily.time.at(-1))}.`);
+            } catch(err){ mostrarStatus(`Não foi possível carregar os dados: ${err.message}`,true); }
+            finally { btn.disabled=false; }
+        }
+        function soma(a){return a.reduce((x,y)=>x+(Number(y)||0),0);}
+        function atualizarTela(hist,prev){
+            const chuva=(hist.precipitation_sum||[]).map(v=>Number(v)||0), et0=(hist.et0_fao_evapotranspiration||[]).map(v=>Number(v)||0);
+            const ultima=chuva.at(-1)||0, sete=soma(chuva.slice(-7)), trinta=soma(chuva.slice(-30)), et0trinta=soma(et0.slice(-30)), saldo=trinta-et0trinta;
+            el('resumo-diaria').textContent=`${ultima.toFixed(1)} mm`;
+            el('resumo-7dias').textContent=`${sete.toFixed(1)} mm`;
+            el('resumo-30dias').textContent=`${trinta.toFixed(1)} mm`;
+            el('resumo-deficit').textContent=`${saldo>0?'+':''}${saldo.toFixed(1)} mm`;
+            el('resumo-deficit').className=`value ${saldo<0?'balance-value':'rain-value'}`;
+            const prec=(prev.precipitation_sum||[]).map(v=>Number(v)||0), prob=(prev.precipitation_probability_max||[]).map(v=>v==null?null:Number(v));
+            el('total-previsao').textContent=`${soma(prec).toFixed(1)} mm`;
+            renderTabela(prev.time,prec,prob);
+            graficoPrevisao=desenharGrafico('graficoPrevisao',prev.time.map(formatDate),prec,'rgba(96,165,250,.78)',graficoPrevisao,true);
+            grafico30=desenharGrafico('grafico30dias',hist.time.slice(-30).map(formatDate),chuva.slice(-30),'rgba(96,165,250,.68)',grafico30,false);
+            const meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'], mensal={};
+            hist.time.forEach((date,i)=>{const key=date.slice(0,7); mensal[key]=(mensal[key]||0)+chuva[i];});
+            const labels=[],values=[]; const now=new Date();
+            for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1),key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;labels.push(`${meses[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`);values.push(mensal[key]||0);}
+            grafico12=desenharGrafico('grafico12meses',labels,values,'rgba(74,222,128,.72)',grafico12,false);
+        }
+        function renderTabela(datas,chuva,prob){
+            const body=el('tabela-previsao'); body.replaceChildren();
+            datas.forEach((d,i)=>{
+                const tr=document.createElement('tr'), tdDate=document.createElement('td'), tdRain=document.createElement('td'), tdProb=document.createElement('td');
+                tdDate.textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replace('.','');
+                tdRain.textContent=`${chuva[i].toFixed(1)} mm`; tdRain.className='rain-mm';
+                tdProb.textContent=prob[i]===null?'Indisponível':`${prob[i]}%`; tdProb.className=`prob${prob[i]>=60?' high':''}`;
+                tr.append(tdDate,tdRain,tdProb); body.appendChild(tr);
             });
+        }
+        function desenharGrafico(id,labels,dados,cor,existente,mostrarValores){
+            if(existente) existente.destroy();
+            const ctx=el(id).getContext('2d');
+            return new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Precipitação (mm)',data:dados,backgroundColor:cor,borderColor:cor,borderWidth:1,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` Chuva: ${Number(c.raw).toFixed(1)} mm`}},datalabels:{display:mostrarValores,align:'end',anchor:'end',color:'#c7d9cd',font:{weight:'bold',size:10},formatter:v=>v>0?v.toFixed(0):''}},scales:{y:{beginAtZero:true,ticks:{color:'#b0c9ba'},grid:{color:'rgba(255,255,255,.08)'},title:{display:true,text:'mm',color:'#b0c9ba'}},x:{ticks:{color:'#b0c9ba',maxRotation:45,minRotation:0},grid:{display:false}}}}});
         }
     </script>
 </body>
