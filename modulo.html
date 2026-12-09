@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Agro Intelligence | Monitoramento de Pragas</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root{--bg:#07130c;--tx:#e8f5ec;--mu:#b0c9ba;--ac:#4ade80;--panel:rgba(255,255,255,.05);--bd:rgba(255,255,255,.1);--red:#f87171;--blue:#60a5fa;--gold:#facc15}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}button{cursor:pointer;color:inherit}.top{height:64px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:0 18px;background:#07130cee;border-bottom:1px solid var(--bd);backdrop-filter:blur(14px)}.iconbtn{width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--tx);font-size:22px}.brand{font-weight:750}.spacer{flex:1}.user{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#4ade8030;color:var(--ac);font-weight:800}.logout{padding:8px 14px;border-radius:10px;border:1px solid #f8717166;background:#f8717122;color:#fecaca;font-weight:700}.layout{display:flex;min-height:calc(100vh - 64px)}aside{width:252px;flex:none;border-right:1px solid var(--bd);padding:18px 14px;background:#07130c88}.cat{margin:18px 8px 6px;color:#7c9a88;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}.mi{display:flex;gap:11px;padding:11px 12px;border-radius:11px;color:#c5dacd;font-size:.9rem}.mi:hover{background:#ffffff12}.mi.active{background:#4ade8029;color:var(--ac);font-weight:700;box-shadow:inset 3px 0 var(--ac)}main{flex:1;min-width:0;padding:30px 36px 48px}h1{font-size:1.8rem;margin:0}h2{font-size:1.05rem;margin:0}.sub{color:var(--mu);font-size:.9rem;margin:6px 0 0}.panel{background:var(--panel);border:1px solid var(--bd);border-radius:17px;padding:19px;margin-top:18px;box-shadow:inset 0 1px #ffffff0a}.head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.notice{margin-top:16px;padding:12px 14px;border-radius:11px;background:#60a5fa14;border:1px solid #60a5fa35;color:#c9e1ff;font-size:.84rem;line-height:1.5}.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-top:18px}.stat{background:var(--panel);border:1px solid var(--bd);border-radius:15px;padding:16px}.stat span{color:var(--mu);font-size:.79rem}.stat b{display:block;font-size:1.55rem;margin-top:8px}.stat small{color:var(--mu)}.green{color:var(--ac)}.amber{color:var(--gold)}.red{color:#fca5a5}.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.filter{border:1px solid var(--bd);border-radius:99px;padding:8px 12px;background:#ffffff08;color:var(--mu);font-size:.82rem}.filter.on{background:#4ade8020;color:var(--ac);border-color:#4ade8055}.tablewrap{overflow:auto;margin-top:15px;border:1px solid var(--bd);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:770px;font-size:.85rem}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--bd)}th{font-size:.73rem;color:var(--mu);text-transform:uppercase;letter-spacing:.03em;background:#ffffff06}tbody tr:last-child td{border:0}.pill{display:inline-flex;padding:4px 9px;border-radius:99px;font-size:.73rem;font-weight:700;background:#facc1520;color:#fde68a}.pill.done{background:#4ade8020;color:var(--ac)}.pill.late{background:#f8717120;color:#fca5a5}.action{border:1px solid #4ade8060;border-radius:9px;color:var(--ac);padding:7px 10px;background:#4ade8012;font-size:.78rem;font-weight:700}.action:hover{background:#4ade8026}.action:disabled{opacity:.45;cursor:not-allowed}.muted{color:var(--mu)}#status{margin-top:14px;color:var(--mu);font-size:.88rem}#status.error{color:#fecaca}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:15px}.field label{display:block;color:var(--mu);font-size:.8rem;margin-bottom:6px}.field input,.field select,.field textarea{width:100%;border:1px solid var(--bd);border-radius:10px;background:#06110b;color:var(--tx);padding:10px 12px}.field textarea{min-height:76px;resize:vertical}.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}.btn{border:1px solid var(--bd);border-radius:10px;background:#ffffff0d;padding:10px 14px}.btn.primary{background:#17653b;border-color:#17653b;font-weight:700}.empty{padding:18px;color:var(--mu);text-align:center}.small{font-size:.78rem;color:var(--mu)}.hidden{display:none!important}.bottom{display:none}
-@media(max-width:900px){aside{display:none}main{padding:22px 16px 30px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;justify-content:space-around;background:#07130cee;border-top:1px solid var(--bd);padding:12px 5px calc(12px + env(safe-area-inset-bottom));font-size:.75rem;color:var(--mu)}main{padding-bottom:84px}}
+/* GRÁFICOS */
+.charts{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-top:18px}.chart-card{background:var(--panel);border:1px solid var(--bd);border-radius:17px;padding:19px}.chart-card h3{font-size:.95rem;margin:0 0 12px;color:#fff}.chart-wrap{position:relative;height:240px}.chart-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.78rem;color:var(--mu)}.chart-legend span{display:inline-flex;align-items:center;gap:6px}.chart-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+@media(max-width:900px){aside{display:none}main{padding:22px 16px 30px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}.bottom{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;justify-content:space-around;background:#07130cee;border-top:1px solid var(--bd);padding:12px 5px calc(12px + env(safe-area-inset-bottom));font-size:.75rem;color:var(--mu)}main{padding-bottom:84px}}
 @media(max-width:560px){.top{padding:0 10px}.top .brand{font-size:.95rem}.logout{padding:7px 10px}h1{font-size:1.45rem}.summary{gap:9px}.stat{padding:13px}.stat b{font-size:1.25rem}.formgrid{grid-template-columns:1fr}.head{flex-direction:column}}
 </style>
 </head>
@@ -25,6 +28,29 @@
 <article class="stat"><span>Talhões já monitorados</span><b id="kpi-monitorados">—</b></article>
 <article class="stat"><span>Sem data de colheita</span><b class="amber" id="kpi-semdata">—</b></article>
 </section>
+
+<!-- GRÁFICOS DINÂMICOS -->
+<section class="charts">
+    <div class="chart-card">
+        <h3>Evolução das amostragens ao longo do tempo</h3>
+        <div class="chart-wrap"><canvas id="chart-evolucao"></canvas></div>
+        <div class="chart-legend">
+            <span><i style="background:#4ade80"></i> Não observado / Baixo</span>
+            <span><i style="background:#facc15"></i> Moderado</span>
+            <span><i style="background:#f87171"></i> Alto / Crítico</span>
+        </div>
+    </div>
+    <div class="chart-card">
+        <h3>Distribuição por faixa de idade</h3>
+        <div class="chart-wrap"><canvas id="chart-faixa"></canvas></div>
+        <div class="chart-legend">
+            <span><i style="background:#4ade80"></i> 0–30 dias</span>
+            <span><i style="background:#facc15"></i> 31–60 dias</span>
+            <span><i style="background:#f87171"></i> Mais de 60 dias</span>
+        </div>
+    </div>
+</section>
+
 <section class="panel"><div class="head"><div><h2>Disponibilidade por idade do canavial</h2><p class="sub">Área e talhões ainda sem amostragem registrada na faixa atual.</p></div></div>
 <div class="summary" style="margin-top:14px">
 <article class="stat"><span>0–30 dias</span><b id="faixa-0">— ha</b><small id="faixa-0-n">— talhões</small></article>
@@ -45,30 +71,300 @@
 <p class="small">Os dados desta tela apoiam a organização das vistorias; a interpretação e a decisão de manejo devem ser validadas pelo responsável técnico.</p>
 </main></div><nav class="bottom"><a href="dashboard.html">Início</a><a href="index.html?view=map&mode=limites">Mapas</a><a href="chuvas.html">Clima</a><a href="kpi.html">Desempenho</a></nav>
 <script>
-const sb=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
-let clientId=null,rows=[],filter='all';const $=id=>document.getElementById(id);const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const sb=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+let clientId=null,rows=[],samplesAll=[],filter='all';
+let chartEvolucao=null, chartFaixa=null;
+const $=id=>document.getElementById(id);
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 function setStatus(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error)}
 function dateLabel(s){if(!s)return '—';return new Date(s+'T12:00:00').toLocaleDateString('pt-BR')}
 function ageDays(harvest){const a=Date.parse(harvest+'T00:00:00Z'),b=Date.parse(todayISO()+'T00:00:00Z');return Math.floor((b-a)/86400000)}
 function bucket(days){return days<=30?'0-30':days<=60?'31-60':'60+'}
 function bucketLabel(b){return b==='0-30'?'0–30 dias':b==='31-60'?'31–60 dias':'>60 dias'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
 window.addEventListener('load',init);
-async function init(){try{const{data:{session}}=await sb.auth.getSession();if(!session){location.href='index.html';return;}const email=session.user.email||'';const whatsapp=email.replace(/@app\.ndvi$/i,'');$('avatar').textContent=(session.user.user_metadata?.name||email).trim().charAt(0).toUpperCase();
-let{data:u,error:ue}=await sb.from('usuarios').select('cliente_id,nome').eq('whatsapp',whatsapp).maybeSingle();if(ue)throw ue;if(u?.cliente_id)clientId=u.cliente_id;else{const{data:c,error:ce}=await sb.from('clientes').select('id,nome,mod_pragas').eq('whatsapp',whatsapp).maybeSingle();if(ce)throw ce;if(c){clientId=c.id;if(c.mod_pragas!==true){setStatus('Módulo bloqueado. Contate o suporte para liberar.',true);$('rows').innerHTML='<tr><td colspan="6" class="empty">Acesso não habilitado.</td></tr>';return;}}}
-if(!clientId)throw new Error('Não foi possível identificar a fazenda/cliente deste usuário.');const{data:cli,error}=await sb.from('clientes').select('nome,mod_pragas,link_pragas').eq('id',clientId).single();if(error)throw error;if(cli.mod_pragas!==true){setStatus('Módulo bloqueado. Contate o suporte para liberar.',true);return;}if(cli.nome)$('fazenda-label').textContent=`${cli.nome} • Talhões organizados pela idade após a última colheita.`;
-$('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.href='index.html'});$('recarregar').addEventListener('click',loadRows);$('cancelar').addEventListener('click',closeForm);$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('on',x===b));render();});$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-sample]');if(b)openForm(b.dataset.sample)});$('sample-form').addEventListener('submit',saveSample);await loadRows();
-}catch(e){setStatus(`Falha ao iniciar: ${e.message}`,true);$('rows').innerHTML='<tr><td colspan="6" class="empty">Verifique sessão, permissões e configuração do banco.</td></tr>';}}
-async function loadRows(){setStatus('Carregando talhões e registros de amostragem…');$('recarregar').disabled=true;try{const{data:t,error:te}=await sb.from('talhoes').select('id,codigo_talhao,codigo_bloco,area_hectares,data_ultima_colheita').eq('cliente_id',clientId);if(te)throw new Error(`Não foi possível ler talhões. Aplique a migração SQL e confirme o campo data_ultima_colheita. (${te.message})`);const{data:m,error:me}=await sb.from('monitoramentos_pragas').select('talhao_id,praga,data_amostragem,data_colheita_ref,faixa_idade').eq('cliente_id',clientId).eq('praga','sphenophorus');if(me)throw new Error(`Não foi possível ler amostragens. Aplique a migração SQL. (${me.message})`);
-const samples=m||[];rows=(t||[]).map(x=>{const harvest=x.data_ultima_colheita?String(x.data_ultima_colheita).slice(0,10):null;const days=harvest?ageDays(harvest):null;const b=days!==null&&days>=0?bucket(days):null;const matching=harvest&&b?samples.filter(s=>s.talhao_id===x.id&&String(s.data_colheita_ref).slice(0,10)===harvest&&s.faixa_idade===b).sort((a,b)=>b.data_amostragem.localeCompare(a.data_amostragem))[0]:null;return{...x,harvest,days,b,matching,ha:Number(x.area_hectares)||0};});updateSummary();render();setStatus(`Lista atualizada em ${new Date().toLocaleString('pt-BR')}.`);
-}catch(e){setStatus(e.message,true);$('rows').innerHTML='<tr><td colspan="6" class="empty">Dados indisponíveis. Confira a migração e as permissões do Supabase.</td></tr>';}
-finally{$('recarregar').disabled=false;}}
-function updateSummary(){const valid=rows.filter(r=>r.days!==null&&r.days>=0);const pending=valid.filter(r=>!r.matching);const done=valid.length-pending.length;$('kpi-pendentes').textContent=pending.length;$('kpi-hectares').textContent=`${pending.reduce((a,r)=>a+r.ha,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} ha`;$('kpi-monitorados').textContent=done;$('kpi-semdata').textContent=rows.filter(r=>!r.harvest).length;$('area-total').textContent=`${valid.reduce((a,r)=>a+r.ha,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} ha`;$('total-talhao').textContent=`${valid.length} talhões com data`;
-for(const b of ['0-30','31-60','60+']){const group=pending.filter(r=>r.b===b);const id=b==='0-30'?'0':b==='31-60'?'31':'61';$(`faixa-${id}`).textContent=`${group.reduce((a,r)=>a+r.ha,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} ha`;$(`faixa-${id}-n`).textContent=`${group.length} talhões pendentes`;}}
-function render(){let list=rows.filter(r=>{if(filter==='missing')return !r.harvest;if(filter==='done')return !!r.matching;if(!r.harvest||r.days===null||r.days<0||r.matching)return false;return filter==='all'||r.b===filter;});list.sort((a,b)=>{if(a.days===null)return 1;if(b.days===null)return -1;return b.days-a.days;});if(!list.length){$('rows').innerHTML=`<tr><td colspan="6" class="empty">${filter==='all'?'Nenhum talhão pendente nesta regra.':'Nenhum talhão nesta seleção.'}</td></tr>`;return;}
-$('rows').innerHTML=list.map(r=>{const name=[r.codigo_bloco,r.codigo_talhao].filter(Boolean).join('-')||r.id;let status,cls,action;if(!r.harvest){status='Sem data de colheita';cls='pill';action='<button class="action" disabled>Atualizar cadastro</button>';}else if(r.days<0){status='Data futura — revisar';cls='pill late';action='<button class="action" disabled>Revisar data</button>';}else if(r.matching){status=`Monitorado em ${dateLabel(r.matching.data_amostragem)}`;cls='pill done';action='<span class="muted">Registrado</span>';}else{status=`Pendente • ${bucketLabel(r.b)}`;cls=r.days>60?'pill late':'pill';action=`<button class="action" data-sample="${esc(r.id)}">Registrar</button>`;}return `<tr><td><b>${esc(name)}</b></td><td>${dateLabel(r.harvest)}</td><td>${r.days===null?'—':r.days<0?'Data futura':r.days+' dias'}</td><td>${r.ha.toLocaleString('pt-BR',{maximumFractionDigits:2})} ha</td><td><span class="${cls}">${status}</span></td><td>${action}</td></tr>`}).join('');}
-function openForm(id){const r=rows.find(x=>x.id===id);if(!r)return;$('sample-talhao').value=r.id;$('sample-colheita').value=r.harvest;$('sample-date').value=todayISO();$('sample-result').value='';$('sample-points').value='';$('sample-notes').value='';$('form-context').textContent=`Talhão ${[r.codigo_bloco,r.codigo_talhao].filter(Boolean).join('-')} • ${r.days} dias após colheita • ${bucketLabel(r.b)} • ${r.ha} ha`;$('form-card').classList.remove('hidden');$('form-card').scrollIntoView({behavior:'smooth',block:'start'});}
-function closeForm(){$('form-card').classList.add('hidden');$('sample-form').reset();}
-async function saveSample(e){e.preventDefault();const r=rows.find(x=>x.id===$('sample-talhao').value);if(!r)return;const date=$('sample-date').value;if(date>todayISO()){setStatus('A data da amostragem não pode estar no futuro.',true);return;}const days=ageDays(r.harvest);if(days<0){setStatus('A data da colheita está no futuro; corrija o cadastro do talhão.',true);return;}const btn=$('salvar');btn.disabled=true;btn.textContent='Salvando…';try{const payload={cliente_id:clientId,talhao_id:r.id,praga:'sphenophorus',data_amostragem:date,data_colheita_ref:r.harvest,dias_pos_colheita:days,faixa_idade:bucket(days),resultado:$('sample-result').value,pontos_amostrados:$('sample-points').value?Number($('sample-points').value):null,observacoes:$('sample-notes').value.trim()||null,registrado_por:(await sb.auth.getUser()).data.user?.id||null};const{error}=await sb.from('monitoramentos_pragas').insert(payload);if(error)throw error;closeForm();setStatus('Amostragem registrada. Talhão atualizado na fila de monitoramento.');await loadRows();}catch(err){setStatus(`Não foi possível salvar. Confira as permissões da tabela e tente novamente: ${err.message}`,true);}finally{btn.disabled=false;btn.textContent='Salvar monitoramento';}}
+async function init(){
+    try{
+        const{data:{session}}=await sb.auth.getSession();
+        if(!session){location.href='index.html';return;}
+        const email=session.user.email||'';
+        const whatsapp=email.replace(/@app\.ndvi$/i,'');
+        $('avatar').textContent=(session.user.user_metadata?.name||email).trim().charAt(0).toUpperCase();
+
+        let{data:u,error:ue}=await sb.from('usuarios').select('cliente_id,nome').eq('whatsapp',whatsapp).maybeSingle();
+        if(ue)throw ue;
+        if(u?.cliente_id)clientId=u.cliente_id;
+        else{
+            const{data:c,error:ce}=await sb.from('clientes').select('id,nome,mod_pragas').eq('whatsapp',whatsapp).maybeSingle();
+            if(ce)throw ce;
+            if(c){
+                clientId=c.id;
+                if(c.mod_pragas!==true){
+                    setStatus('Módulo bloqueado. Contate o suporte para liberar.',true);
+                    $('rows').innerHTML='<tr><td colspan="6" class="empty">Acesso não habilitado.</td></tr>';
+                    return;
+                }
+            }
+        }
+        if(!clientId)throw new Error('Não foi possível identificar a fazenda/cliente deste usuário.');
+
+        const{data:cli,error}=await sb.from('clientes').select('nome,mod_pragas,link_pragas').eq('id',clientId).single();
+        if(error)throw error;
+        if(cli.mod_pragas!==true){setStatus('Módulo bloqueado. Contate o suporte para liberar.',true);return;}
+        if(cli.nome)$('fazenda-label').textContent=`${cli.nome} • Talhões organizados pela idade após a última colheita.`;
+
+        $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.href='index.html'});
+        $('recarregar').addEventListener('click',loadRows);
+        $('cancelar').addEventListener('click',closeForm);
+        $('filters').addEventListener('click',e=>{
+            const b=e.target.closest('[data-filter]');
+            if(!b)return;
+            filter=b.dataset.filter;
+            document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('on',x===b));
+            render();
+        });
+        $('rows').addEventListener('click',e=>{
+            const b=e.target.closest('[data-sample]');
+            if(b)openForm(b.dataset.sample);
+        });
+        $('sample-form').addEventListener('submit',saveSample);
+
+        // Inicializa gráficos vazios
+        initCharts();
+        await loadRows();
+    }catch(e){
+        setStatus(`Falha ao iniciar: ${e.message}`,true);
+        $('rows').innerHTML='<tr><td colspan="6" class="empty">Verifique sessão, permissões e configuração do banco.</td></tr>';
+    }
+}
+
+async function loadRows(){
+    setStatus('Carregando talhões e registros de amostragem…');
+    $('recarregar').disabled=true;
+    try{
+        // IMPORTANTE: usa data_ultimo_corte (nome real no Supabase)
+        const{data:t,error:te}=await sb.from('talhoes')
+            .select('id,codigo_talhao,codigo_bloco,area_hectares,data_ultimo_corte')
+            .eq('cliente_id',clientId);
+        if(te)throw new Error(`Não foi possível ler talhões. Confirme o campo data_ultimo_corte. (${te.message})`);
+
+        const{data:m,error:me}=await sb.from('monitoramentos_pragas')
+            .select('talhao_id,praga,data_amostragem,data_colheita_ref,faixa_idade,resultado')
+            .eq('cliente_id',clientId)
+            .eq('praga','sphenophorus');
+        if(me)throw new Error(`Não foi possível ler amostragens. Aplique a migração SQL. (${me.message})`);
+
+        samplesAll=m||[];
+        rows=(t||[]).map(x=>{
+            const harvest=x.data_ultimo_corte?String(x.data_ultimo_corte).slice(0,10):null;
+            const days=harvest?ageDays(harvest):null;
+            const b=days!==null&&days>=0?bucket(days):null;
+            const matching=harvest&&b?samplesAll.filter(s=>
+                s.talhao_id===x.id
+                && String(s.data_colheita_ref).slice(0,10)===harvest
+                && s.faixa_idade===b
+            ).sort((a,b)=>String(b.data_amostragem).localeCompare(String(a.data_amostragem)))[0]:null;
+            return{...x,harvest,days,b,matching,ha:Number(x.area_hectares)||0};
+        });
+
+        updateSummary();
+        updateCharts();
+        render();
+        setStatus(`Lista atualizada em ${new Date().toLocaleString('pt-BR')}.`);
+    }catch(e){
+        setStatus(e.message,true);
+        $('rows').innerHTML='<tr><td colspan="6" class="empty">Dados indisponíveis. Confira a migração e as permissões do Supabase.</td></tr>';
+    }finally{
+        $('recarregar').disabled=false;
+    }
+}
+
+function updateSummary(){
+    const valid=rows.filter(r=>r.days!==null&&r.days>=0);
+    const pending=valid.filter(r=>!r.matching);
+    const done=valid.length-pending.length;
+    $('kpi-pendentes').textContent=pending.length;
+    $('kpi-hectares').textContent=`${pending.reduce((a,r)=>a+r.ha,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} ha`;
+    $('kpi-monitorados').textContent=done;
+    $('kpi-semdata').textContent=rows.filter(r=>!r.harvest).length;
+    $('area-total').textContent=`${valid.reduce((a,r)=>a+r.ha,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} ha`;
+    $('total-talhao').textContent=`${valid.length} talhões com data`;
+
+    for(const b of ['0-30','31-60','60+']){
+        const group=pending.filter(r=>r.b===b);
+        const id=b==='0-30'?'0':b==='31-60'?'31':'61';
+        $(`faixa-${id}`).textContent=`${group.reduce((a,r)=>a+r.ha,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} ha`;
+        $(`faixa-${id}-n`).textContent=`${group.length} talhões pendentes`;
+    }
+}
+
+// ============= GRÁFICOS CHART.JS =============
+function initCharts(){
+    const ctxEvol=document.getElementById('chart-evolucao');
+    const ctxFaixa=document.getElementById('chart-faixa');
+
+    const baseOpts={
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+            x:{ticks:{color:'#b0c9ba',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'}},
+            y:{ticks:{color:'#b0c9ba',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'},beginAtZero:true}
+        }
+    };
+
+    chartEvolucao=new Chart(ctxEvol,{
+        type:'bar',
+        data:{labels:[],datasets:[
+            {label:'Não observado/Baixo',data:[],backgroundColor:'#4ade80',stack:'stack0'},
+            {label:'Moderado',data:[],backgroundColor:'#facc15',stack:'stack0'},
+            {label:'Alto/Crítico',data:[],backgroundColor:'#f87171',stack:'stack0'}
+        ]},
+        options:baseOpts
+    });
+
+    chartFaixa=new Chart(ctxFaixa,{
+        type:'doughnut',
+        data:{labels:['0–30 dias','31–60 dias','Mais de 60 dias'],datasets:[{
+            data:[0,0,0],
+            backgroundColor:['#4ade80','#facc15','#f87171'],
+            borderColor:'#07130c',borderWidth:2
+        }]},
+        options:{
+            responsive:true,maintainAspectRatio:false,
+            plugins:{legend:{display:false}},
+            cutout:'62%'
+        }
+    });
+}
+
+function updateCharts(){
+    if(!chartEvolucao||!chartFaixa)return;
+
+    // GRÁFICO 1: Evolução temporal (últimos 6 meses)
+    // Agrupa amostragens por mês e por nível de severidade
+    const hoje=new Date();
+    const meses=[];
+    for(let i=5;i>=0;i--){
+        const d=new Date(hoje.getFullYear(),hoje.getMonth()-i,1);
+        meses.push(d.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'}));
+    }
+    const dadosMes={baixo:[],moderado:[],alto:[]};
+    meses.forEach((_,idx)=>{
+        const d=new Date(hoje.getFullYear(),hoje.getMonth()-(5-idx),1);
+        const mes=d.getMonth(),ano=d.getFullYear();
+        const amostrasMes=samplesAll.filter(s=>{
+            const dt=new Date(s.data_amostragem+'T12:00:00');
+            return dt.getMonth()===mes && dt.getFullYear()===ano;
+        });
+        dadosMes.baixo.push(amostrasMes.filter(s=>s.resultado==='Não observado'||s.resultado==='Baixo').length);
+        dadosMes.moderado.push(amostrasMes.filter(s=>s.resultado==='Moderado').length);
+        dadosMes.alto.push(amostrasMes.filter(s=>s.resultado==='Alto'||s.resultado==='Crítico').length);
+    });
+    chartEvolucao.data.labels=meses;
+    chartEvolucao.data.datasets[0].data=dadosMes.baixo;
+    chartEvolucao.data.datasets[1].data=dadosMes.moderado;
+    chartEvolucao.data.datasets[2].data=dadosMes.alto;
+    chartEvolucao.update();
+
+    // GRÁFICO 2: Distribuição por faixa (talhões pendentes)
+    const valid=rows.filter(r=>r.days!==null&&r.days>=0&&!r.matching);
+    const faixas={
+        '0-30':valid.filter(r=>r.b==='0-30').length,
+        '31-60':valid.filter(r=>r.b==='31-60').length,
+        '60+':valid.filter(r=>r.b==='60+').length
+    };
+    chartFaixa.data.datasets[0].data=[faixas['0-30'],faixas['31-60'],faixas['60+']];
+    chartFaixa.update();
+}
+
+function render(){
+    let list=rows.filter(r=>{
+        if(filter==='missing')return !r.harvest;
+        if(filter==='done')return !!r.matching;
+        if(!r.harvest||r.days===null||r.days<0||r.matching)return false;
+        return filter==='all'||r.b===filter;
+    });
+    list.sort((a,b)=>{
+        if(a.days===null)return 1;
+        if(b.days===null)return -1;
+        return b.days-a.days;
+    });
+    if(!list.length){
+        $('rows').innerHTML=`<tr><td colspan="6" class="empty">${filter==='all'?'Nenhum talhão pendente nesta regra.':'Nenhum talhão nesta seleção.'}</td></tr>`;
+        return;
+    }
+    $('rows').innerHTML=list.map(r=>{
+        const name=[r.codigo_bloco,r.codigo_talhao].filter(Boolean).join('-')||r.id;
+        let status,cls,action;
+        if(!r.harvest){
+            status='Sem data de colheita';cls='pill';
+            action='<button class="action" disabled>Atualizar cadastro</button>';
+        }else if(r.days<0){
+            status='Data futura — revisar';cls='pill late';
+            action='<button class="action" disabled>Revisar data</button>';
+        }else if(r.matching){
+            status=`Monitorado em ${dateLabel(r.matching.data_amostragem)}`;cls='pill done';
+            action='<span class="muted">Registrado</span>';
+        }else{
+            status=`Pendente • ${bucketLabel(r.b)}`;cls=r.days>60?'pill late':'pill';
+            action=`<button class="action" data-sample="${esc(r.id)}">Registrar</button>`;
+        }
+        return `<tr><td><b>${esc(name)}</b></td><td>${dateLabel(r.harvest)}</td><td>${r.days===null?'—':r.days<0?'Data futura':r.days+' dias'}</td><td>${r.ha.toLocaleString('pt-BR',{maximumFractionDigits:2})} ha</td><td><span class="${cls}">${status}</span></td><td>${action}</td></tr>`;
+    }).join('');
+}
+
+function openForm(id){
+    const r=rows.find(x=>x.id===id);
+    if(!r)return;
+    $('sample-talhao').value=r.id;
+    $('sample-colheita').value=r.harvest;
+    $('sample-date').value=todayISO();
+    $('sample-result').value='';
+    $('sample-points').value='';
+    $('sample-notes').value='';
+    $('form-context').textContent=`Talhão ${[r.codigo_bloco,r.codigo_talhao].filter(Boolean).join('-')} • ${r.days} dias após colheita • ${bucketLabel(r.b)} • ${r.ha} ha`;
+    $('form-card').classList.remove('hidden');
+    $('form-card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeForm(){
+    $('form-card').classList.add('hidden');
+    $('sample-form').reset();
+}
+async function saveSample(e){
+    e.preventDefault();
+    const r=rows.find(x=>x.id===$('sample-talhao').value);
+    if(!r)return;
+    const date=$('sample-date').value;
+    if(date>todayISO()){setStatus('A data da amostragem não pode estar no futuro.',true);return;}
+    const days=ageDays(r.harvest);
+    if(days<0){setStatus('A data da colheita está no futuro; corrija o cadastro do talhão.',true);return;}
+    const btn=$('salvar');
+    btn.disabled=true;btn.textContent='Salvando…';
+    try{
+        const payload={
+            cliente_id:clientId,
+            talhao_id:r.id,
+            praga:'sphenophorus',
+            data_amostragem:date,
+            data_colheita_ref:r.harvest,
+            dias_pos_colheita:days,
+            faixa_idade:bucket(days),
+            resultado:$('sample-result').value,
+            pontos_amostrados:$('sample-points').value?Number($('sample-points').value):null,
+            observacoes:$('sample-notes').value.trim()||null,
+            registrado_por:(await sb.auth.getUser()).data.user?.id||null
+        };
+        const{error}=await sb.from('monitoramentos_pragas').insert(payload);
+        if(error)throw error;
+        closeForm();
+        setStatus('Amostragem registrada. Talhão atualizado na fila de monitoramento.');
+        await loadRows();
+    }catch(err){
+        setStatus(`Não foi possível salvar. Confira as permissões da tabela e tente novamente: ${err.message}`,true);
+    }finally{
+        btn.disabled=false;btn.textContent='Salvar monitoramento';
+    }
+}
 </script>
 </body></html>
