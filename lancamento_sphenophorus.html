@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Agro Intelligence | Lançamento de Avaliação</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#07130c;--tx:#e8f5ec;--mu:#b0c9ba;--ac:#4ade80;--panel:rgba(255,255,255,.05);--bd:rgba(255,255,255,.1);--red:#f87171;--blue:#60a5fa;--gold:#facc15}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer;color:inherit}
+.top{height:64px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:0 18px;background:#07130cee;border-bottom:1px solid var(--bd);backdrop-filter:blur(14px)}.iconbtn{width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--tx);font-size:22px;text-decoration:none;display:grid;place-items:center}.brand{font-weight:750}.spacer{flex:1}.user{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#4ade8030;color:var(--ac);font-weight:800}.logout{padding:8px 14px;border-radius:10px;border:1px solid #f8717166;background:#f8717122;color:#fecaca;font-weight:700}
+main{max-width:880px;margin:0 auto;padding:30px 20px 60px}h1{font-size:1.7rem;margin:0 0 6px}h2{font-size:1.05rem;margin:0}.sub{color:var(--mu);font-size:.9rem;margin:0 0 18px}
+.panel{background:var(--panel);border:1px solid var(--bd);border-radius:17px;padding:22px;margin-top:18px;box-shadow:inset 0 1px #ffffff0a}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-bottom:18px}.info-card{background:rgba(255,255,255,.04);border:1px solid var(--bd);border-radius:11px;padding:13px 15px}.info-card .lbl{color:var(--mu);font-size:.78rem;display:block;margin-bottom:5px}.info-card .val{font-weight:700;font-size:1rem;color:#fff}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:8px}.field label{display:block;color:var(--mu);font-size:.8rem;margin-bottom:6px}.field input,.field select,.field textarea{width:100%;border:1px solid var(--bd);border-radius:10px;background:#06110b;color:var(--tx);padding:10px 12px}.field textarea{min-height:90px;resize:vertical}
+.calc-info{grid-column:1/-1;background:#4ade8014;border:1px solid #4ade8035;border-radius:10px;padding:13px 15px;color:#bbf7d0;font-size:.86rem;line-height:1.55}.calc-info.bad{background:#f8717114;border-color:#f8717135;color:#fca5a5}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.btn{border:1px solid var(--bd);border-radius:10px;background:#ffffff0d;padding:11px 16px;color:var(--tx);text-decoration:none;display:inline-flex;align-items:center;gap:8px}.btn.primary{background:#17653b;border-color:#17653b;font-weight:700}.btn.secondary{background:#1a3a25}
+#status{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:.88rem;color:var(--mu);display:none}#status.error{background:#f8717114;border:1px solid #f8717135;color:#fca5a5;display:block}#status.success{background:#4ade8014;border:1px solid #4ade8035;color:#bbf7d0;display:block}
+.last-eval{margin-top:14px;padding:12px 14px;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.35);border-radius:10px;color:#c9e1ff;font-size:.84rem;line-height:1.55}
+@media(max-width:560px){.info-grid{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}main{padding:22px 14px 50px}.top{padding:0 12px}}
+</style>
+</head>
+<body>
+<header class="top">
+    <a class="iconbtn" href="modulo_pragas.html" aria-label="Voltar">‹</a>
+    <span class="brand">Agro Intelligence</span>
+    <span class="spacer"></span>
+    <div class="user" id="avatar">M</div>
+    <button class="logout" id="sair">Sair</button>
+</header>
+
+<main>
+    <h1>Lançamento de avaliação — Sphenophorus</h1>
+    <p class="sub" id="page-sub">Registre uma nova amostragem de campo para o talhão selecionado.</p>
+
+    <section class="panel">
+        <h2>Informações do monitoramento</h2>
+        <div class="info-grid" id="info-grid">
+            <div class="info-card"><span class="lbl">Fazenda / Cliente</span><span class="val" id="info-fazenda">—</span></div>
+            <div class="info-card"><span class="lbl">Talhão</span><span class="val" id="info-talhao">—</span></div>
+            <div class="info-card"><span class="lbl">Área do talhão</span><span class="val" id="info-area">—</span></div>
+            <div class="info-card"><span class="lbl">Última colheita</span><span class="val" id="info-colheita">—</span></div>
+            <div class="info-card"><span class="lbl">Dias após colheita</span><span class="val" id="info-dias">—</span></div>
+            <div class="info-card"><span class="lbl">Faixa de idade</span><span class="val" id="info-faixa">—</span></div>
+        </div>
+
+        <div class="last-eval" id="last-eval" style="display:none"></div>
+
+        <form id="sample-form" style="margin-top:18px">
+            <input type="hidden" id="sample-talhao">
+            <input type="hidden" id="sample-colheita">
+            <input type="hidden" id="sample-cliente">
+            <input type="hidden" id="sample-dias">
+            <input type="hidden" id="sample-faixa">
+
+            <div class="formgrid">
+                <div class="field"><label for="sample-date">Data da avaliação</label><input type="date" id="sample-date" required></div>
+                <div class="field"><label for="sample-tocos-total">Total de tocos avaliados</label><input type="number" id="sample-tocos-total" min="1" step="1" required placeholder="Ex.: 10"></div>
+                <div class="field"><label for="sample-tocos-atacados">Tocos atacados</label><input type="number" id="sample-tocos-atacados" min="0" step="1" required placeholder="Ex.: 1"></div>
+                <div class="field"><label for="sample-larva">Larva (qtd.)</label><input type="number" id="sample-larva" min="0" step="1" placeholder="Ex.: 3"></div>
+                <div class="field"><label for="sample-pupa">Pupa (qtd.)</label><input type="number" id="sample-pupa" min="0" step="1" placeholder="Ex.: 2"></div>
+                <div class="field"><label for="sample-adulto">Adulto (qtd.)</label><input type="number" id="sample-adulto" min="0" step="1" placeholder="Ex.: 1"></div>
+                <div class="field" style="grid-column:1/-1"><label for="sample-notes">Observação</label><textarea id="sample-notes" maxlength="1000" placeholder="Condições encontradas, localização ou ação necessária"></textarea></div>
+                <div class="calc-info" id="calc-info">Preencha total de tocos e tocos atacados para calcular o % T.A.</div>
+            </div>
+
+            <div class="form-actions">
+                <a class="btn" href="modulo_pragas.html" id="cancelar">Cancelar</a>
+                <button type="submit" class="btn primary" id="salvar">Salvar avaliação</button>
+            </div>
+        </form>
+
+        <div id="status" role="status" aria-live="polite"></div>
+    </section>
+</main>
+
+<script>
+const sb=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+let clientId=null, talhaoData=null;
+const $=id=>document.getElementById(id);
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+function dateLabel(s){if(!s)return '—';return new Date(s+'T12:00:00').toLocaleDateString('pt-BR')}
+function ageDays(harvest){const a=Date.parse(harvest+'T00:00:00Z'),b=Date.parse(todayISO()+'T00:00:00Z');return Math.floor((b-a)/86400000)}
+function bucket(days){return days<=30?'0-30':days<=60?'31-60':'60+'}
+function bucketLabel(b){return b==='0-30'?'0–30 dias':b==='31-60'?'31–60 dias':'>60 dias'}
+function fmtPct(n){return (n===null||n===undefined)?'—':Number(n).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'}
+function faixaInfest(pct){if(pct===null||pct===undefined)return '—';if(pct<=5)return 'Baixo';if(pct<=15)return 'Médio';return 'Alto'}
+function setStatus(s,tipo){const el=$('status');el.textContent=s;el.className=tipo||'';el.style.display=s?'block':'none'}
+
+function updateCalcInfo(){
+    const total=Number($('sample-tocos-total').value)||0;
+    const atacados=Number($('sample-tocos-atacados').value)||0;
+    const info=$('calc-info');
+    if(total<=0){info.textContent='Preencha total de tocos e tocos atacados para calcular o % T.A.';info.className='calc-info';return;}
+    if(atacados>total){info.textContent='Atenção: tocos atacados não pode ser maior que o total de tocos.';info.className='calc-info bad';return;}
+    const pct=(atacados/total)*100;
+    const fi=faixaInfest(pct);
+    info.innerHTML=`<b>% T.A. calculado: ${pct.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}%</b> — Classificação: ${fi}. ${pct<=5?'Condição favorável.':pct<=15?'Atenção, monitorar evolução.':'Índice elevado, avaliar manejo.'}`;
+    info.className='calc-info';
+}
+
+window.addEventListener('load',async()=>{
+    // Lê parâmetros da URL: talhao_id e praga (default: sphenophorus)
+    const params=new URLSearchParams(location.search);
+    const talhaoId=params.get('talhao_id');
+    const pragaAtual=params.get('praga')||'sphenophorus';
+    const PRAGAS_NOME={sphenophorus:'Sphenophorus',cigarrinha:'Cigarrinha',broca:'Broca',migdolus:'Migdolus'};
+    document.querySelector('h1').textContent=`Lançamento de avaliação — ${PRAGAS_NOME[pragaAtual]||pragaAtual}`;
+    document.title=`Agro Intelligence | ${PRAGAS_NOME[pragaAtual]||'Avaliação'}`;
+    if(!talhaoId){setStatus('Talhão não informado na URL. Volte e selecione um talhão.','error');return;}
+
+    try{
+        const{data:{session}}=await sb.auth.getSession();
+        if(!session){location.href='index.html';return;}
+        const email=session.user.email||'';
+        const whatsapp=email.replace(/@app\.ndvi$/i,'');
+        $('avatar').textContent=(session.user.user_metadata?.name||email).trim().charAt(0).toUpperCase();
+        $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.href='index.html'});
+
+        // Descobre clientId
+        let{data:u}=await sb.from('usuarios').select('cliente_id,nome').eq('whatsapp',whatsapp).maybeSingle();
+        if(u?.cliente_id)clientId=u.cliente_id;
+        else{const{data:c}=await sb.from('clientes').select('id,nome,mod_pragas').eq('whatsapp',whatsapp).maybeSingle();if(c){clientId=c.id;}}
+        if(!clientId){setStatus('Não foi possível identificar o cliente.','error');return;}
+
+        // Busca o talhão específico
+        const{data:talhao,error:te}=await sb.from('talhoes')
+            .select('id,codigo_talhao,codigo_bloco,area_hectares,data_ultimo_corte,cliente_id')
+            .eq('id',talhaoId).single();
+        if(te||!talhao){setStatus('Talhão não encontrado.','error');return;}
+        if(talhao.cliente_id!==clientId){setStatus('Você não tem permissão para avaliar este talhão.','error');return;}
+        talhaoData=talhao;
+
+        // Busca nome do cliente
+        const{data:cli}=await sb.from('clientes').select('nome,mod_pragas').eq('id',clientId).single();
+        if(cli?.mod_pragas!==true){setStatus('Módulo de pragas bloqueado para este cliente.','error');return;}
+
+        // Preenche info do monitoramento
+        const harvest=talhao.data_ultimo_corte?String(talhao.data_ultimo_corte).slice(0,10):null;
+        const days=harvest?ageDays(harvest):null;
+        const b=days!==null&&days>=0?bucket(days):null;
+        $('info-fazenda').textContent=cli.nome||'—';
+        $('info-talhao').textContent=[talhao.codigo_bloco,talhao.codigo_talhao].filter(Boolean).join('-')||talhao.id;
+        $('info-area').textContent=`${Number(talhao.area_hectares||0).toLocaleString('pt-BR',{maximumFractionDigits:2})} ha`;
+        $('info-colheita').textContent=dateLabel(harvest);
+        $('info-dias').textContent=days===null?'—':days<0?'Data futura':days+' dias';
+        $('info-faixa').textContent=b?bucketLabel(b):'—';
+
+        $('sample-talhao').value=talhao.id;
+        $('sample-colheita').value=harvest||'';
+        $('sample-cliente').value=clientId;
+        $('sample-dias').value=days!==null?days:'';
+        $('sample-faixa').value=b||'';
+        $('sample-date').value=todayISO();
+
+        // Busca última avaliação deste talhão (desta praga) para mostrar referência
+        const{data:ultima}=await sb.from('monitoramentos_pragas')
+            .select('data_amostragem,tocos_total,tocos_atacados,pct_tocos_atacados,observacoes')
+            .eq('cliente_id',clientId).eq('talhao_id',talhao.id).eq('praga',pragaAtual)
+            .order('data_amostragem',{ascending:false}).limit(1).maybeSingle();
+        if(ultima){
+            $('last-eval').style.display='block';
+            $('last-eval').innerHTML=`<b>Última avaliação registrada:</b> ${dateLabel(ultima.data_amostragem)} — ${fmtPct(ultima.pct_tocos_atacados)} T.A. (${ultima.tocos_atacados} de ${ultima.tocos_total} tocos) — Classificação: ${faixaInfest(Number(ultima.pct_tocos_atacados))}${ultima.observacoes?`<br><b>Obs. anterior:</b> ${ultima.observacoes}`:''}`;
+        }
+
+        // Cálculo ao digitar
+        ['sample-tocos-total','sample-tocos-atacados'].forEach(id=>$(id).addEventListener('input',updateCalcInfo));
+        $('sample-form').addEventListener('submit',saveSample);
+
+        // Permite ESC para voltar
+        document.addEventListener('keydown',e=>{if(e.key==='Escape')location.href=`modulo_pragas.html?praga=${pragaAtual}`});
+
+    }catch(e){
+        setStatus(`Falha ao carregar: ${e.message}`,'error');
+    }
+});
+
+async function saveSample(e){
+    e.preventDefault();
+    if(!talhaoData)return;
+    const date=$('sample-date').value;
+    if(date>todayISO()){setStatus('A data da avaliação não pode estar no futuro.','error');return;}
+    const total=Number($('sample-tocos-total').value);
+    const atacados=Number($('sample-tocos-atacados').value);
+    if(total<=0){setStatus('Informe o total de tocos avaliados.','error');return;}
+    if(atacados>total){setStatus('Tocos atacados não pode ser maior que o total de tocos.','error');return;}
+
+    const btn=$('salvar');
+    btn.disabled=true;btn.textContent='Salvando…';
+    try{
+        const dias=Number($('sample-dias').value)||null;
+        const faixa=$('sample-faixa').value||null;
+        const payload={
+            cliente_id:clientId,
+            talhao_id:talhaoData.id,
+            praga:pragaAtual,
+            data_amostragem:date,
+            data_colheita_ref:$('sample-colheita').value||null,
+            dias_pos_colheita:dias,
+            faixa_idade:faixa,
+            resultado:'Não observado',
+            tocos_total:total,
+            tocos_atacados:atacados,
+            larva:$('sample-larva').value?Number($('sample-larva').value):null,
+            pupa:$('sample-pupa').value?Number($('sample-pupa').value):null,
+            adulto:$('sample-adulto').value?Number($('sample-adulto').value):null,
+            observacoes:$('sample-notes').value.trim()||null,
+            registrado_por:(await sb.auth.getUser()).data.user?.id||null
+        };
+        const{error}=await sb.from('monitoramentos_pragas').insert(payload);
+        if(error)throw error;
+        setStatus('Avaliação registrada com sucesso! Redirecionando para a lista…','success');
+        setTimeout(()=>location.href=`modulo_pragas.html?praga=${pragaAtual}&salvo=1`,1500);
+    }catch(err){
+        setStatus(`Erro ao salvar: ${err.message}`,'error');
+        btn.disabled=false;btn.textContent='Salvar avaliação';
+    }
+}
+</script>
+</body></html>
