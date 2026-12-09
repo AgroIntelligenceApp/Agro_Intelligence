@@ -153,8 +153,16 @@
         .modo-limites #filtros { display: block; }
         .modo-limites .botoes-acoes, .modo-limites #lista-talhoes, .modo-limites #wrap-cultura { display: none; }
         .resumo { font-size: 13px; color: #4ade80; font-weight: 600; margin-bottom: 12px; }
-        .fg { margin-top: 18px; }
-        .fh { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: #9db8a8; margin-bottom: 8px; }
+        .fg { margin-top: 10px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; overflow: hidden; }
+        .fh { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #cfe3d6; padding: 12px 14px; cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,.04); transition: background .2s; }
+        .fh:hover { background: rgba(255,255,255,.08); }
+        .fh .chev { font-size: 12px; color: #9db8a8; transition: transform .25s; }
+        .fg.open .fh .chev { transform: rotate(90deg); }
+        .fg.open .fh { color: #4ade80; }
+        .fg .fh-count { font-size: 11px; color: #9db8a8; font-weight: 600; background: rgba(255,255,255,.08); padding: 2px 9px; border-radius: 99px; margin-left: auto; margin-right: 8px; text-transform: none; letter-spacing: 0; }
+        .fg.open .fh-count.sel { background: rgba(74,222,128,.22); color: #4ade80; }
+        .fg-body { display: none; padding: 8px 10px 12px; max-height: 280px; overflow-y: auto; }
+        .fg.open .fg-body { display: block; }
         .seg { display: flex; flex-wrap: wrap; gap: 6px; }
         .cp { padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2); font-size: 13px; color: #cfe3d6; cursor: pointer; }
         .cp input { display: none; }
@@ -724,12 +732,13 @@
         const PALETA = ['#4ade80','#60a5fa','#facc15','#f472b6','#fb923c','#a78bfa','#2dd4bf','#f87171','#a3e635','#38bdf8','#e879f9','#fcd34d'];
         const PALETA_CORTE = ['#bbf7d0','#4ade80','#22c55e','#15803d','#facc15','#fb923c','#f87171','#c084fc'];
         const GRUPOS = [
-            { id: 'ambiente', titulo: 'Ambiente de produção' },
-            { id: 'corte', titulo: 'Estágio de corte' },
-            { id: 'maturacao', titulo: 'Maturação' }
+            { id: 'ambiente', titulo: 'Ambiente', coluna: 'ambiente_producao' },
+            { id: 'variedade', titulo: 'Variedade', coluna: 'variedade' },
+            { id: 'corte', titulo: 'Estágio Corte', coluna: 'numero_corte' },
+            { id: 'maturacao', titulo: 'Maturação', coluna: 'maturacao' }
         ];
         let grupoLayer = null, camadasTalhao = {}, opcoes = {}, coresMap = {}, cbs = {}, corPor = 'ambiente', tFiltro = null;
-        const sel = { ambiente: new Set(), corte: new Set(), maturacao: new Set() };
+        const sel = { ambiente: new Set(), variedade: new Set(), corte: new Set(), maturacao: new Set() };
         const $id = id => document.getElementById(id);
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const fmtHa = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -738,7 +747,8 @@
 
         function valorGrupo(t, g) {
             if (g === 'corte') return (t.numero_corte === null || t.numero_corte === undefined || t.numero_corte === '') ? SEM_INFO : `${t.numero_corte}º corte`;
-            const bruto = String((g === 'ambiente' ? t.ambiente_producao : t.maturacao) ?? '').trim();
+            const coluna = GRUPOS.find(x => x.id === g)?.coluna || g;
+            const bruto = String(t[coluna] ?? '').trim();
             return (!bruto || bruto.toUpperCase() === 'N/D') ? SEM_INFO : bruto;
         }
         function ordenar(g, vals) {
@@ -771,7 +781,8 @@
                 try {
                     const geo = typeof t.geom === 'string' ? JSON.parse(t.geom) : t.geom;
                     t._nome = t.codigo_bloco ? `${t.codigo_bloco}-${t.codigo_talhao}` : String(t.codigo_talhao);
-                    t._v = { ambiente: valorGrupo(t, 'ambiente'), corte: valorGrupo(t, 'corte'), maturacao: valorGrupo(t, 'maturacao') };
+                    t._v = {};
+                    GRUPOS.forEach(g => { t._v[g.id] = valorGrupo(t, g.id); });
                     t._ha = Number(t.area_hectares) || calcularAreaGeoJSON(geo);
                     const camada = L.geoJSON(geo, { style: { color: '#fff', weight: 1.5, fillOpacity: 0 } });
                     camada.bindTooltip(t._nome, { sticky: true });
@@ -791,27 +802,52 @@
                 const pal = g.id === 'corte' ? PALETA_CORTE : PALETA; let i = 0;
                 vals.forEach(v => { coresMap[g.id][v] = v === SEM_INFO ? '#94a3b8' : pal[i++ % pal.length]; });
             });
+
             const box = $id('filtros'); box.innerHTML = '';
             const resumo = criar('p', 'resumo'); resumo.id = 'resumo-filtros'; box.appendChild(resumo);
+
+            // Linha "Colorir por" (mantém o seletor de cores no topo)
             box.appendChild(criar('div', 'fh', 'Colorir por'));
             const seg = criar('div', 'seg');
-            [['ambiente', 'Ambiente'], ['corte', 'Corte'], ['maturacao', 'Maturação'], ['nenhum', 'Sem cor']].forEach(([v, t]) => {
+            [['ambiente', 'Ambiente'], ['variedade', 'Variedade'], ['corte', 'Corte'], ['maturacao', 'Maturação'], ['nenhum', 'Sem cor']].forEach(([v, t]) => {
                 const lb = criar('label', 'cp' + (v === corPor ? ' on' : '')); lb.dataset.v = v;
                 const r = document.createElement('input'); r.type = 'radio'; r.name = 'corpor'; r.checked = v === corPor;
                 r.addEventListener('change', () => { corPor = v; seg.querySelectorAll('.cp').forEach(x => x.classList.toggle('on', x.dataset.v === v)); aplicarFiltros(false); });
                 lb.append(r, document.createTextNode(t)); seg.appendChild(lb);
             });
             box.appendChild(seg);
-            GRUPOS.forEach(g => {
-                const sec = criar('section', 'fg'); sec.appendChild(criar('div', 'fh', g.titulo));
+
+            // Seções colapsáveis (acordeão) para cada grupo
+            GRUPOS.forEach((g, idx) => {
+                const sec = criar('section', 'fg' + (idx === 0 ? ' open' : ''));
+                sec.dataset.g = g.id;
+                // Cabeçalho clicável
+                const header = criar('div', 'fh');
+                const tituloEl = criar('span', null, g.titulo);
+                const countEl = criar('span', 'fh-count'); countEl.textContent = String(opcoes[g.id].length);
+                const chev = criar('span', 'chev', '▶');
+                header.append(tituloEl, countEl, chev);
+                header.addEventListener('click', () => sec.classList.toggle('open'));
+                sec.appendChild(header);
+                // Corpo com os checkboxes
+                const body = criar('div', 'fg-body');
                 opcoes[g.id].forEach(v => {
                     const lb = criar('label', 'op'); const cb = document.createElement('input'); cb.type = 'checkbox'; cbs[g.id + '|' + v] = cb;
-                    cb.addEventListener('change', () => { if (cb.checked) sel[g.id].add(v); else sel[g.id].delete(v); aplicarFiltros(true); });
+                    cb.addEventListener('change', () => {
+                        if (cb.checked) sel[g.id].add(v); else sel[g.id].delete(v);
+                        // Atualiza o contador de selecionados no cabeçalho
+                        const nSel = sel[g.id].size;
+                        countEl.textContent = nSel > 0 ? `${nSel} selecio.` : String(opcoes[g.id].length);
+                        countEl.classList.toggle('sel', nSel > 0);
+                        aplicarFiltros(true);
+                    });
                     const sw = criar('i'); sw.style.background = coresMap[g.id][v];
-                    const em = criar('em'); lb.append(cb, sw, criar('span', null, v), em); lb._em = em; lb._g = g.id; lb._v = v; sec.appendChild(lb);
+                    const em = criar('em'); lb.append(cb, sw, criar('span', null, v), em); lb._em = em; lb._g = g.id; lb._v = v; body.appendChild(lb);
                 });
+                sec.appendChild(body);
                 box.appendChild(sec);
             });
+
             const lim = criar('button', 'limpar', 'Limpar filtros'); lim.type = 'button'; lim.addEventListener('click', limparFiltros); box.appendChild(lim);
             const ver = criar('button', 'btn-ver', 'Ver no mapa'); ver.type = 'button'; ver.addEventListener('click', fecharListaMobile); box.appendChild(ver);
         }
@@ -847,7 +883,18 @@
             $id('resumo-filtros').textContent = txt; $id('barra-data').innerText = txt + ' exibidos';
             if (ajustar && bounds) mapa.fitBounds(bounds.pad(0.12), { maxZoom: 17 });
         }
-        function limparFiltros() { Object.values(sel).forEach(s => s.clear()); Object.values(cbs).forEach(c => c.checked = false); $id('campo-busca').value = ''; aplicarFiltros(true); }
+        function limparFiltros() {
+            Object.values(sel).forEach(s => s.clear());
+            Object.values(cbs).forEach(c => c.checked = false);
+            $id('campo-busca').value = '';
+            // Resetar contadores nos cabeçalhos
+            document.querySelectorAll('.fh-count').forEach(el => { el.classList.remove('sel'); });
+            GRUPOS.forEach(g => {
+                const countEl = document.querySelector(`.fg[data-g="${g.id}"] .fh-count`);
+                if (countEl) countEl.textContent = String(opcoes[g.id].length);
+            });
+            aplicarFiltros(true);
+        }
         function alternarOpcao(g, v) { const cb = cbs[g + '|' + v]; if (!cb) return; cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }
 
         function atualizarLegenda(vis, area) {
