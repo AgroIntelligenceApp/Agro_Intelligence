@@ -178,14 +178,17 @@
         .limpar:hover { background: rgba(255,255,255,.13); }
         .btn-ver { display: none; width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 10px; background: linear-gradient(135deg,#2f855a,#22a15b); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
         #legenda-limites { display: none; position: absolute; bottom: 20px; right: 10px; z-index: 1000; min-width: 230px; max-width: 300px; max-height: 60%; overflow-y: auto; padding: 12px 14px; border-radius: 14px; background: rgba(6,20,12,.9); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 4px 14px rgba(0,0,0,.5); color: #e8f5ec; font-size: 13px; }
-        .modo-limites #legenda-limites { display: block; }
+        /* Legenda desativada no modo limites (informações via popup ao clicar no talhão) */
+        .modo-limites #legenda-limites { display: none !important; }
         .lg-t { font-weight: 700; margin-bottom: 8px; cursor: pointer; }
         .lg-r { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 4px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; text-align: left; }
         .lg-r:hover { background: rgba(255,255,255,.08); }
         .lg-r span { flex: 1; }
         .lg-f { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.15); color: #9db8a8; font-size: 12px; }
         #legenda-limites.min .lg-r, #legenda-limites.min .lg-f { display: none; }
-        .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
+        .leaflet-popup-content { font-size: 13px; line-height: 1.5; margin: 14px 16px; }
+        .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+        .leaflet-popup-tip { box-shadow: 0 6px 24px rgba(0,0,0,.25); }
 
         @media (max-width: 768px) {
             .btn-flutuante { display: flex; }
@@ -760,7 +763,20 @@
         }
         function htmlPopup(t) {
             const variedade = (!t.variedade || t.variedade === 'N/D') ? SEM_INFO : t.variedade;
-            return `<b>Talhão ${esc(t._nome)}</b><br>Ambiente: ${esc(t._v.ambiente)}<br>Estágio: ${esc(t._v.corte)}<br>Maturação: ${esc(t._v.maturacao)}<br>Variedade: ${esc(variedade)}<br>Área: ${fmtHa(t._ha)} ha`;
+            const corAmbiente = coresMap.ambiente?.[t._v.ambiente] || '#94a3b8';
+            const corCorte = coresMap.corte?.[t._v.corte] || '#94a3b8';
+            const corMat = coresMap.maturacao?.[t._v.maturacao] || '#94a3b8';
+            const corVar = coresMap.variedade?.[variedade] || '#94a3b8';
+            return `<div style="min-width:200px;font-family:'Segoe UI',system-ui,Arial,sans-serif">
+                <div style="font-size:15px;font-weight:800;color:#0a2414;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #e2e8f0">Talhão ${esc(t._nome)}</div>
+                <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#334155">
+                    <div style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:4px;background:${corAmbiente};border:1px solid #cbd5e1;flex:none"></span><span style="flex:1">Ambiente</span><b style="color:#0f172a">${esc(t._v.ambiente)}</b></div>
+                    <div style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:4px;background:${corCorte};border:1px solid #cbd5e1;flex:none"></span><span style="flex:1">Estágio corte</span><b style="color:#0f172a">${esc(t._v.corte)}</b></div>
+                    <div style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:4px;background:${corMat};border:1px solid #cbd5e1;flex:none"></span><span style="flex:1">Maturação</span><b style="color:#0f172a">${esc(t._v.maturacao)}</b></div>
+                    <div style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:4px;background:${corVar};border:1px solid #cbd5e1;flex:none"></span><span style="flex:1">Variedade</span><b style="color:#0f172a">${esc(variedade)}</b></div>
+                    <div style="display:flex;align-items:center;gap:8px;padding-top:8px;margin-top:2px;border-top:1px dashed #cbd5e1"><span style="flex:1">Área</span><b style="color:#15803d;font-size:14px">${fmtHa(t._ha)} ha</b></div>
+                </div>
+            </div>`;
         }
 
         async function carregarLimites() {
