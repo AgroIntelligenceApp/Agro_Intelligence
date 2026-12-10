@@ -28,7 +28,11 @@
         .lg { width:36px; height:36px; border-radius:10px; background:#0a2414; border:1px solid rgba(74,222,128,.35); display:grid; place-items:center; padding:3px; }
         .lg img { width:100%; height:100%; object-fit:contain; } .tt { font-weight:700; font-size:1.05rem; white-space:nowrap; }
         .top-link { color:var(--mu); text-decoration:none; font-size:.85rem; padding:8px 10px; border-radius:9px; } .top-link:hover { color:var(--ac); background:var(--vd); }
-        .user { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(74,222,128,.2); color:var(--ac); font-weight:800; }
+        .user-wrap { position:relative; display:inline-flex; }
+        .user { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(74,222,128,.2); color:var(--ac); font-weight:800; cursor:default; }
+        .user-tip { position:absolute; top:calc(100% + 8px); right:0; background:#0f2418; color:var(--tx); padding:7px 11px; border-radius:8px; font-size:.82rem; font-weight:600; white-space:nowrap; border:1px solid var(--bd); box-shadow:0 8px 24px #0008; opacity:0; visibility:hidden; transform:translateY(-4px); transition:opacity .18s,transform .18s,visibility .18s; pointer-events:none; z-index:50; }
+        .user-tip::before { content:''; position:absolute; top:-5px; right:13px; width:9px; height:9px; background:#0f2418; border-left:1px solid var(--bd); border-top:1px solid var(--bd); transform:rotate(45deg); }
+        .user-wrap:hover .user-tip,.user-wrap:focus-within .user-tip { opacity:1; visibility:visible; transform:translateY(0); }
         .btn-logout { background:rgba(248,113,113,.15); color:#fecaca; border:1px solid rgba(248,113,113,.4); padding:8px 16px; border-radius:10px; font-weight:700; font-size:.85rem; }
 
         .shell { position:relative; z-index:1; display:flex; min-height:calc(100vh - 64px); }
@@ -96,7 +100,10 @@
             <span class="tt">Agro Intelligence</span>
         </div>
         <div class="top-right">
-            <div class="user" id="user-avatar" aria-label="Usuário">M</div>
+            <div class="user-wrap">
+                <div class="user" id="user-avatar" aria-label="Usuário" tabindex="0">M</div>
+                <span class="user-tip" id="user-tip" role="tooltip">Usuário</span>
+            </div>
             <button class="btn-logout" id="btn-sair" type="button">Sair</button>
         </div>
     </header>
@@ -152,9 +159,20 @@
         window.addEventListener('load', async () => {
             const { data:{ session } } = await supabaseClient.auth.getSession();
             if (!session) { window.location.href='index.html'; return; }
-            const name = session.user?.user_metadata?.name || session.user?.email || 'Usuário';
-            el('user-avatar').textContent = name.trim().charAt(0).toUpperCase();
-            el('user-avatar').title = name;
+            // Prioriza user_metadata.name; senão, tenta extrair um nome legível do e-mail.
+            const meta = session.user?.user_metadata || {};
+            let name = meta.name || meta.full_name || meta.nome || '';
+            if (!name && session.user?.email) {
+                const local = session.user.email.split('@')[0];
+                // "marcelo.nery" -> "Marcelo Nery"; "marcelo_nery" idem; "marcelonery" -> "Marcelonery"
+                name = local.replace(/[._\-]+/g,' ').replace(/\s+/g,' ').trim()
+                    .split(' ').map(p => p.charAt(0).toUpperCase()+p.slice(1).toLowerCase()).join(' ');
+            }
+            if (!name) name = 'Usuário';
+            const inicial = name.trim().charAt(0).toUpperCase();
+            el('user-avatar').textContent = inicial;
+            el('user-avatar').setAttribute('aria-label', name);
+            el('user-tip').textContent = name;
         });
         el('btn-sair').addEventListener('click', async () => { await supabaseClient.auth.signOut(); window.location.href='index.html'; });
 
