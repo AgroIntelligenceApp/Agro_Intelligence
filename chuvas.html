@@ -33,15 +33,6 @@
 
         .shell { position:relative; z-index:1; display:flex; min-height:calc(100vh - 64px); }
 
-        /* ===== SIDEBAR SLIM ===== */
-        #sidebar { width:210px; flex:none; position:sticky; top:64px; height:calc(100vh - 64px); overflow-y:auto; padding:14px 10px; border-right:1px solid var(--bd); background:rgba(7,19,12,.4); transition:width .25s,transform .3s; }
-        .cat { font-size:.66rem; letter-spacing:.07em; text-transform:uppercase; color:#7c9a88; margin:14px 6px 5px; }
-        .mi { width:100%; display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; font-size:.84rem; color:#c5dacd; text-align:left; text-decoration:none; transition:background .2s,color .2s; }
-        .mi:hover { background:rgba(255,255,255,.07); color:#fff; } .mi.active { background:rgba(74,222,128,.16); color:var(--ac); font-weight:700; box-shadow:inset 3px 0 0 var(--ac); }
-        .mi .ic { width:18px; height:18px; flex:none; }
-        .mi .tx { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        #overlay { display:none; }
-
         main { flex:1; min-width:0; padding:32px 40px 48px; display:flex; flex-direction:column; gap:20px; }
         h1 { font-size:1.9rem; font-weight:700; letter-spacing:-.01em; } h2 { font-size:1.08rem; } h3 { font-size:1rem; }
         .sub { color:var(--mu); font-size:.9rem; margin-top:5px; } .muted { color:var(--mu); }
@@ -81,12 +72,10 @@
         .bn { display:none; }
         @media(max-width:1100px) { .kpis { grid-template-columns:repeat(3,1fr); } }
         @media(max-width:860px) {
-            #sidebar { position:fixed; left:0; top:64px; bottom:0; height:auto; z-index:40; width:260px; transform:translateX(-100%); background:#0a1a10; padding-bottom:calc(32px + env(safe-area-inset-bottom,0px)); }
-            #sidebar.open { transform:none; } #overlay { display:none; position:fixed; inset:64px 0 0; background:rgba(0,0,0,.55); z-index:35; } #overlay.open { display:block; }
             main { padding:22px 16px 92px; } h1 { font-size:1.55rem; }
             .top { grid-template-columns:auto 1fr auto; padding:0 12px; gap:8px; }
             .top-center { justify-self:start; }
-            .bn { display:grid; position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(7,19,12,.92); backdrop-filter:blur(16px); border-top:1px solid var(--bd); padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px)); grid-template-columns:repeat(5,1fr); }
+            .bn { display:grid; position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(7,19,12,.92); backdrop-filter:blur(16px); border-top:1px solid var(--bd); padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px)); grid-template-columns:repeat(4,1fr); }
             .bn a,.bn button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 0; font-size:.67rem; color:var(--mu); text-decoration:none; background:none; }
             .bn .on { color:var(--ac); font-weight:700; } .search-layout { grid-template-columns:1fr; } .search-layout .btn { width:100%; }
             .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .kpi { min-height:100px; padding:15px; } .kpi .value { font-size:1.3rem; }
@@ -100,34 +89,18 @@
     <div class="bgf" aria-hidden="true"></div>
     <header class="top">
         <div class="top-left">
-            <button class="ib" id="menu-toggle" type="button" aria-label="Abrir ou fechar o menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+            <a class="ib" href="dashboard.html" id="btn-voltar" type="button" aria-label="Voltar ao painel" title="Voltar ao painel" style="text-decoration:none;"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
         </div>
         <div class="top-center">
             <a class="lg" href="dashboard.html" aria-label="Agro Intelligence"><img src="logo.png" alt="" onerror="this.parentNode.style.display='none'"></a>
             <span class="tt">Agro Intelligence</span>
         </div>
         <div class="top-right">
-            <a href="dashboard.html" class="top-link">Painel</a>
             <div class="user" id="user-avatar" aria-label="Usuário">M</div>
             <button class="btn-logout" id="btn-sair" type="button">Sair</button>
         </div>
     </header>
     <div class="shell">
-        <div id="overlay"></div>
-        <aside id="sidebar" aria-label="Navegação principal">
-            <div class="cat">Principal</div>
-            <a href="dashboard.html" class="mi" title="Visão Geral"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tx">Visão Geral</span></a>
-            <div class="cat">Fazenda</div>
-            <a href="index.html?view=map&mode=limites" class="mi" title="Mapas & Talhões"><svg class="ic" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg><span class="tx">Mapas</span></a>
-            <div class="cat">Agronomia</div>
-            <a href="index.html?view=map&mode=ndvi" class="mi" title="Monitoramento da Lavoura"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/></svg><span class="tx">Lavoura</span></a>
-            <a href="chuvas.html" class="mi active" aria-current="page" title="Clima & Janela de Operação"><svg class="ic" viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a3.5 3.5 0 0 1-.5 7zM8 19l-1 2M12 19l-1 2M16 19l-1 2"/></svg><span class="tx">Clima</span></a>
-            <div class="cat">Resultados</div>
-            <a href="kpi.html" class="mi" title="Desempenho"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V10M12 21V4M19 21v-7"/></svg><span class="tx">Desempenho</span></a>
-            <a href="relatorios.html" class="mi" title="Relatórios"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span class="tx">Relatórios</span></a>
-            <div class="cat">Sistema</div>
-            <a href="configuracoes.html" class="mi" title="Configurações"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="tx">Configurações</span></a>
-        </aside>
         <main>
             <section>
                 <h1>Clima & Chuva</h1>
@@ -153,10 +126,6 @@
                 <div class="section-head"><div><h2 id="previsao-titulo">Previsão diária — próximos 15 dias</h2><p class="sub">Volume estimado e chance de ocorrência de chuva.</p></div></div>
                 <div class="chart-wrap tall"><canvas id="graficoPrevisao" role="img" aria-label="Gráfico combinado de chuva prevista e chance de chuva para os próximos 15 dias"></canvas></div>
             </section>
-            <section class="panel" aria-labelledby="tabela-titulo">
-                <div class="section-head"><div><h2 id="tabela-titulo">Detalhamento da previsão</h2><p class="sub">Probabilidade em porcentagem para cada dia previsto.</p></div></div>
-                <div class="table-wrap"><table><thead><tr><th scope="col">Data</th><th scope="col">Chuva prevista</th><th scope="col">Chance de chuva</th></tr></thead><tbody id="tabela-previsao"><tr><td colspan="3" class="muted">Selecione um município e atualize os dados.</td></tr></tbody></table></div>
-            </section>
             <section class="panel" aria-labelledby="historico-titulo">
                 <div class="section-head"><div><h2 id="historico-titulo">Chuva diária — últimos 30 dias</h2><p class="sub">Observações históricas da localidade consultada.</p></div></div>
                 <div class="chart-wrap"><canvas id="grafico30dias" role="img" aria-label="Gráfico de chuva diária nos últimos 30 dias"></canvas></div>
@@ -172,7 +141,6 @@
         <a href="index.html?view=map&mode=limites"><span>▧</span>Mapas</a>
         <a href="chuvas.html" class="on"><span>☂</span>Clima</a>
         <a href="kpi.html"><span>▥</span>Desempenho</a>
-        <button type="button" id="mobile-more"><span>•••</span>Mais</button>
     </nav>
     <script>
         const supabaseClient = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
@@ -189,10 +157,6 @@
             el('user-avatar').title = name;
         });
         el('btn-sair').addEventListener('click', async () => { await supabaseClient.auth.signOut(); window.location.href='index.html'; });
-        el('menu-toggle').addEventListener('click', toggleSidebar);
-        el('overlay').addEventListener('click', toggleSidebar);
-        el('mobile-more').addEventListener('click', toggleSidebar);
-        function toggleSidebar(){ el('sidebar').classList.toggle('open'); el('overlay').classList.toggle('open'); }
 
         el('input-cidade').addEventListener('input', () => {
             cidadeSelecionada = null;
@@ -264,7 +228,6 @@
             el('resumo-deficit').className=`value ${saldo<0?'balance-value':'rain-value'}`;
             const prec=(prev.precipitation_sum||[]).map(v=>Number(v)||0), prob=(prev.precipitation_probability_max||[]).map(v=>v==null?null:Number(v));
             el('total-previsao').textContent=`${soma(prec).toFixed(1)} mm`;
-            renderTabela(prev.time,prec,prob);
             graficoPrevisao=desenharPrevisaoCombinada('graficoPrevisao',prev.time.map(formatDate),prec,prob,graficoPrevisao);
             grafico30=desenharGrafico('grafico30dias',hist.time.slice(-30).map(formatDate),chuva.slice(-30),'rgba(96,165,250,.68)',grafico30,true);
             const meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'], mensal={};
@@ -272,16 +235,6 @@
             const labels=[],values=[]; const now=new Date();
             for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1),key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;labels.push(`${meses[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`);values.push(mensal[key]||0);}
             grafico12=desenharGrafico('grafico12meses',labels,values,'rgba(74,222,128,.72)',grafico12,true);
-        }
-        function renderTabela(datas,chuva,prob){
-            const body=el('tabela-previsao'); body.replaceChildren();
-            datas.forEach((d,i)=>{
-                const tr=document.createElement('tr'), tdDate=document.createElement('td'), tdRain=document.createElement('td'), tdProb=document.createElement('td');
-                tdDate.textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replace('.','');
-                tdRain.textContent=`${chuva[i].toFixed(1)} mm`; tdRain.className='rain-mm';
-                tdProb.textContent=prob[i]===null?'Indisponível':`${prob[i]}%`; tdProb.className=`prob${prob[i]>=60?' high':''}`;
-                tr.append(tdDate,tdRain,tdProb); body.appendChild(tr);
-            });
         }
         function desenharGrafico(id,labels,dados,cor,existente,mostrarValores){
             if(existente) existente.destroy();
