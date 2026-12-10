@@ -23,13 +23,17 @@
         .bgf { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(900px 500px at 85% -5%,rgba(74,222,128,.15),transparent 60%),radial-gradient(700px 500px at 0% 100%,rgba(47,133,90,.18),transparent 60); animation:respirar 12s ease-in-out infinite; }
 
         /* TOPO */
-        .top { position:sticky; top:0; z-index:30; height:64px; display:flex; align-items:center; gap:12px; padding:0 18px; background:rgba(7,19,12,.72); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--bd); }
+        .top { position:sticky; top:0; z-index:30; height:64px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; padding:0 18px; background:rgba(7,19,12,.72); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--bd); }
+        .top-left { display:flex; align-items:center; justify-self:start; }
+        .top-right { display:flex; align-items:center; justify-self:end; gap:10px; }
+        .brand-link { display:flex; align-items:center; justify-self:center; gap:10px; border-radius:10px; padding:4px 8px; }
+        .brand-link:hover { background:rgba(255,255,255,.06); }
+        .brand-link:focus-visible { outline:2px solid #bbf7d0; outline-offset:2px; }
         .top .ib { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; }
         .top .ib:hover { background:rgba(255,255,255,.08); }
         .lg { width:36px; height:36px; border-radius:10px; background:#0a2414; border:1px solid rgba(74,222,128,.35); display:grid; place-items:center; padding:3px; }
         .lg img { width:100%; height:100%; object-fit:contain; }
         .tt { font-weight:700; font-size:1.05rem; }
-        .grow { flex:1; }
         .user { display:flex; align-items:center; gap:10px; font-size:.9rem; }
         #user-avatar { width:34px; height:34px; border-radius:50%; background:rgba(74,222,128,.2); color:var(--ac); display:grid; place-items:center; font-weight:800; }
         .btn-logout { background:rgba(248,113,113,.15); color:#fecaca; border:1px solid rgba(248,113,113,.4); padding:8px 16px; border-radius:10px; font-weight:700; font-size:.85rem; transition:background .2s; }
@@ -47,6 +51,10 @@
         .mi .tx { flex:1; white-space:nowrap; }
         .bd { font-size:.65rem; font-weight:700; padding:2px 8px; border-radius:99px; background:rgba(255,255,255,.1); color:#b6cdbf; font-style:normal; }
         .bd.ok { background:rgba(74,222,128,.18); color:var(--ac); }
+        .bd.soon { background:rgba(255,255,255,.08); color:#9ab3a3; }
+        .pest-note { margin:10px 10px 4px; color:#7c9a88; font-size:.75rem; line-height:1.5; }
+        .mi.is-coming { color:#8da596; cursor:not-allowed; opacity:.78; }
+        .mi.is-coming:hover { background:transparent; color:#8da596; }
         body.mini #sidebar { width:76px; }
         body.mini .mi .tx, body.mini .bd, body.mini .cat, body.mini #nome-cliente { display:none; }
         #overlay { display:none; position:fixed; inset:64px 0 0 0; background:rgba(0,0,0,.55); z-index:35; }
@@ -109,7 +117,12 @@
             h1 { font-size:1.5rem; }
             .kpis { grid-template-columns:1fr; gap:12px; }
             .v { font-size:1.3rem; }
-            .tt { display:none; }
+            .top { padding:0 10px; gap:6px; }
+            .top-right { gap:5px; }
+            .brand-link { gap:6px; padding:4px 2px; }
+            .lg { width:32px; height:32px; }
+            .tt { font-size:.82rem; white-space:nowrap; }
+            .btn-logout { padding:7px 10px; }
         }
         @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } .in { opacity:1 !important; } }
 
@@ -126,13 +139,18 @@
     <div class="bgf" aria-hidden="true"></div>
 
     <header class="top">
-        <button class="ib" onclick="toggleSidebar()" aria-label="Abrir ou fechar o menu"><span data-i="menu"></span></button>
-        <div class="lg"><img src="logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
-        <span class="tt">Agro Intelligence</span>
-        <div class="grow"></div>
-        <a class="ib" href="configuracoes.html" aria-label="Configurações" title="Configurações"><span data-i="gear"></span></a>
-        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
-        <button class="btn-logout" onclick="deslogar()">Sair</button>
+        <div class="top-left">
+            <button class="ib" onclick="toggleSidebar()" aria-label="Abrir ou fechar o menu"><span data-i="menu"></span></button>
+        </div>
+        <a class="brand-link" href="pagina_inicial.html" aria-label="Agro Intelligence — voltar à página inicial" title="Voltar à página inicial">
+            <div class="lg"><img src="logo.png" alt="" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+        <div class="top-right">
+            <a class="ib" href="configuracoes.html" aria-label="Configurações" title="Configurações"><span data-i="gear"></span></a>
+            <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+            <button class="btn-logout" onclick="deslogar()">Sair</button>
+        </div>
     </header>
 
     <div class="shell">
@@ -140,23 +158,20 @@
         <aside id="sidebar">
             <h2 id="nome-cliente"></h2>
 
-            <div class="cat">Principal</div>
-            <a href="dashboard.html" class="mi"><span data-i="home"></span><span class="tx">Visão Geral</span></a>
-            <a href="index.html?view=map&mode=limites" class="mi"><span data-i="map"></span><span class="tx">Mapas</span></a>
-
-            <div class="cat">Agronômico</div>
-            <button type="button" id="menu-dev" class="mi locked" onclick="checkLock('agronomico')"><span data-i="sprout"></span><span class="tx">Desenvolvimento</span><i class="bd">Pro</i></button>
-            <button type="button" id="menu-pragas" class="mi active"><span data-i="bug"></span><span class="tx">Pragas e Doenças</span><i class="bd ok">Ativo</i></button>
-            <button type="button" id="menu-solo" class="mi locked" onclick="checkLock('solo')"><span data-i="flask"></span><span class="tx">Análise de Solo</span><i class="bd">Pro</i></button>
-            <button type="button" id="menu-qualidade" class="mi locked" onclick="checkLock('qualidade')"><span data-i="trend"></span><span class="tx">Qualidade</span><i class="bd">Pro</i></button>
-
-            <div class="cat">Monitoramento</div>
-            <a href="index.html?view=map&mode=ndvi" class="mi"><span data-i="layers"></span><span class="tx">NDVI</span></a>
-            <a href="chuvas.html" class="mi"><span data-i="rain"></span><span class="tx">Clima e Chuva</span></a>
-            <a href="kpi.html" class="mi"><span data-i="bars"></span><span class="tx">Indicadores</span></a>
-
-            <div class="cat">Sistema</div>
-            <a href="configuracoes.html" class="mi"><span data-i="gear"></span><span class="tx">Configurações</span></a>
+            <div class="cat">Pragas monitoradas</div>
+            <a href="modulo_pragas.html" class="mi active" aria-current="page" aria-label="Sphenophorus — praga selecionada">
+                <span data-i="bug"></span><span class="tx">Sphenophorus</span><i class="bd ok">Ativo</i>
+            </a>
+            <button type="button" class="mi is-coming" disabled aria-disabled="true" title="Painel da Cigarrinha ainda será criado">
+                <span data-i="bug"></span><span class="tx">Cigarrinha</span><i class="bd soon">Em breve</i>
+            </button>
+            <button type="button" class="mi is-coming" disabled aria-disabled="true" title="Painel da Broca ainda será criado">
+                <span data-i="bug"></span><span class="tx">Broca</span><i class="bd soon">Em breve</i>
+            </button>
+            <button type="button" class="mi is-coming" disabled aria-disabled="true" title="Painel do Migdolus ainda será criado">
+                <span data-i="bug"></span><span class="tx">Migdolus</span><i class="bd soon">Em breve</i>
+            </button>
+            <p class="pest-note">Os painéis das demais pragas poderão ser ativados quando seus formulários e critérios de monitoramento estiverem prontos.</p>
         </aside>
 
         <main>
