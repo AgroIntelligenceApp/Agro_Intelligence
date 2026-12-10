@@ -53,10 +53,23 @@
         .bd.ok { background:rgba(74,222,128,.18); color:var(--ac); }
         .bd.soon { background:rgba(255,255,255,.08); color:#9ab3a3; }
         .pest-note { margin:10px 10px 4px; color:#7c9a88; font-size:.75rem; line-height:1.5; }
+        .pest-group { margin:5px 0; }
+        .pest-toggle { justify-content:flex-start; }
+        .pest-chevron { margin-left:auto; color:#7c9a88; transition:transform .2s; }
+        .pest-toggle[aria-expanded="true"] .pest-chevron { transform:rotate(90deg); }
+        .pest-submenu { margin:0 0 8px 26px; padding-left:10px; border-left:1px solid rgba(255,255,255,.12); }
+        .pest-submenu[hidden] { display:none; }
+        .sub-mi { display:flex; align-items:center; gap:8px; min-height:34px; padding:7px 9px; border-radius:8px; color:#b0c9ba; font-size:.82rem; text-decoration:none; }
+        .sub-mi:hover { background:rgba(255,255,255,.06); color:#fff; }
+        .sub-mi.disabled { color:#72877a; cursor:not-allowed; }
+        .sub-mi.disabled:hover { background:transparent; color:#72877a; }
+        .sub-mi .sub-state { margin-left:auto; font-size:.64rem; color:#7c9a88; white-space:nowrap; }
+        .launch-link { display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(74,222,128,.4); background:rgba(74,222,128,.12); color:#bbf7d0; padding:6px 10px; border-radius:8px; font-weight:700; font-size:.78rem; white-space:nowrap; }
+        .launch-link:hover { background:rgba(74,222,128,.22); }
         .mi.is-coming { color:#8da596; cursor:not-allowed; opacity:.78; }
         .mi.is-coming:hover { background:transparent; color:#8da596; }
         body.mini #sidebar { width:76px; }
-        body.mini .mi .tx, body.mini .bd, body.mini .cat, body.mini #nome-cliente { display:none; }
+        body.mini .mi .tx, body.mini .mi .bd, body.mini .cat, body.mini #nome-cliente, body.mini .pest-submenu, body.mini .pest-note, body.mini .pest-chevron { display:none !important; }
         #overlay { display:none; position:fixed; inset:64px 0 0 0; background:rgba(0,0,0,.55); z-index:35; }
 
         /* CONTEÚDO */
@@ -159,19 +172,47 @@
             <h2 id="nome-cliente"></h2>
 
             <div class="cat">Pragas monitoradas</div>
-            <a href="modulo_pragas.html" class="mi active" aria-current="page" aria-label="Sphenophorus — praga selecionada">
-                <span data-i="bug"></span><span class="tx">Sphenophorus</span><i class="bd ok">Ativo</i>
-            </a>
-            <button type="button" class="mi is-coming" disabled aria-disabled="true" title="Painel da Cigarrinha ainda será criado">
-                <span data-i="bug"></span><span class="tx">Cigarrinha</span><i class="bd soon">Em breve</i>
-            </button>
-            <button type="button" class="mi is-coming" disabled aria-disabled="true" title="Painel da Broca ainda será criado">
-                <span data-i="bug"></span><span class="tx">Broca</span><i class="bd soon">Em breve</i>
-            </button>
-            <button type="button" class="mi is-coming" disabled aria-disabled="true" title="Painel do Migdolus ainda será criado">
-                <span data-i="bug"></span><span class="tx">Migdolus</span><i class="bd soon">Em breve</i>
-            </button>
-            <p class="pest-note">Os painéis das demais pragas poderão ser ativados quando seus formulários e critérios de monitoramento estiverem prontos.</p>
+            <div class="pest-group">
+                <button type="button" class="mi pest-toggle active" aria-expanded="true" aria-controls="submenu-sphenophorus" onclick="togglePestGroup('sphenophorus', this)">
+                    <span data-i="bug"></span><span class="tx">Sphenophorus</span><span class="pest-chevron" aria-hidden="true">›</span>
+                </button>
+                <div class="pest-submenu" id="submenu-sphenophorus">
+                    <a class="sub-mi" href="#tabela-talhoes" title="Escolha um talhão na tabela para iniciar o lançamento">Lançamento</a>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Relatório <span class="sub-state">Em breve</span></button>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Mapa <span class="sub-state">Em breve</span></button>
+                </div>
+            </div>
+            <div class="pest-group">
+                <button type="button" class="mi pest-toggle" aria-expanded="false" aria-controls="submenu-cigarrinha" onclick="togglePestGroup('cigarrinha', this)">
+                    <span data-i="bug"></span><span class="tx">Cigarrinha</span><span class="pest-chevron" aria-hidden="true">›</span>
+                </button>
+                <div class="pest-submenu" id="submenu-cigarrinha" hidden>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Lançamento <span class="sub-state">Em breve</span></button>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Relatório <span class="sub-state">Em breve</span></button>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Mapa <span class="sub-state">Em breve</span></button>
+                </div>
+            </div>
+            <div class="pest-group">
+                <button type="button" class="mi pest-toggle" aria-expanded="false" aria-controls="submenu-broca" onclick="togglePestGroup('broca', this)">
+                    <span data-i="bug"></span><span class="tx">Broca</span><span class="pest-chevron" aria-hidden="true">›</span>
+                </button>
+                <div class="pest-submenu" id="submenu-broca" hidden>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Lançamento <span class="sub-state">Em breve</span></button>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Relatório <span class="sub-state">Em breve</span></button>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Mapa <span class="sub-state">Em breve</span></button>
+                </div>
+            </div>
+            <div class="pest-group">
+                <button type="button" class="mi pest-toggle" aria-expanded="false" aria-controls="submenu-migdolus" onclick="togglePestGroup('migdolus', this)">
+                    <span data-i="bug"></span><span class="tx">Migdolus</span><span class="pest-chevron" aria-hidden="true">›</span>
+                </button>
+                <div class="pest-submenu" id="submenu-migdolus" hidden>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Lançamento <span class="sub-state">Em breve</span></button>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Relatório <span class="sub-state">Em breve</span></button>
+                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Mapa <span class="sub-state">Em breve</span></button>
+                </div>
+            </div>
+            <p class="pest-note">Relatórios, mapas e formulários das demais pragas serão ativados quando os respectivos recursos estiverem prontos.</p>
         </aside>
 
         <main>
@@ -221,7 +262,7 @@
                     <label for="filtro-busca">Buscar:</label>
                     <input type="text" id="filtro-busca" placeholder="Código do talhão ou bloco" oninput="renderTabela()">
                 </div>
-                <h3 class="gt">Talhões aptos ao monitoramento de Sphenophorus</h3>
+                <h3 class="gt" id="tabela-talhoes">Talhões aptos ao monitoramento de Sphenophorus</h3>
                 <div class="tab-wrap">
                     <table>
                         <thead>
@@ -233,10 +274,11 @@
                                 <th>Idade (dias)</th>
                                 <th>Faixa</th>
                                 <th>Estado</th>
+                                <th>Ação</th>
                             </tr>
                         </thead>
                         <tbody id="tbody-talhoes">
-                            <tr><td colspan="7" class="vazio">Carregando talhões...</td></tr>
+                            <tr><td colspan="8" class="vazio">Carregando talhões...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -392,17 +434,17 @@
                 // Busca os talhões. Inclui a coluna de data do último corte (ajuste CAMPO_DATA_COLHEITA acima).
                 const { data: talhoes, error: errTalhoes } = await supabaseClient
                     .from('talhoes')
-                    .select(`codigo_talhao, codigo_bloco, area_hectares, geom, tipo_plantio, ${CAMPO_DATA_COLHEITA}`)
+                    .select(`id, codigo_talhao, codigo_bloco, area_hectares, geom, tipo_plantio, ${CAMPO_DATA_COLHEITA}`)
                     .eq('cliente_id', clienteId);
                 if (errTalhoes) {
                     console.error('Erro ao buscar talhões:', errTalhoes);
                     // Mensagem amigável para o usuário
-                    document.getElementById('tbody-talhoes').innerHTML = `<tr><td colspan="7" class="vazio">Não foi possível carregar os talhões. Verifique se a coluna <b>${CAMPO_DATA_COLHEITA}</b> existe na tabela.</td></tr>`;
+                    document.getElementById('tbody-talhoes').innerHTML = `<tr><td colspan="8" class="vazio">Não foi possível carregar os talhões. Verifique se a coluna <b>${CAMPO_DATA_COLHEITA}</b> existe na tabela.</td></tr>`;
                     return;
                 }
 
                 if (!talhoes || talhoes.length === 0) {
-                    document.getElementById('tbody-talhoes').innerHTML = `<tr><td colspan="7" class="vazio">Nenhum talhão cadastrado para este cliente.</td></tr>`;
+                    document.getElementById('tbody-talhoes').innerHTML = `<tr><td colspan="8" class="vazio">Nenhum talhão cadastrado para este cliente.</td></tr>`;
                     return;
                 }
 
@@ -482,7 +524,7 @@
             lista.sort((a, b) => (b._dias || 0) - (a._dias || 0));
 
             if (lista.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="vazio">Nenhum talhão apto nesta faixa/filtro.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="vazio">Nenhum talhão apto nesta faixa/filtro.</td></tr>`;
                 return;
             }
 
@@ -495,10 +537,17 @@
                     <td>${t._dias}</td>
                     <td><span class="badge-faixa ${t._faixa.cor}">${t._faixa.label}</span></td>
                     <td><span class="badge-estado apto">Apto</span></td>
+                    <td><a class="launch-link" href="lancamento_sphenophorus.html?talhao_id=${encodeURIComponent(t.id)}&praga=sphenophorus">Lançar</a></td>
                 </tr>
             `).join('');
         }
 
+        function togglePestGroup(slug, button) {
+            const submenu = document.getElementById(`submenu-${slug}`);
+            const open = button.getAttribute('aria-expanded') === 'true';
+            button.setAttribute('aria-expanded', String(!open));
+            submenu.hidden = open;
+        }
         function checkLock(modulo) { alert('Módulo Bloqueado! Contate o suporte para liberar.'); }
         function toggleSidebar() {
             if (window.innerWidth <= 860) {
