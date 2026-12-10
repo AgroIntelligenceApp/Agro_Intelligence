@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Agro Intelligence | Pragas e Doenças</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./supabase.min.js"></script>
+    <script src="./offline-db.js"></script>
     <style>
         :root { --bg:#07130c; --tx:#e8f5ec; --mu:#b0c9ba; --ac:#4ade80; --vd:rgba(255,255,255,.05); --bd:rgba(255,255,255,.1); }
         * { margin:0; padding:0; box-sizing:border-box; scrollbar-width:thin; scrollbar-color:#1f5a35 #07130c; }
@@ -66,6 +67,11 @@
         .sub-mi .sub-state { margin-left:auto; font-size:.64rem; color:#7c9a88; white-space:nowrap; }
         .launch-link { display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(74,222,128,.4); background:rgba(74,222,128,.12); color:#bbf7d0; padding:6px 10px; border-radius:8px; font-weight:700; font-size:.78rem; white-space:nowrap; }
         .launch-link:hover { background:rgba(74,222,128,.22); }
+        .sync-banner { margin:0 0 12px; padding:12px 14px; border:1px solid rgba(250,204,21,.4); border-radius:10px; background:rgba(250,204,21,.1); color:#fde68a; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+        .sync-banner[hidden] { display:none; }
+        .sync-banner.error { border-color:rgba(248,113,113,.45); background:rgba(248,113,113,.1); color:#fecaca; }
+        .sync-banner.success { border-color:rgba(74,222,128,.4); background:rgba(74,222,128,.1); color:#bbf7d0; }
+        .sync-banner button { border:1px solid currentColor; border-radius:8px; padding:6px 10px; background:transparent; color:inherit; font-weight:700; }
         .mi.is-coming { color:#8da596; cursor:not-allowed; opacity:.78; }
         .mi.is-coming:hover { background:transparent; color:#8da596; }
         body.mini #sidebar { width:76px; }
@@ -155,12 +161,12 @@
         <div class="top-left">
             <button class="ib" onclick="toggleSidebar()" aria-label="Abrir ou fechar o menu"><span data-i="menu"></span></button>
         </div>
-        <a class="brand-link" href="pagina_inicial.html" aria-label="Agro Intelligence — voltar à página inicial" title="Voltar à página inicial">
-            <div class="lg"><img src="logo.png" alt="" onerror="this.parentNode.style.display='none'"></div>
+        <a class="brand-link" href="../pagina_inicial.html" aria-label="Agro Intelligence — voltar à página inicial" title="Voltar à página inicial">
+            <div class="lg"><img src="../logo.png" alt="" onerror="this.parentNode.style.display='none'"></div>
             <span class="tt">Agro Intelligence</span>
         </a>
         <div class="top-right">
-            <a class="ib" href="configuracoes.html" aria-label="Configurações" title="Configurações"><span data-i="gear"></span></a>
+            <a class="ib" href="../configuracoes.html" aria-label="Configurações" title="Configurações"><span data-i="gear"></span></a>
             <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
             <button class="btn-logout" onclick="deslogar()">Sair</button>
         </div>
@@ -178,8 +184,8 @@
                 </button>
                 <div class="pest-submenu" id="submenu-sphenophorus">
                     <a class="sub-mi" href="#tabela-talhoes" title="Escolha um talhão na tabela para iniciar o lançamento">Lançamento</a>
-                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Relatório <span class="sub-state">Em breve</span></button>
-                    <button type="button" class="sub-mi disabled" disabled aria-disabled="true">Mapa <span class="sub-state">Em breve</span></button>
+                    <a class="sub-mi" href="relatorio_sphenophorus.html">Relatório</a>
+                    <a class="sub-mi" href="mapa_sphenophorus.html">Mapa</a>
                 </div>
             </div>
             <div class="pest-group">
@@ -216,9 +222,10 @@
         </aside>
 
         <main>
+            <div id="sync-notice" class="sync-banner" role="status" aria-live="polite" hidden><span id="sync-notice-text"></span><button type="button" id="sync-retry">Sincronizar novamente</button></div>
             <div class="in" style="--i:0">
                 <h1>Pragas e Doenças</h1>
-                <p class="sub">Monitoramento de <em>Sphenophorus</em> e outras pragas da cana-de-açúcar conforme a idade do canavial.</p>
+                <p class="sub">Monitoramento de <em>Sphenophorus</em> e outras pragas da cana-de-açúcar conforme a idade do canavial. <span id="offline-banner" class="badge-estado futuro" hidden>Offline — usando talhões armazenados neste aparelho</span></p>
             </div>
 
             <!-- KPIs POR FAIXA DE MONITORAMENTO -->
@@ -287,10 +294,10 @@
     </div>
 
     <nav class="bn" aria-label="Navegação principal">
-        <a href="dashboard.html"><span data-i="home"></span>Início</a>
-        <a href="index.html?view=map&mode=limites"><span data-i="map"></span>Mapas</a>
-        <a href="index.html?view=map&mode=ndvi"><span data-i="layers"></span>NDVI</a>
-        <a href="chuvas.html"><span data-i="rain"></span>Clima</a>
+        <a href="../dashboard.html"><span data-i="home"></span>Início</a>
+        <a href="../index.html?view=map&mode=limites"><span data-i="map"></span>Mapas</a>
+        <a href="../index.html?view=map&mode=ndvi"><span data-i="layers"></span>NDVI</a>
+        <a href="../chuvas.html"><span data-i="rain"></span>Clima</a>
         <button type="button" onclick="toggleSidebar()"><span data-i="more"></span>Mais</button>
     </nav>
 
@@ -391,74 +398,66 @@
 
         // ====== INICIALIZAÇÃO ======
         window.onload = async () => {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) { window.location.href = 'index.html'; return; }
-            const whatsapp = session.user.email.replace('@app.ndvi', '');
+            try {
+                await AgroOffline.open();
+                if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Service worker:', e));
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (!session) { window.location.href = '../login-cadastro.html'; return; }
+                const whatsapp = (session.user.email || '').replace('@app\.ndvi', '');
+                let clienteId = null, nomeUsuario = 'Cliente', cli = null, talhoes = [];
 
-            let clienteId = null;
-            let nomeUsuario = "Cliente";
-            let { data: usuario, error: errUsr } = await supabaseClient.from('usuarios').select('cliente_id, nome').eq('whatsapp', whatsapp).maybeSingle();
-            if (errUsr) console.error('Erro ao buscar usuário:', errUsr);
-
-            if (usuario) {
-                clienteId = usuario.cliente_id;
-                nomeUsuario = usuario.nome || "Cliente";
-            } else {
-                let { data: cliBusca } = await supabaseClient.from('clientes').select('id, nome').eq('whatsapp', whatsapp).maybeSingle();
-                if (cliBusca) { clienteId = cliBusca.id; nomeUsuario = cliBusca.nome || "Cliente"; }
-            }
-
-            if (!clienteId) { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; return; }
-            clienteIdAtual = clienteId;
-
-            const { data: cli, error: errCli } = await supabaseClient.from('clientes').select('id, nome, mod_pragas').eq('id', clienteId).single();
-            if (errCli) { console.error('Erro ao buscar cliente:', errCli); }
-
-            if (cli) {
-                // Verifica se o módulo de Pragas está liberado
-                if (cli.mod_pragas !== true) {
-                    document.querySelector('main').innerHTML = `
-                        <div class="g in" style="--i:0; text-align:center; padding:60px 20px;">
-                            <h1 style="margin-bottom:8px;">Módulo bloqueado</h1>
-                            <p class="sub">O módulo de Pragas e Doenças não está liberado para esta conta. Contate o suporte.</p>
-                        </div>`;
-                    return;
+                if (navigator.onLine) {
+                    let { data: usuario } = await supabaseClient.from('usuarios').select('cliente_id, nome').eq('whatsapp', whatsapp).maybeSingle();
+                    if (usuario) { clienteId = usuario.cliente_id; nomeUsuario = usuario.nome || 'Cliente'; }
+                    else {
+                        const { data: cliBusca } = await supabaseClient.from('clientes').select('id, nome').eq('whatsapp', whatsapp).maybeSingle();
+                        if (cliBusca) { clienteId = cliBusca.id; nomeUsuario = cliBusca.nome || 'Cliente'; }
+                    }
+                    if (!clienteId) { await supabaseClient.auth.signOut(); window.location.href = '../login-cadastro.html'; return; }
+                    const { data: cliente, error: errCli } = await supabaseClient.from('clientes').select('id, nome, mod_pragas').eq('id', clienteId).single();
+                    if (errCli) throw errCli;
+                    cli = cliente;
+                    if (!cli || cli.mod_pragas !== true) {
+                        document.querySelector('main').innerHTML = '<div class="g in" style="--i:0;text-align:center;padding:60px 20px"><h1>Módulo bloqueado</h1><p class="sub">O módulo de Pragas e Doenças não está liberado para esta conta.</p></div>';
+                        return;
+                    }
+                    const result = await supabaseClient.from('talhoes').select(`id, cliente_id, codigo_talhao, codigo_bloco, area_hectares, geom, tipo_plantio, ${CAMPO_DATA_COLHEITA}`).eq('cliente_id', clienteId);
+                    if (result.error) throw result.error;
+                    talhoes = result.data || [];
+                    await AgroOffline.put('meta', { key: 'context', clientId: clienteId, clientName: cli.nome || nomeUsuario, userId: session.user.id, email: session.user.email || '' });
+                    for (const t of talhoes) await AgroOffline.put('talhoes', t);
+                } else {
+                    const context = await AgroOffline.get('meta', 'context');
+                    if (!context || context.userId !== session.user.id) throw new Error('Este aparelho ainda não foi preparado para uso offline. Abra o painel conectado à internet antes do trabalho de campo.');
+                    clienteId = context.clientId; nomeUsuario = context.clientName || 'Cliente'; cli = { id: clienteId, nome: context.clientName, mod_pragas: true };
+                    talhoes = (await AgroOffline.getAll('talhoes')).filter(t => t.cliente_id === clienteId);
+                    document.getElementById('offline-banner').hidden = false;
+                    if (!talhoes.length) throw new Error('Não há talhões deste cliente armazenados neste aparelho. Conecte-se à internet para atualizar o cache.');
                 }
 
-                const pNome = nomeUsuario.split(" ")[0];
+                const pNome = nomeUsuario.split(' ')[0];
                 document.getElementById('user-avatar').title = nomeUsuario;
                 document.getElementById('user-avatar').innerText = pNome.charAt(0).toUpperCase();
                 const nc = (cli.nome || '').trim().toLowerCase(), nu = nomeUsuario.trim().toLowerCase();
                 if (nc && !nc.includes(nu) && !nu.includes(nc)) { const h = document.getElementById('nome-cliente'); h.innerText = cli.nome; h.style.display = 'block'; }
-
-                // Busca os talhões. Inclui a coluna de data do último corte (ajuste CAMPO_DATA_COLHEITA acima).
-                const { data: talhoes, error: errTalhoes } = await supabaseClient
-                    .from('talhoes')
-                    .select(`id, codigo_talhao, codigo_bloco, area_hectares, geom, tipo_plantio, ${CAMPO_DATA_COLHEITA}`)
-                    .eq('cliente_id', clienteId);
-                if (errTalhoes) {
-                    console.error('Erro ao buscar talhões:', errTalhoes);
-                    // Mensagem amigável para o usuário
-                    document.getElementById('tbody-talhoes').innerHTML = `<tr><td colspan="8" class="vazio">Não foi possível carregar os talhões. Verifique se a coluna <b>${CAMPO_DATA_COLHEITA}</b> existe na tabela.</td></tr>`;
+                clienteIdAtual = clienteId;
+                window.addEventListener('online', () => syncOfflineRecords(session.user.id, clienteId));
+                document.getElementById('sync-retry').addEventListener('click', () => syncOfflineRecords(session.user.id, clienteId, true));
+                await syncOfflineRecords(session.user.id, clienteId);
+                if (!talhoes.length) {
+                    document.getElementById('tbody-talhoes').innerHTML = '<tr><td colspan="8" class="vazio">Nenhum talhão cadastrado para este cliente.</td></tr>';
                     return;
                 }
-
-                if (!talhoes || talhoes.length === 0) {
-                    document.getElementById('tbody-talhoes').innerHTML = `<tr><td colspan="8" class="vazio">Nenhum talhão cadastrado para este cliente.</td></tr>`;
-                    return;
-                }
-
-                // Enriquece cada talhão com: área (calculada se faltar), dias desde a colheita e faixa.
                 dadosTalhoes = talhoes.map(t => {
                     const area = t.area_hectares || (t.geom ? calcArea(t.geom) : 0);
                     const dias = diasDesdeColheita(t[CAMPO_DATA_COLHEITA]);
                     const faixa = classificarFaixa(dias);
                     return { ...t, _area: area, _dias: dias, _faixa: faixa };
                 });
-
-                renderKPIs();
-                renderResumo();
-                renderTabela();
+                renderKPIs(); renderResumo(); renderTabela();
+            } catch (e) {
+                console.error('Falha ao abrir módulo de pragas:', e);
+                document.getElementById('tbody-talhoes').innerHTML = `<tr><td colspan="8" class="vazio">${String(e.message || 'Não foi possível carregar o painel.').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</td></tr>`;
             }
         };
 
@@ -542,6 +541,41 @@
             `).join('');
         }
 
+        async function syncOfflineRecords(userId, clientId, manual = false) {
+            const notice = document.getElementById('sync-notice');
+            const text = document.getElementById('sync-notice-text');
+            try {
+                const records = (await AgroOffline.getAll('pending')).filter(item => item.status !== 'synced');
+                if (!records.length) { notice.hidden = true; return; }
+                notice.hidden = false;
+                if (!navigator.onLine) { text.textContent = `${records.length} avaliação(ões) aguardam conexão; permanecem salvas neste aparelho.`; return; }
+                let sent = 0, errors = [];
+                for (const item of records) {
+                    if (item.payload.client_id !== clientId || item.payload.registrado_por !== userId) { errors.push('Há lançamento pendente de outra sessão; entre com o usuário que o registrou.'); continue; }
+                    try {
+                        const { error } = await supabaseClient.from('monitoramentos_pragas').upsert(item.payload, { onConflict: 'id_offline', ignoreDuplicates: true });
+                        if (error) throw error;
+                        item.status = 'synced'; item.syncedAt = new Date().toISOString(); item.lastError = null;
+                        await AgroOffline.put('pending', item); sent++;
+                    } catch (err) {
+                        item.status = 'pending'; item.lastError = err.message || String(err); await AgroOffline.put('pending', item);
+                        errors.push(item.lastError);
+                    }
+                }
+                const remaining = (await AgroOffline.getAll('pending')).filter(item => item.status !== 'synced').length;
+                if (remaining) {
+                    notice.className = 'sync-banner error';
+                    text.textContent = `${sent} enviado(s); ${remaining} pendente(s). Os registros seguem neste aparelho. ${errors[0] || ''}`;
+                } else {
+                    notice.className = 'sync-banner success';
+                    text.textContent = `${sent} avaliação(ões) sincronizada(s) com sucesso.`;
+                    if (!manual) setTimeout(() => { notice.hidden = true; }, 6000);
+                }
+            } catch (err) {
+                notice.hidden = false; notice.className = 'sync-banner error';
+                text.textContent = `Não foi possível conferir a fila offline: ${err.message || err}. Os dados locais foram preservados.`;
+            }
+        }
         function togglePestGroup(slug, button) {
             const submenu = document.getElementById(`submenu-${slug}`);
             const open = button.getAttribute('aria-expanded') === 'true';
@@ -557,7 +591,7 @@
                 document.body.classList.toggle('mini');
             }
         }
-        async function deslogar() { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; }
+        async function deslogar() { await supabaseClient.auth.signOut(); window.location.href = '../login-cadastro.html'; }
     </script>
 </body>
 </html>
