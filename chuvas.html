@@ -151,7 +151,7 @@
             <p class="notice">O saldo climático compara chuva com evapotranspiração de referência (ET₀); não representa a umidade real do solo nem substitui uma avaliação da lavoura.</p>
             <section class="panel" id="previsao" aria-labelledby="previsao-titulo">
                 <div class="section-head"><div><h2 id="previsao-titulo">Previsão diária — próximos 15 dias</h2><p class="sub">Volume estimado e chance de ocorrência de chuva.</p></div></div>
-                <div class="chart-wrap"><canvas id="graficoPrevisao" role="img" aria-label="Gráfico de previsão de chuva para os próximos 15 dias"></canvas></div>
+                <div class="chart-wrap tall"><canvas id="graficoPrevisao" role="img" aria-label="Gráfico combinado de chuva prevista e chance de chuva para os próximos 15 dias"></canvas></div>
             </section>
             <section class="panel" aria-labelledby="tabela-titulo">
                 <div class="section-head"><div><h2 id="tabela-titulo">Detalhamento da previsão</h2><p class="sub">Probabilidade em porcentagem para cada dia previsto.</p></div></div>
@@ -265,13 +265,13 @@
             const prec=(prev.precipitation_sum||[]).map(v=>Number(v)||0), prob=(prev.precipitation_probability_max||[]).map(v=>v==null?null:Number(v));
             el('total-previsao').textContent=`${soma(prec).toFixed(1)} mm`;
             renderTabela(prev.time,prec,prob);
-            graficoPrevisao=desenharGrafico('graficoPrevisao',prev.time.map(formatDate),prec,'rgba(96,165,250,.78)',graficoPrevisao,true);
-            grafico30=desenharGrafico('grafico30dias',hist.time.slice(-30).map(formatDate),chuva.slice(-30),'rgba(96,165,250,.68)',grafico30,false);
+            graficoPrevisao=desenharPrevisaoCombinada('graficoPrevisao',prev.time.map(formatDate),prec,prob,graficoPrevisao);
+            grafico30=desenharGrafico('grafico30dias',hist.time.slice(-30).map(formatDate),chuva.slice(-30),'rgba(96,165,250,.68)',grafico30,true);
             const meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'], mensal={};
             hist.time.forEach((date,i)=>{const key=date.slice(0,7); mensal[key]=(mensal[key]||0)+chuva[i];});
             const labels=[],values=[]; const now=new Date();
             for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1),key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;labels.push(`${meses[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`);values.push(mensal[key]||0);}
-            grafico12=desenharGrafico('grafico12meses',labels,values,'rgba(74,222,128,.72)',grafico12,false);
+            grafico12=desenharGrafico('grafico12meses',labels,values,'rgba(74,222,128,.72)',grafico12,true);
         }
         function renderTabela(datas,chuva,prob){
             const body=el('tabela-previsao'); body.replaceChildren();
@@ -287,6 +287,14 @@
             if(existente) existente.destroy();
             const ctx=el(id).getContext('2d');
             return new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Precipitação (mm)',data:dados,backgroundColor:cor,borderColor:cor,borderWidth:1,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` Chuva: ${Number(c.raw).toFixed(1)} mm`}},datalabels:{display:mostrarValores,align:'end',anchor:'end',color:'#c7d9cd',font:{weight:'bold',size:10},formatter:v=>v>0?v.toFixed(0):''}},scales:{y:{beginAtZero:true,ticks:{color:'#b0c9ba'},grid:{color:'rgba(255,255,255,.08)'},title:{display:true,text:'mm',color:'#b0c9ba'}},x:{ticks:{color:'#b0c9ba',maxRotation:45,minRotation:0},grid:{display:false}}}}});
+        }
+        function desenharPrevisaoCombinada(id,labels,precData,probData,existente){
+            if(existente) existente.destroy();
+            const ctx=el(id).getContext('2d');
+            return new Chart(ctx,{data:{labels,datasets:[
+                {type:'bar',label:'Chuva prevista (mm)',data:precData,backgroundColor:'rgba(96,165,250,.78)',borderColor:'rgba(96,165,250,.78)',borderWidth:1,borderRadius:5,yAxisID:'y',datalabels:{display:true,align:'end',anchor:'end',color:'#c7d9cd',font:{weight:'bold',size:10},formatter:v=>v>0?v.toFixed(0):''}},
+                {type:'line',label:'Chance de chuva (%)',data:probData,borderColor:'#facc15',backgroundColor:'rgba(250,204,21,.12)',borderWidth:2,borderDash:[6,4],tension:.35,pointRadius:3,pointBackgroundColor:'#facc15',yAxisID:'y1',spanGaps:true,datalabels:{display:true,align:'top',anchor:'end',color:'#fde68a',font:{weight:'bold',size:9},formatter:v=>v==null?'':v+'%'}}
+            ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#b0c9ba',boxWidth:14,font:{size:11},usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.yAxisID==='y1'?' Chance: '+(c.raw==null?'Indisponível':c.raw+'%'):' Chuva: '+Number(c.raw).toFixed(1)+' mm'}},datalabels:{display:false}},scales:{y:{type:'linear',position:'left',beginAtZero:true,ticks:{color:'#b0c9ba'},grid:{color:'rgba(255,255,255,.08)'},title:{display:true,text:'mm',color:'#b0c9ba'}},y1:{type:'linear',position:'right',min:0,max:100,ticks:{color:'#b0c9ba',callback:v=>v+'%'},grid:{drawOnChartArea:false},title:{display:true,text:'%',color:'#b0c9ba'}},x:{ticks:{color:'#b0c9ba',maxRotation:45,minRotation:0},grid:{display:false}}}}});
         }
     </script>
 </body>
