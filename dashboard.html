@@ -395,15 +395,22 @@
         };
 
         function atualizarMenuPermissoes() {
-            const mapaModulos = { 'qualidade': 'mod_qualidade', 'pragas': 'mod_pragas', 'agronomico': 'mod_agronomico', 'solo': 'mod_solo' };
+            // URL por módulo: 'pragas' aponta para a nova tela em subpasta; demais usam modulo.html?tipo=
+            const mapaModulos = {
+                'qualidade':   { col: 'mod_qualidade',   url: 'modulo.html?tipo=qualidade' },
+                'pragas':      { col: 'mod_pragas',      url: 'pragas/modulo_pragas.html' },
+                'agronomico':  { col: 'mod_agronomico',  url: 'modulo.html?tipo=agronomico' },
+                'solo':        { col: 'mod_solo',        url: 'modulo.html?tipo=solo' }
+            };
             for (const key in mapaModulos) {
-                const dbCol = mapaModulos[key];
+                const dbCol = mapaModulos[key].col;
+                const url = mapaModulos[key].url;
                 const menuItem = document.getElementById('menu-' + key);
                 if (menuItem && permissoes[dbCol] === true) {
                     menuItem.classList.remove('locked');
                     const sel = menuItem.querySelector('.bd');
                     if (sel) { sel.innerText = 'Ativo'; sel.classList.add('ok'); }
-                    menuItem.onclick = () => window.location.href = `modulo.html?tipo=${key}`;
+                    menuItem.onclick = () => window.location.href = url;
                 }
             }
         }
