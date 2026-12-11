@@ -175,7 +175,7 @@
             <button type="button" id="menu-pragas" class="mi locked" onclick="checkLock('pragas')"><span data-i="bug"></span><span class="tx">Pragas & Doenças</span><i class="bd">Pro</i></button>
             <button type="button" id="menu-solo" class="mi locked" onclick="checkLock('solo')"><span data-i="flask"></span><span class="tx">Solo & Fertilidade</span><i class="bd">Pro</i></button>
             <button type="button" id="menu-qualidade" class="mi locked" onclick="checkLock('qualidade')"><span data-i="trend"></span><span class="tx">Colheita & Qualidade</span><i class="bd">Pro</i></button>
-            <a href="chuvas.html" class="mi"><span data-i="rain"></span><span class="tx">Clima</span></a>
+            <a href="Clima/chuvas.html" class="mi"><span data-i="rain"></span><span class="tx">Clima</span></a>
 
             <div class="cat">Gestão de resultados</div>
             <a href="kpi.html" class="mi"><span data-i="bars"></span><span class="tx">Desempenho</span></a>
@@ -403,14 +403,7 @@
                     menuItem.classList.remove('locked');
                     const sel = menuItem.querySelector('.bd');
                     if (sel) { sel.innerText = 'Ativo'; sel.classList.add('ok'); }
-                    // Pragas abre o painel geral de monitoramento; os demais módulos usam o roteador existente.
-                    menuItem.onclick = () => {
-                        if (key === 'pragas') {
-                            window.location.href = 'Praga_SPH/modulo_pragas.html';
-                        } else {
-                            window.location.href = `modulo.html?tipo=${key}`;
-                        }
-                    };
+                    menuItem.onclick = () => window.location.href = `modulo.html?tipo=${key}`;
                 }
             }
         }
