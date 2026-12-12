@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Agro Intelligence | Plantio</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --bg:#07130c; --tx:#e8f5ec; --mu:#b0c9ba; --ac:#4ade80; --vd:rgba(255,255,255,.05); --bd:rgba(255,255,255,.1); --blue:#60a5fa; --amber:#facc15; }
+        * { margin:0; padding:0; box-sizing:border-box; scrollbar-width:thin; scrollbar-color:#1f5a35 #07130c; }
+        html { color-scheme:dark; background:#07130c; scroll-behavior:smooth; }
+        ::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-track { background:#07130c; } ::-webkit-scrollbar-thumb { background:#1f5a35; border-radius:9px; border:2px solid #07130c; }
+        body { font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif; background:var(--bg); color:var(--tx); min-height:100vh; min-height:100dvh; -webkit-font-smoothing:antialiased; }
+        button,input,select { font:inherit; } button,a { color:inherit; } button { cursor:pointer; border:0; }
+        :focus-visible { outline:2px solid #bbf7d0; outline-offset:2px; }
+        .bgf { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(900px 500px at 85% -5%,rgba(74,222,128,.15),transparent 60%),radial-gradient(700px 500px at 0% 100%,rgba(47,133,90,.18),transparent 60%); }
+
+        /* ===== TOP BAR — logo centralizada ===== */
+        .top { position:sticky; top:0; z-index:30; height:64px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; padding:0 18px; background:rgba(7,19,12,.88); backdrop-filter:blur(16px); border-bottom:1px solid var(--bd); }
+        .top-left { display:flex; align-items:center; gap:10px; }
+        .top-center { display:flex; align-items:center; gap:10px; justify-self:center; }
+        .top-right { display:flex; align-items:center; gap:10px; justify-self:end; }
+        .ib { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:none; color:var(--tx); text-decoration:none; }
+        .ib:hover { background:rgba(255,255,255,.08); }
+        .ic { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+        .lg { width:36px; height:36px; border-radius:10px; background:#0a2414; border:1px solid rgba(74,222,128,.35); display:grid; place-items:center; padding:3px; }
+        .lg img { width:100%; height:100%; object-fit:contain; } .tt { font-weight:700; font-size:1.05rem; white-space:nowrap; }
+        .user-wrap { position:relative; display:inline-flex; }
+        .user { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(74,222,128,.2); color:var(--ac); font-weight:800; cursor:default; }
+        .user-tip { position:absolute; top:calc(100% + 8px); right:0; background:#0f2418; color:var(--tx); padding:7px 11px; border-radius:8px; font-size:.82rem; font-weight:600; white-space:nowrap; border:1px solid var(--bd); box-shadow:0 8px 24px #0008; opacity:0; visibility:hidden; transform:translateY(-4px); transition:opacity .18s,transform .18s,visibility .18s; pointer-events:none; z-index:50; }
+        .user-tip::before { content:''; position:absolute; top:-5px; right:13px; width:9px; height:9px; background:#0f2418; border-left:1px solid var(--bd); border-top:1px solid var(--bd); transform:rotate(45deg); }
+        .user-wrap:hover .user-tip,.user-wrap:focus-within .user-tip { opacity:1; visibility:visible; transform:translateY(0); }
+        .btn-logout { background:rgba(248,113,113,.15); color:#fecaca; border:1px solid rgba(248,113,113,.4); padding:8px 16px; border-radius:10px; font-weight:700; font-size:.85rem; }
+
+        .shell { position:relative; z-index:1; display:flex; min-height:calc(100vh - 64px); }
+
+        /* ===== SIDEBAR LATERAL ESQUERDO (com grupos expansíveis) ===== */
+        #sidebar { width:220px; flex:none; position:sticky; top:64px; height:calc(100vh - 64px); overflow-y:auto; padding:16px 12px; border-right:1px solid var(--bd); background:rgba(7,19,12,.4); display:flex; flex-direction:column; }
+        .cat { font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; color:#7c9a88; margin:14px 6px 6px; }
+        .mi { width:100%; display:flex; align-items:center; gap:11px; padding:10px 11px; border-radius:10px; font-size:.86rem; color:#c5dacd; text-align:left; text-decoration:none; transition:background .2s,color .2s; background:none; }
+        .mi:hover { background:rgba(255,255,255,.07); color:#fff; }
+        .mi.active { background:rgba(74,222,128,.16); color:var(--ac); font-weight:700; box-shadow:inset 3px 0 0 var(--ac); }
+        .mi .ic { width:18px; height:18px; flex:none; }
+        .mi .tx { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        /* Grupo expansível */
+        .grupo { margin-bottom:2px; }
+        .grupo-head { width:100%; display:flex; align-items:center; gap:9px; padding:10px 11px; border-radius:10px; font-size:.9rem; font-weight:700; color:#e8f5ec; background:none; text-align:left; }
+        .grupo-head:hover { background:rgba(255,255,255,.06); }
+        .grupo-head .ic { width:18px; height:18px; flex:none; color:var(--ac); }
+        .grupo-head .tx { flex:1; }
+        .grupo-head .chev { width:14px; height:14px; transition:transform .2s; opacity:.7; }
+        .grupo.open .chev { transform:rotate(90deg); }
+        .grupo-conteudo { display:none; padding:2px 0 4px 11px; margin-left:11px; border-left:1px solid var(--bd); }
+        .grupo.open .grupo-conteudo { display:block; }
+        .grupo-conteudo .mi { font-size:.82rem; padding:8px 10px; color:#a8c2b3; }
+        .grupo-conteudo .mi:hover { color:#fff; }
+        .grupo-conteudo .mi.active { color:var(--ac); font-weight:700; }
+        .nav-voltar { margin-top:auto; padding-top:14px; border-top:1px solid var(--bd); }
+
+        main { flex:1; min-width:0; padding:32px 40px 48px; display:flex; flex-direction:column; gap:20px; }
+        h1 { font-size:1.9rem; font-weight:700; letter-spacing:-.01em; } h2 { font-size:1.08rem; }
+        .sub { color:var(--mu); font-size:.9rem; margin-top:5px; } .muted { color:var(--mu); }
+        .panel { background:var(--vd); border:1px solid var(--bd); border-radius:18px; padding:20px; backdrop-filter:blur(14px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
+        .section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:16px; flex-wrap:wrap; }
+
+        /* Atalhos */
+        .atalhos { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+        .atalho { display:flex; flex-direction:column; gap:10px; padding:18px; border-radius:14px; background:var(--vd); border:1px solid var(--bd); text-decoration:none; color:var(--tx); transition:transform .2s,border-color .2s,background .2s; }
+        .atalho:hover { transform:translateY(-2px); border-color:rgba(74,222,128,.45); background:rgba(74,222,128,.06); }
+        .atalho .icon-box { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:rgba(74,222,128,.14); color:var(--ac); }
+        .atalho h3 { font-size:1rem; font-weight:700; }
+        .atalho p { font-size:.82rem; color:var(--mu); line-height:1.45; }
+        .atalho.amber .icon-box { background:rgba(250,204,21,.14); color:var(--amber); }
+        .atalho.blue .icon-box { background:rgba(96,165,250,.14); color:#60a5fa; }
+
+        /* KPIs */
+        .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+        .kpi { min-height:108px; } .kpi .label { color:var(--mu); font-size:.8rem; display:block; } .kpi .value { display:block; font-size:1.5rem; font-weight:750; margin-top:10px; }
+        .kpi .hint { display:block; color:var(--mu); font-size:.72rem; margin-top:5px; }
+        .area-value { color:#a5f3fc; } .talhoes-value { color:#facc15; } .var-value { color:#7dbaff; } .idade-value { color:#fbbf24; }
+
+        /* Tabela */
+        .table-wrap { overflow-x:auto; border:1px solid var(--bd); border-radius:12px; }
+        table { width:100%; border-collapse:collapse; min-width:620px; font-size:.86rem; }
+        th,td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--bd); }
+        th { color:var(--mu); font-weight:600; font-size:.76rem; background:rgba(255,255,255,.035); }
+        tr:last-child td { border-bottom:0; } td:last-child,th:last-child { text-align:right; }
+        .badge { font-size:.7rem; font-weight:700; padding:3px 9px; border-radius:99px; }
+        .badge.planta { background:rgba(74,222,128,.18); color:var(--ac); }
+        .badge.soca { background:rgba(96,165,250,.18); color:#7dbaff; }
+        .badge.terceiro { background:rgba(250,204,21,.18); color:var(--amber); }
+
+        .notice { color:#c7d9cd; font-size:.78rem; line-height:1.55; padding:11px 13px; border-radius:11px; background:rgba(96,165,250,.07); border:1px solid rgba(96,165,250,.18); }
+
+        /* Mobile */
+        #overlay { display:none; }
+        .bn { display:none; }
+        @media(max-width:1100px) { .kpis { grid-template-columns:repeat(2,1fr); } }
+        @media(max-width:860px) {
+            #sidebar { position:fixed; left:0; top:64px; bottom:0; height:auto; z-index:40; width:260px; transform:translateX(-100%); background:#0a1a10; padding-bottom:calc(32px + env(safe-area-inset-bottom,0px)); }
+            #sidebar.open { transform:none; } #overlay { display:none; position:fixed; inset:64px 0 0; background:rgba(0,0,0,.55); z-index:35; } #overlay.open { display:block; }
+            main { padding:22px 16px 92px; } h1 { font-size:1.55rem; }
+            .top { grid-template-columns:auto 1fr auto; padding:0 12px; gap:8px; }
+            .top-center { justify-self:start; }
+            .bn { display:grid; position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(7,19,12,.92); backdrop-filter:blur(16px); border-top:1px solid var(--bd); padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px)); grid-template-columns:repeat(4,1fr); }
+            .bn a { display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 0; font-size:.67rem; color:var(--mu); text-decoration:none; background:none; }
+            .bn .on { color:var(--ac); font-weight:700; }
+            .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .kpi { min-height:100px; padding:15px; } .kpi .value { font-size:1.3rem; }
+        }
+        @media(max-width:430px) { .top { padding:0 10px; gap:7px; } .btn-logout { padding:7px 10px; } .panel { padding:16px; } .section-head { flex-direction:column; } }
+        @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
+    </style>
+</head>
+<body>
+    <div class="bgf" aria-hidden="true"></div>
+    <header class="top">
+        <div class="top-left">
+            <button class="ib" id="menu-toggle" type="button" aria-label="Abrir ou fechar o menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        </div>
+        <div class="top-center">
+            <a class="lg" href="../../dashboard.html" aria-label="Agro Intelligence"><img src="../../logo.png" alt="" onerror="this.parentNode.style.display='none'"></a>
+            <span class="tt">Agro Intelligence</span>
+        </div>
+        <div class="top-right">
+            <div class="user-wrap">
+                <div class="user" id="user-avatar" aria-label="Usuário" tabindex="0">M</div>
+                <span class="user-tip" id="user-tip" role="tooltip">Usuário</span>
+            </div>
+            <button class="btn-logout" id="btn-sair" type="button">Sair</button>
+        </div>
+    </header>
+    <div class="shell">
+        <div id="overlay"></div>
+        <aside id="sidebar" aria-label="Navegação do módulo de Qualidade">
+            <div class="cat">Qualidade Agrícola</div>
+
+            <!-- ===== GRUPO PLANTIO ===== -->
+            <div class="grupo open" id="grupo-plantio">
+                <button type="button" class="grupo-head" aria-expanded="true" aria-controls="sub-plantio" onclick="toggleGrupo('grupo-plantio')">
+                    <svg class="ic" viewBox="0 0 24 24"><path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 16c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>
+                    <span class="tx">Plantio</span>
+                    <svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+                </button>
+                <div class="grupo-conteudo" id="sub-plantio">
+                    <a href="modulo_plantio.html" class="mi active" aria-current="page" title="Visão geral do plantio">
+                        <svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                        <span class="tx">Visão Geral</span>
+                    </a>
+                    <a href="lancamento_plantio.html" class="mi" title="Registrar novo plantio">
+                        <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                        <span class="tx">Lançamentos</span>
+                    </a>
+                    <a href="relatorio_plantio.html" class="mi" title="Relatório e KPIs de plantio">
+                        <svg class="ic" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M9 13h6M9 17h6"/></svg>
+                        <span class="tx">Relatórios</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ===== GRUPO COLHEITA ===== -->
+            <div class="grupo" id="grupo-colheita">
+                <button type="button" class="grupo-head" aria-expanded="false" aria-controls="sub-colheita" onclick="toggleGrupo('grupo-colheita')">
+                    <svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M12 21V4M19 21v-7"/></svg>
+                    <span class="tx">Colheita</span>
+                    <svg class="ic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+                </button>
+                <div class="grupo-conteudo" id="sub-colheita">
+                    <a href="../modulo_qualidade.html" class="mi" title="Visão geral da colheita">
+                        <svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                        <span class="tx">Visão Geral</span>
+                    </a>
+                    <a href="../lancamento_colheita.html" class="mi" title="Registrar nova colheita">
+                        <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                        <span class="tx">Lançamentos</span>
+                    </a>
+                    <a href="../relatorio_colheita.html" class="mi" title="Relatório de colheita">
+                        <svg class="ic" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M9 13h6M9 17h6"/></svg>
+                        <span class="tx">Relatórios</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="nav-voltar">
+                <a href="../../dashboard.html" class="mi" title="Voltar ao painel principal">
+                    <svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                    <span class="tx">Voltar ao Painel</span>
+                </a>
+            </div>
+        </aside>
+        <main>
+            <section>
+                <h1>Plantio</h1>
+                <p class="sub">Acompanhe a área plantada, variedades e o ciclo da cana-de-açúcar por talhão.</p>
+            </section>
+
+            <section class="panel" aria-label="Atalhos do módulo">
+                <div class="section-head"><div><h2>Ações rápidas</h2><p class="sub">Registre ou consulte os dados de plantio.</p></div></div>
+                <div class="atalhos">
+                    <a href="lancamento_plantio.html" class="atalho">
+                        <div class="icon-box"><svg class="ic" viewBox="0 0 24 24" style="width:24px;height:24px;"><path d="M12 5v14M5 12h14"/></svg></div>
+                        <h3>Novo plantio</h3>
+                        <p>Registrar plantio de um talhão: data, variedade, área, ciclo e tipo.</p>
+                    </a>
+                    <a href="relatorio_plantio.html" class="atalho amber">
+                        <div class="icon-box"><svg class="ic" viewBox="0 0 24 24" style="width:24px;height:24px;"><path d="M7 3h7l5 5v13H7zM14 3v5h5M9 13h6M9 17h6"/></svg></div>
+                        <h3>Relatório & KPIs</h3>
+                        <p>Área plantada por variedade, ciclo e idade média do canavial.</p>
+                    </a>
+                </div>
+            </section>
+
+            <section class="kpis" aria-label="Resumo do plantio">
+                <article class="panel kpi"><span class="label">Área plantada</span><b class="value area-value" id="kpi-area">0 ha</b><small class="hint">Soma dos talhões plantados</small></article>
+                <article class="panel kpi"><span class="label">Talhões plantados</span><b class="value talhoes-value" id="kpi-talhoes">0</b><small class="hint">Com registro de plantio ativo</small></article>
+                <article class="panel kpi"><span class="label">Variedades cultivadas</span><b class="value var-value" id="kpi-variedades">0</b><small class="hint">Variedades distintas na fazenda</small></article>
+                <article class="panel kpi"><span class="label">Idade média do canavial</span><b class="value idade-value" id="kpi-idade">0 meses</b><small class="hint">Desde o plantio até hoje</small></article>
+            </section>
+
+            <p class="notice">O ciclo da cana-de-açúcar compreende cana-planta (1º ano) e socas sucessivas (2º, 3º ano...). A idade média do canavial ajuda a planejar a renovação e estimar a produtividade esperada.</p>
+
+            <section class="panel" aria-labelledby="ultimos-titulo">
+                <div class="section-head">
+                    <div><h2 id="ultimos-titulo">Últimos plantios registrados</h2><p class="sub">Plantios mais recentes por talhão.</p></div>
+                    <a href="relatorio_plantio.html" class="mi" style="display:inline-flex;padding:8px 14px;border:1px solid var(--bd);border-radius:9px;font-size:.82rem;text-decoration:none;">Ver relatório completo →</a>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th scope="col">Data</th><th scope="col">Talhão</th><th scope="col">Variedade</th><th scope="col">Área (ha)</th><th scope="col">Tipo</th><th scope="col">Ciclo</th></tr></thead>
+                        <tbody id="tabela-ultimos"><tr><td colspan="6" class="muted">Carregando plantios…</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <nav class="bn" aria-label="Navegação rápida">
+        <a href="../../dashboard.html"><span>⌂</span>Início</a>
+        <a href="modulo_plantio.html" class="on"><span>✿</span>Plantio</a>
+        <a href="lancamento_plantio.html"><span>+</span>Lançar</a>
+        <a href="relatorio_plantio.html"><span>▥</span>Relatório</a>
+    </nav>
+
+    <script>
+        const supabaseClient = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+        const el = id => document.getElementById(id);
+        const fmtBR = (n, dec=1) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits:dec, maximumFractionDigits:dec });
+
+        // =====================================================================
+        // CONFIGURAÇÃO DO BANCO
+        // Ajuste o nome da tabela conforme seu schema no Supabase.
+        // Por padrão assumimos:
+        //   tabela: lancamentos_plantio
+        //   colunas: id, cliente_id, talhao_id, talhao_codigo, data_plantio,
+        //           variedade, area_hectares, tipo_plantio (Planta/Soca/Terceiro),
+        //           ciclo, espacamento, densidade, observacoes, created_at
+        // =====================================================================
+        const TABELA_PLANTIO = 'lancamentos_plantio';
+
+        window.addEventListener('load', async () => {
+            const { data:{ session } } = await supabaseClient.auth.getSession();
+            if (!session) { window.location.href='../../index.html'; return; }
+            const meta = session.user?.user_metadata || {};
+            let name = meta.name || meta.full_name || meta.nome || '';
+            if (!name && session.user?.email) {
+                const local = session.user.email.split('@')[0];
+                name = local.replace(/[._\-]+/g,' ').replace(/\s+/g,' ').trim()
+                    .split(' ').map(p => p.charAt(0).toUpperCase()+p.slice(1).toLowerCase()).join(' ');
+            }
+            if (!name) name = 'Usuário';
+            el('user-avatar').textContent = name.trim().charAt(0).toUpperCase();
+            el('user-avatar').setAttribute('aria-label', name);
+            el('user-tip').textContent = name;
+            await carregarResumo();
+        });
+
+        el('btn-sair').addEventListener('click', async () => { await supabaseClient.auth.signOut(); window.location.href='../../index.html'; });
+        el('menu-toggle').addEventListener('click', toggleSidebar);
+        el('overlay').addEventListener('click', toggleSidebar);
+        function toggleSidebar(){ el('sidebar').classList.toggle('open'); el('overlay').classList.toggle('open'); }
+        function toggleGrupo(id){
+            const g = el(id);
+            const aberto = g.classList.toggle('open');
+            g.querySelector('.grupo-head').setAttribute('aria-expanded', aberto ? 'true' : 'false');
+        }
+
+        async function obterClienteId() {
+            const { data:{ session } } = await supabaseClient.auth.getSession();
+            if (!session?.user?.email) return null;
+            const whatsapp = session.user.email.replace('@app.ndvi', '');
+            let { data: usuario } = await supabaseClient.from('usuarios').select('cliente_id').eq('whatsapp', whatsapp).maybeSingle();
+            if (usuario?.cliente_id) return usuario.cliente_id;
+            let { data: cli } = await supabaseClient.from('clientes').select('id').eq('whatsapp', whatsapp).maybeSingle();
+            return cli?.id || null;
+        }
+
+        async function carregarResumo() {
+            const clienteId = await obterClienteId();
+            if (!clienteId) return;
+            const { data: plantios, error } = await supabaseClient
+                .from(TABELA_PLANTIO)
+                .select('talhao_codigo, data_plantio, variedade, area_hectares, tipo_plantio, ciclo')
+                .eq('cliente_id', clienteId)
+                .order('data_plantio', { ascending: false })
+                .limit(100);
+
+            if (error) {
+                console.warn('Aviso ao carregar plantios:', error.message);
+                el('tabela-ultimos').innerHTML = `<tr><td colspan="6" class="muted">Não foi possível carregar os plantios. Verifique se a tabela <code>${TABELA_PLANTIO}</code> existe no Supabase.</td></tr>`;
+                return;
+            }
+            if (!plantios || plantios.length === 0) {
+                el('tabela-ultimos').innerHTML = `<tr><td colspan="6" class="muted">Nenhum plantio registrado. Clique em "Novo plantio" para começar.</td></tr>`;
+                return;
+            }
+
+            // KPIs
+            const areaTotal = plantios.reduce((s, p) => s + (Number(p.area_hectares) || 0), 0);
+            const variedades = new Set(plantios.map(p => p.variedade).filter(Boolean));
+            const hoje = new Date();
+            const idadesMeses = plantios.map(p => {
+                if (!p.data_plantio) return 0;
+                const dp = new Date(p.data_plantio);
+                return (hoje.getFullYear() - dp.getFullYear()) * 12 + (hoje.getMonth() - dp.getMonth());
+            }).filter(m => m >= 0);
+            const idadeMedia = idadesMeses.length > 0 ? idadesMeses.reduce((a,b) => a+b, 0) / idadesMeses.length : 0;
+
+            el('kpi-area').textContent = `${fmtBR(areaTotal, 1)} ha`;
+            el('kpi-talhoes').textContent = plantios.length;
+            el('kpi-variedades').textContent = variedades.size;
+            el('kpi-idade').textContent = `${Math.round(idadeMedia)} meses`;
+
+            // Tabela de últimos (5 mais recentes)
+            const ultimos5 = plantios.slice(0, 5);
+            const tbody = el('tabela-ultimos');
+            tbody.replaceChildren();
+            ultimos5.forEach(p => {
+                const tr = document.createElement('tr');
+                const data = p.data_plantio ? new Date(p.data_plantio+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}) : '—';
+                const tipo = p.tipo_plantio || 'Planta';
+                const classeBadge = tipo.toLowerCase().includes('soca') ? 'soca' : (tipo.toLowerCase().includes('terc') ? 'terceiro' : 'planta');
+                tr.innerHTML = `
+                    <td>${data}</td>
+                    <td>${p.talhao_codigo || '—'}</td>
+                    <td>${p.variedade || '—'}</td>
+                    <td>${p.area_hectares ? fmtBR(p.area_hectares, 1) : '—'}</td>
+                    <td><span class="badge ${classeBadge}">${tipo}</span></td>
+                    <td>${p.ciclo || '—'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+    </script>
+</body>
+</html>
