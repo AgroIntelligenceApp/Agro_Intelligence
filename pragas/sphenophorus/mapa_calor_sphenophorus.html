@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Agro Intelligence | Mapa de calor — Sphenophorus</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="./supabase.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<style>
+:root{--bg:#07130c;--tx:#e8f5ec;--mu:#b0c9ba;--ac:#4ade80;--panel:rgba(255,255,255,.05);--bd:rgba(255,255,255,.1)}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#1f5a35 #07130c}
+html{color-scheme:dark;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}button{cursor:pointer;color:inherit}
+:focus-visible{outline:2px solid #bbf7d0;outline-offset:2px}
+.top{height:64px;position:sticky;top:0;z-index:2000;display:flex;align-items:center;gap:12px;padding:0 18px;background:#07130cf2;border-bottom:1px solid var(--bd)}
+.iconbtn{width:40px;height:40px;border-radius:10px;color:var(--tx);font-size:22px;text-decoration:none;display:grid;place-items:center}
+.brand{font-weight:700}.spacer{flex:1}
+.logout{padding:8px 14px;border-radius:10px;border:1px solid #f8717166;background:#f8717122;color:#fecaca;font-weight:700}
+.wrap{display:flex;height:calc(100vh - 64px);height:calc(100dvh - 64px)}
+.side{width:350px;flex:none;overflow-y:auto;padding:16px;border-right:1px solid var(--bd);background:#0a1a10}
+#mapa{flex:1;min-width:0;background:#0b1f12;position:relative}
+h2{font-size:.95rem;margin:0 0 10px}
+.box{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+label.l{display:block;font-size:.76rem;color:var(--mu);margin:10px 0 5px}label.l:first-child{margin-top:0}
+select{width:100%;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--bd);background:#06110b;color:var(--tx)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;border:1px solid var(--bd);font-size:.8rem;color:var(--mu);background:#ffffff08;cursor:pointer}
+.chip.on{color:var(--tx);border-color:#ffffff55;background:#ffffff14}
+.chip i{width:10px;height:10px;border-radius:50%}
+.ck{display:flex;align-items:center;gap:8px;font-size:.85rem;margin-top:8px;cursor:pointer}.ck input{accent-color:#4ade80;width:16px;height:16px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:#ffffff0a;border-radius:10px;padding:9px 10px}.stat span{display:block;font-size:.7rem;color:var(--mu)}.stat b{font-size:1.05rem}
+.lista{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 11px;border-radius:10px;border:1px solid var(--bd);background:#ffffff08;font-size:.84rem}
+.item:hover{background:#ffffff14}.item small{display:block;color:var(--mu);font-size:.72rem}
+.tag{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:99px;color:#07130c;white-space:nowrap}
+.vazio{padding:14px;border-radius:12px;background:#facc1512;border:1px solid #facc1544;color:#fde68a;font-size:.84rem;line-height:1.5}
+.erro{padding:14px;border-radius:12px;background:#f8717114;border:1px solid #f8717144;color:#fecaca;font-size:.86rem;line-height:1.5}
+.nota{font-size:.72rem;color:var(--mu);line-height:1.5;margin-top:8px}
+.leg{position:absolute;right:10px;bottom:22px;z-index:900;background:rgba(6,20,12,.9);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;font-size:.78rem;line-height:1.7}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.leg .grad{height:8px;border-radius:6px;margin:6px 0 2px;background:linear-gradient(90deg,#22c55e,#a3e635,#facc15,#fb923c,#ef4444)}
+.leg .gl{display:flex;justify-content:space-between;color:var(--mu);font-size:.68rem}
+.hidden{display:none!important}
+@media(max-width:800px){.wrap{flex-direction:column;height:auto}#mapa{order:-1;height:58vh;flex:none}.side{width:100%;border-right:0;border-top:1px solid var(--bd);overflow:visible}.lista{max-height:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><a class="iconbtn" href="../modulo_pragas.html" aria-label="Voltar ao painel de pragas">‹</a><span class="brand">Mapa de calor — Sphenophorus</span><span class="spacer"></span><button class="logout" id="sair">Sair</button></header>
+<div class="wrap">
+  <aside class="side">
+    <div id="msg"></div>
+    <div class="box">
+      <h2>Filtros</h2>
+      <label class="l" for="f-periodo">Período</label>
+      <select id="f-periodo"><option value="30">Últimos 30 dias</option><option value="60">Últimos 60 dias</option><option value="90" selected>Últimos 90 dias</option><option value="180">Últimos 180 dias</option><option value="0">Todo o período</option></select>
+      <label class="l" for="f-talhao">Talhão</label>
+      <select id="f-talhao"><option value="">Todos os talhões</option></select>
+      <label class="l">Classificação</label>
+      <div class="chips" id="chips">
+        <button type="button" class="chip on" data-c="Baixo"><i style="background:#4ade80"></i>Baixo</button>
+        <button type="button" class="chip on" data-c="Médio"><i style="background:#facc15"></i>Médio</button>
+        <button type="button" class="chip on" data-c="Alto"><i style="background:#f87171"></i>Alto</button>
+      </div>
+      <label class="l">Camadas</label>
+      <label class="ck"><input type="checkbox" id="c-calor" checked> Mapa de calor</label>
+      <label class="ck"><input type="checkbox" id="c-pontos" checked> Pontos de amostragem</label>
+      <label class="ck"><input type="checkbox" id="c-limites" checked> Limites dos talhões</label>
+    </div>
+    <div class="box"><h2>Resumo</h2><div class="stats" id="res"></div>
+      <p class="nota">Classificação de referência (% de tocos atacados): Baixo até 5%, Médio de 5% a 15%, Alto acima de 15%. Confirme esses limites com o responsável agronômico.</p></div>
+    <div class="box"><h2>Pontos (<span id="qtd">0</span>)</h2><div class="lista" id="lista"></div></div>
+  </aside>
+  <div id="mapa">
+    <div class="leg" id="leg"><b>% de tocos atacados</b><div class="grad"></div><div class="gl"><span>0%</span><span>5%</span><span>15%</span><span>20%+</span></div></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const sb=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+const PRAGA='sphenophorus';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COR={Baixo:'#4ade80','Médio':'#facc15',Alto:'#f87171'};
+const pctTxt=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+const dataTxt=s=>new Date(String(s).slice(0,10)+'T12:00:00').toLocaleDateString('pt-BR');
+const classe=p=>p<=5?'Baixo':p<=15?'Médio':'Alto';
+let clientId=null,talhoes=new Map(),pontos=[],mapa,camCalor=null,grpPontos,grpLimites,marcas=new Map();
+const classesOn=new Set(['Baixo','Médio','Alto']);
+
+async function paginar(montar){let tudo=[],de=0;for(;;){const{data,error}=await montar().range(de,de+999);if(error)throw error;tudo=tudo.concat(data||[]);if(!data||data.length<1000)break;de+=1000}return tudo}
+function aviso(txt,tipo){$('msg').innerHTML=txt?`<div class="${tipo}">${esc(txt)}</div>`:''}
+
+async function init(){
+  try{
+    const{data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return}
+    $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.href='../../index.html'});
+    const whatsapp=(session.user.email||'').replace(/@app\.ndvi$/i,'');
+    const{data:u}=await sb.from('usuarios').select('cliente_id').eq('whatsapp',whatsapp).maybeSingle();
+    if(u?.cliente_id)clientId=u.cliente_id;
+    else{const{data:c}=await sb.from('clientes').select('id').eq('whatsapp',whatsapp).maybeSingle();if(c)clientId=c.id}
+    if(!clientId)throw new Error('Não foi possível identificar o cliente deste usuário.');
+    const{data:cli,error:ce}=await sb.from('clientes').select('mod_pragas').eq('id',clientId).single();
+    if(ce)throw ce;
+    if(cli.mod_pragas!==true)throw new Error('O módulo de Pragas está bloqueado para esta conta.');
+
+    mapa=L.map('mapa',{zoomControl:true}).setView([-20.5,-49.5],10);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:19}).addTo(mapa);
+    grpLimites=L.layerGroup().addTo(mapa);grpPontos=L.layerGroup().addTo(mapa);
+
+    const t=await paginar(()=>sb.from('talhoes').select('id,codigo_talhao,codigo_bloco,geom').eq('cliente_id',clientId).order('id'));
+    t.forEach(x=>{x.nome=[x.codigo_bloco,x.codigo_talhao].filter(Boolean).join('-')||String(x.id);talhoes.set(x.id,x);
+      try{const g=typeof x.geom==='string'?JSON.parse(x.geom):x.geom;if(g)L.geoJSON(g,{style:{color:'#fff',weight:1.2,opacity:.7,fillOpacity:0}}).bindTooltip(x.nome,{sticky:true}).addTo(grpLimites)}catch(_){}});
+
+    const r=await paginar(()=>sb.from('monitoramentos_pragas')
+      .select('id,talhao_id,data_amostragem,tocos_total,tocos_atacados,larva,pupa,adulto,observacoes,latitude,longitude,precisao_m')
+      .eq('cliente_id',clientId).eq('praga',PRAGA).not('latitude','is',null).not('longitude','is',null)
+      .order('data_amostragem',{ascending:false}).order('id'));
+    pontos=r.map(p=>{const total=Number(p.tocos_total)||0,atk=Number(p.tocos_atacados)||0,pct=total>0?atk*100/total:0;
+      return{id:p.id,talhao_id:p.talhao_id,nome:talhoes.get(p.talhao_id)?.nome||'—',data:p.data_amostragem,total,atacados:atk,pct,classe:classe(pct),lat:Number(p.latitude),lon:Number(p.longitude),larva:p.larva,pupa:p.pupa,adulto:p.adulto,obs:p.observacoes,acc:p.precisao_m}})
+      .filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+
+    const ids=[...new Set(pontos.map(p=>p.talhao_id))].map(id=>talhoes.get(id)).filter(Boolean).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));
+    ids.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.nome;$('f-talhao').appendChild(o)});
+    ['f-periodo','f-talhao','c-calor','c-pontos','c-limites'].forEach(id=>$(id).addEventListener('change',()=>desenhar(id==='f-periodo'||id==='f-talhao')));
+    $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;if(classesOn.has(c)){classesOn.delete(c);b.classList.remove('on')}else{classesOn.add(c);b.classList.add('on')}desenhar(false)});
+
+    if(!pontos.length)aviso('Ainda não há pontos com localização. As avaliações lançadas a partir de agora, com a localização do aparelho ativada, aparecem aqui. Lançamentos antigos não têm coordenada.','vazio');
+    desenhar(true);
+    if(!pontos.length&&grpLimites.getLayers().length)mapa.fitBounds(L.featureGroup(grpLimites.getLayers()).getBounds().pad(.1));
+    setTimeout(()=>mapa.invalidateSize(),300);
+  }catch(e){aviso('Falha ao carregar: '+(e.message||e),'erro')}
+}
+
+function filtrar(){
+  const dias=Number($('f-periodo').value),tid=$('f-talhao').value;
+  const lim=dias?new Date(Date.now()-dias*864e5).toISOString().slice(0,10):null;
+  return pontos.filter(p=>(!lim||String(p.data).slice(0,10)>=lim)&&(!tid||p.talhao_id===tid)&&classesOn.has(p.classe));
+}
+function popup(p){return `<b>Talhão ${esc(p.nome)}</b><br>${dataTxt(p.data)}<br><b>${pctTxt(p.pct)} T.A.</b> (${p.atacados} de ${p.total} tocos) — ${p.classe}<br>Larva: ${p.larva??'—'} · Pupa: ${p.pupa??'—'} · Adulto: ${p.adulto??'—'}${p.obs?`<br>Obs.: ${esc(p.obs)}`:''}<br><span style="color:#64748b">Precisão ±${p.acc??'—'} m</span>`}
+
+function desenhar(ajustar){
+  const sel=filtrar();
+  if(camCalor){mapa.removeLayer(camCalor);camCalor=null}
+  grpPontos.clearLayers();marcas.clear();
+  if($('c-calor').checked&&sel.length){
+    camCalor=L.heatLayer(sel.map(p=>[p.lat,p.lon,Math.max(.08,Math.min(p.pct/20,1))]),{radius:30,blur:24,maxZoom:17,max:1,gradient:{0:'#22c55e',.3:'#a3e635',.5:'#facc15',.75:'#fb923c',1:'#ef4444'}}).addTo(mapa);
+  }
+  if($('c-pontos').checked)sel.forEach(p=>{const m=L.circleMarker([p.lat,p.lon],{pane:'markerPane',radius:7,color:'#fff',weight:1.5,fillColor:COR[p.classe],fillOpacity:.95}).bindPopup(popup(p));grpPontos.addLayer(m);marcas.set(p.id,m)});
+  if($('c-limites').checked){if(!mapa.hasLayer(grpLimites))mapa.addLayer(grpLimites)}else if(mapa.hasLayer(grpLimites))mapa.removeLayer(grpLimites);
+  resumo(sel);lista(sel);
+  if(ajustar&&sel.length)mapa.fitBounds(L.latLngBounds(sel.map(p=>[p.lat,p.lon])).pad(.25),{maxZoom:18});
+}
+function resumo(sel){
+  const tot=sel.reduce((a,p)=>a+p.total,0),atk=sel.reduce((a,p)=>a+p.atacados,0),n={Baixo:0,'Médio':0,Alto:0};
+  sel.forEach(p=>n[p.classe]++);
+  const it=(k,v)=>`<div class="stat"><span>${k}</span><b>${v}</b></div>`;
+  $('res').innerHTML=it('Pontos',sel.length)+it('Talhões',new Set(sel.map(p=>p.talhao_id)).size)+it('% T.A. médio',tot>0?pctTxt(atk*100/tot):'—')+it('Alto / Médio / Baixo',`${n.Alto} / ${n['Médio']} / ${n.Baixo}`);
+}
+function lista(sel){
+  $('qtd').textContent=sel.length;const box=$('lista');box.innerHTML='';
+  sel.slice(0,200).forEach(p=>{
+    const b=document.createElement('button');b.type='button';b.className='item';
+    const l=document.createElement('span');l.textContent=`Talhão ${p.nome}`;const s=document.createElement('small');s.textContent=`${dataTxt(p.data)} · ${p.atacados}/${p.total} tocos`;l.appendChild(s);
+    const t=document.createElement('span');t.className='tag';t.style.background=COR[p.classe];t.textContent=pctTxt(p.pct);
+    b.append(l,t);
+    b.addEventListener('click',()=>{if(window.innerWidth<=800)$('mapa').scrollIntoView({behavior:'smooth'});mapa.flyTo([p.lat,p.lon],18,{duration:.8});const m=marcas.get(p.id);if(m)setTimeout(()=>m.openPopup(),850)});
+    box.appendChild(b);
+  });
+  if(sel.length>200){const n=document.createElement('p');n.className='nota';n.textContent=`Mostrando os 200 pontos mais recentes de ${sel.length}. Use os filtros para refinar.`;box.appendChild(n)}
+  if(!sel.length&&pontos.length){const n=document.createElement('p');n.className='nota';n.textContent='Nenhum ponto com os filtros escolhidos.';box.appendChild(n)}
+}
+window.addEventListener('load',init);
+</script>
+</body>
+</html>
