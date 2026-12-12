@@ -1,9 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Cadastro de Talhões - Agro Intelligence</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -14,701 +13,175 @@
         .tab-inactive { background-color: #374151; color: #9ca3af; }
     </style>
 </head>
-
 <body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-4">
-
-    <div id="carregando" class="text-center">
-        <div class="text-xl font-bold">AGRO INTELLIGENCE</div>
-        <p class="text-gray-400 mt-2">Validando acesso administrativo...</p>
-    </div>
-
-    <div id="controle-acesso"
-         class="hidden w-full max-w-lg bg-gray-800 rounded-2xl p-6 shadow-lg border border-red-700">
-        <h1 class="text-xl font-bold text-red-300 mb-3">Acesso restrito</h1>
-        <p id="mensagem-acesso" class="text-gray-200">
-            Esta área é exclusiva do administrador.
-        </p>
-        <a href="dashboard.html"
-           class="block mt-5 text-green-300 hover:text-green-200">
-            Voltar ao painel
-        </a>
-    </div>
-
-    <div id="painel-cadastro"
-         class="hidden w-full max-w-lg bg-gray-800 rounded-2xl p-6 shadow-lg border border-gray-700">
-
+    <div class="w-full max-w-lg bg-gray-800 rounded-2xl p-6 shadow-lg border border-gray-700">
         <div class="text-center mb-6">
-            <a href="dashboard.html"
-               class="text-gray-400 text-sm hover:text-white">
-                ← Voltar ao Painel
-            </a>
-            <div class="w-16 h-16 bg-green-600 rounded-full flex items-center justify-center mx-auto my-3 text-2xl font-bold">
-                N
-            </div>
+            <a href="dashboard.html" class="text-gray-400 text-sm hover:text-white">← Voltar ao Painel</a>
+            <div class="w-16 h-16 bg-green-600 rounded-full flex items-center justify-center mx-auto my-3 text-2xl font-bold">N</div>
             <h1 class="text-xl font-bold">Cadastro de Talhões</h1>
-            <p class="text-xs text-green-400 mt-1">Área administrativa</p>
         </div>
-
         <div class="flex p-1 bg-gray-700 rounded-lg mb-6">
-            <button id="tab-manual-btn"
-                    onclick="switchTab('manual')"
-                    class="tab-active flex-1 py-2 rounded-md font-bold transition">
-                Manual
-            </button>
-
-            <button id="tab-lote-btn"
-                    onclick="switchTab('lote')"
-                    class="tab-inactive flex-1 py-2 rounded-md font-bold transition">
-                Em Lote (Excel)
-            </button>
+            <button id="tab-manual-btn" onclick="switchTab('manual')" class="tab-active flex-1 py-2 rounded-md font-bold transition">Manual (Demo)</button>
+            <button id="tab-lote-btn" onclick="switchTab('lote')" class="tab-inactive flex-1 py-2 rounded-md font-bold transition">Em Lote (Excel)</button>
         </div>
 
         <div id="form-manual" class="space-y-4">
-
             <div class="grid grid-cols-2 gap-4">
-                <input type="tel" id="manual-whatsapp"
-                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"
-                       placeholder="WhatsApp">
-
-                <input type="text" id="manual-nome"
-                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"
-                       placeholder="Nome Talhão">
+                <input type="tel" id="manual-whatsapp" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white" placeholder="WhatsApp">
+                <input type="text" id="manual-nome" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white" placeholder="Nome Talhão">
             </div>
-
             <div class="grid grid-cols-2 gap-4">
-                <input type="text" id="manual-fazenda"
-                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"
-                       placeholder="Fazenda">
-
-                <input type="text" id="manual-bloco"
-                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"
-                       placeholder="Bloco">
+                <input type="text" id="manual-fazenda" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white" placeholder="Fazenda">
+                <input type="text" id="manual-bloco" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white" placeholder="Bloco">
             </div>
-
             <div class="grid grid-cols-2 gap-4">
-                <input type="text" id="manual-variedade"
-                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"
-                       placeholder="Variedade">
-
-                <input type="text" id="manual-ambiente"
-                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"
-                       placeholder="Ambiente">
+                <input type="text" id="manual-variedade" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white" placeholder="Variedade">
+                <input type="text" id="manual-ambiente" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white" placeholder="Ambiente">
             </div>
-
             <div class="grid grid-cols-2 gap-4">
-                <input type="text" id="manual-maturacao"
-                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"
-                       placeholder="Maturação">
-
-                <select id="manual-tipo"
-                        class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white">
-                    <option>Plantio</option>
-                    <option>Soca</option>
-                </select>
+                <input type="text" id="manual-maturacao" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white" placeholder="Maturação">
+                <select id="manual-tipo" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"><option>Plantio</option><option>Soca</option></select>
             </div>
-
             <div class="grid grid-cols-2 gap-4">
-                <select id="manual-corte"
-                        class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white">
-                    <option value="1">1º</option>
-                    <option value="2">2º</option>
-                    <option value="3">3º</option>
-                </select>
-
-                <input type="date" id="manual-data-pl"
-                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white">
+                <select id="manual-corte" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"><option value="1">1º</option><option value="2">2º</option><option value="3">3º</option></select>
+                <input type="date" id="manual-data-pl" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white">
             </div>
-
-            <input type="file" id="manual-arquivo"
-                   accept=".kml,.kmz"
-                   class="w-full text-sm text-gray-400 bg-gray-700 border border-gray-600 rounded-lg cursor-pointer">
-
-            <div id="statusManual"
-                 class="text-sm text-center hidden p-3 rounded-lg"></div>
-
-            <button type="button" onclick="enviarManual()"
-                    class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg">
-                Cadastrar
-            </button>
+            <input type="file" id="manual-arquivo" accept=".kml,.kmz" required class="w-full text-sm text-gray-400 bg-gray-700 border border-gray-600 rounded-lg cursor-pointer">
+            <div id="statusManual" class="text-sm text-center hidden p-3 rounded-lg"></div>
+            <button type="button" onclick="enviarManual()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg">Cadastrar</button>
         </div>
 
         <div id="form-lote" class="space-y-4 hidden">
-
-            <button onclick="baixarModelo()"
-                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg">
-                Baixar Modelo de Excel
-            </button>
-
-            <input type="tel" id="lote-whatsapp"
-                   class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white"
-                   placeholder="WhatsApp do Cliente">
-
-            <input type="file" id="lote-excel"
-                   accept=".xlsx,.csv"
-                   class="w-full text-sm text-gray-400 bg-gray-700 border border-gray-600 rounded-lg cursor-pointer">
-
-            <input type="file" id="lote-kml"
-                   accept=".kml,.kmz"
-                   class="w-full text-sm text-gray-400 bg-gray-700 border border-gray-600 rounded-lg cursor-pointer">
-
-            <div id="statusLote"
-                 class="text-sm text-center hidden p-3 rounded-lg"></div>
-
-            <button type="button" onclick="enviarLote()"
-                    class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg">
-                Cadastrar Lote
-            </button>
+            <button onclick="baixarModelo()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg">📥 Baixar Modelo de Excel</button>
+            <input type="tel" id="lote-whatsapp" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white" placeholder="WhatsApp do Cliente">
+            <input type="file" id="lote-excel" accept=".xlsx, .csv" class="w-full text-sm text-gray-400 bg-gray-700 border border-gray-600 rounded-lg cursor-pointer">
+            <input type="file" id="lote-kml" accept=".kml,.kmz" class="w-full text-sm text-gray-400 bg-gray-700 border border-gray-600 rounded-lg cursor-pointer">
+            <div id="statusLote" class="text-sm text-center hidden p-3 rounded-lg"></div>
+            <button type="button" onclick="enviarLote()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg">Cadastrar Lote</button>
         </div>
     </div>
 
-<script>
-const SUPABASE_URL = 'https://keiydgyountsuzjybsng.supabase.co';
+    <script>
+        const sb = window.supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
 
-const SUPABASE_ANON_KEY =
-'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
-
-const ADMIN_UID = 'f00387c0-9fef-48a1-82d8-7e6a8b8dcb0f';
-
-const sb = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY,
-    {
-        auth: {
-            persistSession: true,
-            autoRefreshToken: true,
-            detectSessionInUrl: true
-        }
-    }
-);
-
-// =====================================================
-// AUTENTICAÇÃO E AUTORIZAÇÃO ADMINISTRATIVA
-// =====================================================
-
-async function validarAdministrador() {
-    const carregando = document.getElementById('carregando');
-    const painel = document.getElementById('painel-cadastro');
-    const acesso = document.getElementById('controle-acesso');
-
-    try {
-        const { data, error } = await sb.auth.getSession();
-
-        if (error) throw error;
-
-        const session = data.session;
-
-        if (!session) {
-            window.location.replace('index.html');
-            return;
+        function switchTab(t) {
+            document.getElementById('form-manual').classList.toggle('hidden', t !== 'manual');
+            document.getElementById('form-lote').classList.toggle('hidden', t !== 'lote');
+            document.getElementById('tab-manual-btn').className = (t === 'manual' ? 'tab-active' : 'tab-inactive') + " flex-1 py-2 rounded-md font-bold transition";
+            document.getElementById('tab-lote-btn').className = (t === 'lote' ? 'tab-active' : 'tab-inactive') + " flex-1 py-2 rounded-md font-bold transition";
         }
 
-        // Verificação adicional do UID esperado.
-        if (session.user.id !== ADMIN_UID) {
-            carregando.classList.add('hidden');
-            acesso.classList.remove('hidden');
-            return;
+        function baixarModelo() {
+            const dados = [
+                { talhao: "10", nome_fazenda: "São Jorge", codigo_bloco: "1010", ambiente_producao: "A1", maturacao: "Precoce", variedade: "RB92579", tipo_plantio: "Plantio", numero_corte: 1, data_plantio: "2023-04-15", data_ultimo_corte: "", tch_planejado: 85.0, tch_realizado: 80.0, atr_planejado: 140, atr_realizado: 135 },
+                { talhao: "11", nome_fazenda: "São Jorge", codigo_bloco: "1010", ambiente_producao: "A2", maturacao: "Tardia", variedade: "CTC4", tipo_plantio: "Soca", numero_corte: 3, data_plantio: "", data_ultimo_corte: "2023-08-10", tch_planejado: 65.0, tch_realizado: 0, atr_planejado: 130, atr_realizado: 0 }
+            ];
+            const ws = XLSX.utils.json_to_sheet(dados);
+            XLSX.writeFile(XLSX.utils.book_new(XLSX.utils.book_append_sheet(XLSX.utils.book_new(), ws, "Talhões")), "Modelo.xlsx");
         }
 
-        // Confirmação da autorização diretamente no banco.
-        const { data: autorizado, error: adminErro } =
-            await sb.rpc('is_admin');
-
-        if (adminErro || autorizado !== true) {
-            carregando.classList.add('hidden');
-            acesso.classList.remove('hidden');
-            document.getElementById('mensagem-acesso').innerText =
-                'Seu usuário não possui autorização administrativa no banco de dados.';
-            return;
-        }
-
-        carregando.classList.add('hidden');
-        painel.classList.remove('hidden');
-
-    } catch (error) {
-        console.error(error);
-        carregando.classList.add('hidden');
-        acesso.classList.remove('hidden');
-        document.getElementById('mensagem-acesso').innerText =
-            'Não foi possível validar seu acesso. Entre novamente no sistema.';
-    }
-}
-
-window.addEventListener('DOMContentLoaded', validarAdministrador);
-
-// =====================================================
-// INTERFACE
-// =====================================================
-
-function switchTab(tab) {
-    document.getElementById('form-manual')
-        .classList.toggle('hidden', tab !== 'manual');
-
-    document.getElementById('form-lote')
-        .classList.toggle('hidden', tab !== 'lote');
-
-    document.getElementById('tab-manual-btn').className =
-        (tab === 'manual' ? 'tab-active' : 'tab-inactive') +
-        ' flex-1 py-2 rounded-md font-bold transition';
-
-    document.getElementById('tab-lote-btn').className =
-        (tab === 'lote' ? 'tab-active' : 'tab-inactive') +
-        ' flex-1 py-2 rounded-md font-bold transition';
-}
-
-function normalizarWhatsApp(valor) {
-    let numero = String(valor || '').replace(/\D/g, '');
-    if (numero.length === 9) numero = '17' + numero;
-    return numero;
-}
-
-function normalizarNome(valor) {
-    return String(valor || '').replace(/\s+/g, '').toLowerCase();
-}
-
-function mostrarStatus(elemento, mensagem, tipo) {
-    const cores = {
-        sucesso: 'bg-green-900 text-green-200',
-        erro: 'bg-red-900 text-red-300',
-        aviso: 'bg-yellow-900 text-yellow-200',
-        processo: 'bg-blue-900 text-blue-300'
-    };
-
-    elemento.className =
-        'text-sm text-center p-3 rounded-lg ' + cores[tipo];
-
-    elemento.innerText = mensagem;
-    elemento.classList.remove('hidden');
-}
-
-// =====================================================
-// MODELO EXCEL
-// =====================================================
-
-function baixarModelo() {
-    const dados = [
-        {
-            talhao: '10',
-            nome_fazenda: 'São Jorge',
-            codigo_bloco: '1010',
-            ambiente_producao: 'A1',
-            maturacao: 'Precoce',
-            variedade: 'RB92579',
-            tipo_plantio: 'Plantio',
-            numero_corte: 1,
-            data_plantio: '2023-04-15',
-            data_ultimo_corte: '',
-            tch_planejado: 85,
-            tch_realizado: 80,
-            atr_planejado: 140,
-            atr_realizado: 135
-        },
-        {
-            talhao: '11',
-            nome_fazenda: 'São Jorge',
-            codigo_bloco: '1010',
-            ambiente_producao: 'A2',
-            maturacao: 'Tardia',
-            variedade: 'CTC4',
-            tipo_plantio: 'Soca',
-            numero_corte: 3,
-            data_plantio: '',
-            data_ultimo_corte: '2023-08-10',
-            tch_planejado: 65,
-            tch_realizado: 0,
-            atr_planejado: 130,
-            atr_realizado: 0
-        }
-    ];
-
-    const ws = XLSX.utils.json_to_sheet(dados);
-    const wb = XLSX.utils.book_new();
-
-    XLSX.utils.book_append_sheet(wb, ws, 'Talhões');
-    XLSX.writeFile(wb, 'Modelo_Talhoes_Agro_Intelligence.xlsx');
-}
-
-// =====================================================
-// LEITURA KML E KMZ
-// =====================================================
-
-async function lerArquivoKML(file) {
-    if (file.name.toLowerCase().endsWith('.kmz')) {
-        const zip = await JSZip.loadAsync(file);
-
-        const nomeKML = Object.keys(zip.files)
-            .find(nome => nome.toLowerCase().endsWith('.kml'));
-
-        if (!nomeKML) {
-            throw new Error('O arquivo KMZ não contém um KML.');
-        }
-
-        return await zip.files[nomeKML].async('string');
-    }
-
-    return await file.text();
-}
-
-function extrairCoordenadas(elemento) {
-    const texto = elemento.textContent.trim();
-
-    const coordenadas = texto.split(/\s+/).map(item => {
-        const partes = item.split(',');
-
-        return [
-            parseFloat(partes[0]),
-            parseFloat(partes[1])
-        ];
-    });
-
-    if (
-        coordenadas.length < 4 ||
-        coordenadas.some(p =>
-            !Number.isFinite(p[0]) ||
-            !Number.isFinite(p[1])
-        )
-    ) {
-        throw new Error('Polígono com coordenadas inválidas.');
-    }
-
-    const primeira = coordenadas[0];
-    const ultima = coordenadas[coordenadas.length - 1];
-
-    if (
-        primeira[0] !== ultima[0] ||
-        primeira[1] !== ultima[1]
-    ) {
-        coordenadas.push([...primeira]);
-    }
-
-    return coordenadas;
-}
-
-async function lerPoligonosDeKmlUnico(file) {
-    const texto = await lerArquivoKML(file);
-
-    const documento = new DOMParser()
-        .parseFromString(texto, 'text/xml');
-
-    if (documento.getElementsByTagName('parsererror').length) {
-        throw new Error('Não foi possível interpretar o arquivo KML.');
-    }
-
-    const placemarks = documento.getElementsByTagName('Placemark');
-    const poligonos = [];
-
-    for (const pm of placemarks) {
-        const nomeEl = pm.getElementsByTagName('name')[0];
-        const coordsEl = pm.getElementsByTagName('coordinates')[0];
-
-        if (!nomeEl || !coordsEl) continue;
-
-        try {
-            const coordenadas = extrairCoordenadas(coordsEl);
-
-            poligonos.push({
-                nome: nomeEl.textContent.trim(),
-                geom: {
-                    type: 'Polygon',
-                    coordinates: [coordenadas]
-                }
-            });
-        } catch (error) {
-            console.warn('Polígono ignorado:', nomeEl.textContent, error);
-        }
-    }
-
-    return poligonos;
-}
-
-// =====================================================
-// LOCALIZAR OU CRIAR CLIENTE
-// =====================================================
-
-async function localizarOuCriarCliente(whatsapp) {
-    const { data: cliente, error: buscaErro } = await sb
-        .from('clientes')
-        .select('id')
-        .eq('whatsapp', whatsapp)
-        .maybeSingle();
-
-    if (buscaErro) throw buscaErro;
-
-    if (cliente) return cliente.id;
-
-    const { data, error } = await sb
-        .from('clientes')
-        .insert({
-            nome: 'Cliente ' + whatsapp,
-            whatsapp: whatsapp,
-            ativo: true
-        })
-        .select('id')
-        .single();
-
-    if (error) throw error;
-
-    return data.id;
-}
-
-// =====================================================
-// CADASTRO MANUAL
-// =====================================================
-
-async function enviarManual() {
-    const msg = document.getElementById('statusManual');
-
-    try {
-        mostrarStatus(msg, 'Validando informações...', 'processo');
-
-        const whatsapp = normalizarWhatsApp(
-            document.getElementById('manual-whatsapp').value
-        );
-
-        const file = document.getElementById('manual-arquivo').files[0];
-
-        if (whatsapp.length < 11 || !file) {
-            throw new Error('Informe um WhatsApp válido e selecione um KML/KMZ.');
-        }
-
-        const poligonos = await lerPoligonosDeKmlUnico(file);
-
-        if (!poligonos.length) {
-            throw new Error('Nenhum polígono válido encontrado no arquivo.');
-        }
-
-        const clienteId = await localizarOuCriarCliente(whatsapp);
-
-        const dados = {
-            id: crypto.randomUUID(),
-            cliente_id: clienteId,
-            codigo_talhao: document.getElementById('manual-nome').value.substring(0, 20),
-            nome_fazenda: document.getElementById('manual-fazenda').value || 'N/D',
-            codigo_bloco: document.getElementById('manual-bloco').value || '',
-            ambiente_producao: document.getElementById('manual-ambiente').value || 'N/D',
-            maturacao: document.getElementById('manual-maturacao').value || 'N/D',
-            geom: poligonos[0].geom,
-            variedade: document.getElementById('manual-variedade').value || 'N/D',
-            tipo_plantio: document.getElementById('manual-tipo').value,
-            numero_corte: parseInt(document.getElementById('manual-corte').value, 10),
-            data_plantio: document.getElementById('manual-data-pl').value || null
-        };
-
-        const { error } = await sb.from('talhoes').insert(dados);
-
-        if (error) throw error;
-
-        mostrarStatus(msg, 'SUCESSO! Talhão cadastrado.', 'sucesso');
-
-    } catch (error) {
-        console.error(error);
-        mostrarStatus(msg, 'Erro: ' + error.message, 'erro');
-    }
-}
-
-// =====================================================
-// IMPORTAÇÃO EM LOTE
-// =====================================================
-
-function converterDataExcel(valor) {
-    if (valor === undefined || valor === null || valor === '') {
-        return null;
-    }
-
-    if (typeof valor === 'number') {
-        const data = new Date(
-            Math.round((valor - 25569) * 86400 * 1000)
-        );
-
-        return data.toISOString().substring(0, 10);
-    }
-
-    const texto = String(valor).trim();
-
-    if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) {
-        return texto;
-    }
-
-    if (/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
-        const partes = texto.split('/');
-        return partes[2] + '-' + partes[1] + '-' + partes[0];
-    }
-
-    return texto.split(' ')[0];
-}
-
-function numeroExcel(valor) {
-    if (valor === undefined || valor === null || valor === '') return 0;
-
-    const numero = Number(String(valor).replace(',', '.'));
-
-    if (!Number.isFinite(numero)) {
-        throw new Error('Valor numérico inválido: ' + valor);
-    }
-
-    return numero;
-}
-
-async function enviarLote() {
-    const msg = document.getElementById('statusLote');
-
-    try {
-        mostrarStatus(msg, 'Validando arquivos...', 'processo');
-
-        const whatsapp = normalizarWhatsApp(
-            document.getElementById('lote-whatsapp').value
-        );
-
-        const excelFile = document.getElementById('lote-excel').files[0];
-        const kmlFile = document.getElementById('lote-kml').files[0];
-
-        if (whatsapp.length < 11 || !excelFile || !kmlFile) {
-            throw new Error('Informe o WhatsApp e selecione Excel e KML/KMZ.');
-        }
-
-        // ETAPA 1: leitura e validação dos arquivos.
-        const poligonos = await lerPoligonosDeKmlUnico(kmlFile);
-
-        if (!poligonos.length) {
-            throw new Error('Nenhum polígono válido encontrado no KML/KMZ.');
-        }
-
-        const workbook = XLSX.read(
-            await excelFile.arrayBuffer(),
-            { type: 'array', cellDates: false }
-        );
-
-        if (!workbook.SheetNames.length) {
-            throw new Error('A planilha não possui abas.');
-        }
-
-        const dadosExcel = XLSX.utils.sheet_to_json(
-            workbook.Sheets[workbook.SheetNames[0]],
-            { defval: '' }
-        );
-
-        if (!dadosExcel.length) {
-            throw new Error('A planilha está vazia.');
-        }
-
-        // ETAPA 2: cruzamento dos dados.
-        const novosTalhoes = [];
-        const semCorrespondencia = [];
-
-        mostrarStatus(msg, 'Cruzando planilha e polígonos...', 'processo');
-
-        for (const linha of dadosExcel) {
-            const nomeTalhao = String(linha.talhao || '').trim();
-            const codigoBloco = String(linha.codigo_bloco || '').trim();
-
-            if (!nomeTalhao) continue;
-
-            const busca = normalizarNome(codigoBloco + '-' + nomeTalhao);
-
-            const poligono = poligonos.find(p =>
-                normalizarNome(p.nome).includes(busca)
-            );
-
-            if (!poligono) {
-                semCorrespondencia.push(codigoBloco + '-' + nomeTalhao);
-                continue;
+        function normalizarNome(str) { return String(str).replace(/\s+/g, '').toLowerCase(); }
+
+        async function lerPoligonosDeKmlUnico(file) {
+            let kmlText = file.name.toLowerCase().endsWith('.kmz') ? (await (await JSZip.loadAsync(file)).files[Object.keys((await JSZip.loadAsync(file)).files).find(f => f.endsWith('.kml'))].async('string')) : await file.text();
+            const placemarks = new DOMParser().parseFromString(kmlText, 'text/xml').getElementsByTagName('Placemark');
+            let poligonos = [];
+            for (let pm of placemarks) {
+                const nameEl = pm.getElementsByTagName('name')[0]; const coordsEl = pm.getElementsByTagName('coordinates')[0];
+                if (!nameEl || !coordsEl) continue;
+                const coordsArray = coordsEl.textContent.trim().split(/\s+/).map(c => [parseFloat(c.split(',')[0]), parseFloat(c.split(',')[1])]);
+                if (coordsArray[0][0] !== coordsArray[coordsArray.length-1][0]) coordsArray.push(coordsArray[0]);
+                poligonos.push({ nome: nameEl.textContent.trim(), geom: { "type": "Polygon", "coordinates": [coordsArray] } });
             }
-
-            novosTalhoes.push({
-                codigo_talhao: nomeTalhao.substring(0, 20),
-                nome_fazenda: linha.nome_fazenda || 'N/D',
-                codigo_bloco: codigoBloco,
-                ambiente_producao: linha.ambiente_producao || 'N/D',
-                maturacao: linha.maturacao || 'N/D',
-                geom: poligono.geom,
-                variedade: linha.variedade || 'N/D',
-                tipo_plantio: linha.tipo_plantio || 'Plantio',
-                numero_corte: parseInt(linha.numero_corte || 1, 10),
-                data_plantio: converterDataExcel(linha.data_plantio),
-                data_ultimo_corte: converterDataExcel(linha.data_ultimo_corte),
-                tch_planejado: numeroExcel(linha.tch_planejado),
-                tch_realizado: numeroExcel(linha.tch_realizado),
-                atr_planejado: numeroExcel(linha.atr_planejado),
-                atr_realizado: numeroExcel(linha.atr_realizado)
-            });
+            return poligonos;
         }
 
-        if (!novosTalhoes.length) {
-            throw new Error('Nenhum talhão encontrou correspondência no KML.');
+        async function enviarManual() {
+            const msgEl = document.getElementById('statusManual');
+            let whatsapp = document.getElementById('manual-whatsapp').value.replace(/\D/g, '');
+            if (whatsapp.length === 9) whatsapp = "17" + whatsapp;
+            const file = document.getElementById('manual-arquivo').files[0];
+            if (!file || whatsapp.length < 11) return msgEl.innerText = "Dados incompletos.";
+            
+            try {
+                let { data: cli } = await sb.from('clientes').select('id').eq('whatsapp', whatsapp).maybeSingle();
+                let clienteId = cli ? cli.id : (await sb.from('clientes').insert({ nome: "Cliente " + whatsapp, whatsapp, ativo: true }).select('id').single()).data.id;
+                let kmlText = file.name.endsWith('.kmz') ? await (await JSZip.loadAsync(file)).files[Object.keys((await JSZip.loadAsync(file)).files).find(f => f.endsWith('.kml'))].async('string') : await file.text();
+                let coordsEl = new DOMParser().parseFromString(kmlText, 'text/xml').getElementsByTagName('coordinates')[0];
+                if (!coordsEl) throw new Error("KML inválido.");
+                let coordsArray = coordsEl.textContent.trim().split(/\s+/).map(c => [parseFloat(c.split(',')[0]), parseFloat(c.split(',')[1])]);
+                if (coordsArray[0][0] !== coordsArray[coordsArray.length-1][0]) coordsArray.push(coordsArray[0]);
+                await sb.from('talhoes').insert({ id: crypto.randomUUID(), cliente_id: clienteId, codigo_talhao: document.getElementById('manual-nome').value.substring(0, 20), nome_fazenda: document.getElementById('manual-fazenda').value || 'N/D', codigo_bloco: document.getElementById('manual-bloco').value || '', ambiente_producao: document.getElementById('manual-ambiente').value || 'N/D', maturacao: document.getElementById('manual-maturacao').value || 'N/D', geom: { type: "Polygon", coordinates: [coordsArray] }, variedade: document.getElementById('manual-variedade').value || 'N/D', tipo_plantio: document.getElementById('manual-tipo').value, numero_corte: parseInt(document.getElementById('manual-corte').value), data_plantio: document.getElementById('manual-data-pl').value || null });
+                msgEl.className = 'text-sm text-center p-3 rounded-lg bg-green-900 text-green-200';
+                msgEl.innerHTML = `<b>SUCESSO!</b>`;
+            } catch (e) { msgEl.className = 'text-sm text-center p-3 rounded-lg bg-red-900 text-red-300'; msgEl.innerText = "Erro: " + e.message; }
         }
 
-        if (semCorrespondencia.length) {
-            throw new Error(
-                'Importação cancelada. ' +
-                semCorrespondencia.length +
-                ' talhão(ões) não encontraram polígono. Exemplos: ' +
-                semCorrespondencia.slice(0, 5).join(', ') +
-                '. Nenhum dado existente foi apagado.'
-            );
+        async function enviarLote() {
+            const msgEl = document.getElementById('statusLote');
+            let whatsapp = document.getElementById('lote-whatsapp').value.replace(/\D/g, '');
+            if (whatsapp.length === 9) whatsapp = "17" + whatsapp;
+            const excelFile = document.getElementById('lote-excel').files[0];
+            const kmlFile = document.getElementById('lote-kml').files[0];
+            if (!excelFile || !kmlFile || whatsapp.length < 11) return msgEl.innerText = "Dados incompletos.";
+            
+            msgEl.className = 'text-sm text-center p-3 rounded-lg bg-blue-900 text-blue-300';
+            msgEl.innerText = "Processando..."; msgEl.classList.remove('hidden');
+
+            try {
+                let { data: cli } = await sb.from('clientes').select('id').eq('whatsapp', whatsapp).maybeSingle();
+                let clienteId = cli ? cli.id : (await sb.from('clientes').insert({ nome: "Cliente " + whatsapp, whatsapp, ativo: true }).select('id').single()).data.id;
+
+                msgEl.innerText = "Apagando talhões antigos...";
+                await sb.from('talhoes').delete().eq('cliente_id', clienteId);
+
+                const poligonosKml = await lerPoligonosDeKmlUnico(kmlFile);
+                const wb = XLSX.read(await excelFile.arrayBuffer());
+                const dadosExcel = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                let talhoesParaSalvar = [];
+
+                msgEl.innerText = "Cruzando dados...";
+
+                for (const linha of dadosExcel) {
+                    const nomeTalhao = String(linha.talhao || "").trim();
+                    const codigoBloco = String(linha.codigo_bloco || "").trim();
+                    if (!nomeTalhao) continue;
+                    const buscaComposta = normalizarNome(codigoBloco + "-" + nomeTalhao);
+                    
+                    const matchPoligono = poligonosKml.find(p => normalizarNome(p.nome).includes(buscaComposta));
+                    if (!matchPoligono) continue;
+
+                    const isNullOrEmpty = (val) => (val === undefined || val === null || val === "");
+                    const parseNum = (val) => isNullOrEmpty(val) ? 0 : parseFloat(val);
+                    const parseDate = (val) => {
+                        if (isNullOrEmpty(val)) return null;
+                        if (typeof val === 'number') { let d = new Date(Math.round((val - 25569) * 86400 * 1000)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; }
+                        return String(val).split(' ')[0];
+                    };
+
+                    talhoesParaSalvar.push({
+                        id: crypto.randomUUID(), cliente_id: clienteId, codigo_talhao: nomeTalhao.substring(0, 20),
+                        nome_fazenda: isNullOrEmpty(linha.nome_fazenda) ? 'N/D' : String(linha.nome_fazenda),
+                        codigo_bloco: codigoBloco,
+                        ambiente_producao: isNullOrEmpty(linha.ambiente_producao) ? 'N/D' : String(linha.ambiente_producao),
+                        maturacao: isNullOrEmpty(linha.maturacao) ? 'N/D' : String(linha.maturacao),
+                        geom: matchPoligono.geom,
+                        variedade: isNullOrEmpty(linha.variedade) ? 'N/D' : String(linha.variedade),
+                        tipo_plantio: isNullOrEmpty(linha.tipo_plantio) ? 'Plantio' : String(linha.tipo_plantio),
+                        numero_corte: isNullOrEmpty(linha.numero_corte) ? 1 : parseInt(linha.numero_corte),
+                        data_plantio: parseDate(linha.data_plantio), data_ultimo_corte: parseDate(linha.data_ultimo_corte),
+                        tch_planejado: parseNum(linha.tch_planejado), tch_realizado: parseNum(linha.tch_realizado),
+                        atr_planejado: parseNum(linha.atr_planejado), atr_realizado: parseNum(linha.atr_realizado)
+                    });
+                }
+
+                if (talhoesParaSalvar.length === 0) throw new Error("Nenhum desenho casou com o Excel.");
+                msgEl.innerText = "Salvando " + talhoesParaSalvar.length + " talhões...";
+                await sb.from('talhoes').insert(talhoesParaSalvar);
+                msgEl.className = 'text-sm text-center p-3 rounded-lg bg-green-900 text-green-200';
+                msgEl.innerHTML = `<b>SUCESSO! ${talhoesParaSalvar.length} talhões cadastrados.</b>`;
+            } catch (e) { msgEl.className = 'text-sm text-center p-3 rounded-lg bg-red-900 text-red-300'; msgEl.innerText = "Erro: " + e.message; }
         }
-
-        // ETAPA 3: localizar cliente.
-        const clienteId = await localizarOuCriarCliente(whatsapp);
-
-        // ETAPA 4: preparar os registros.
-        const registros = novosTalhoes.map(t => ({
-            ...t,
-            id: crypto.randomUUID(),
-            cliente_id: clienteId
-        }));
-
-        // ETAPA 5: inserir novos registros ANTES de excluir antigos.
-        mostrarStatus(
-            msg,
-            'Gravando ' + registros.length + ' talhões...',
-            'processo'
-        );
-
-        const { error: insertErro } = await sb
-            .from('talhoes')
-            .insert(registros);
-
-        if (insertErro) throw insertErro;
-
-        // ETAPA 6: somente após confirmar a gravação, limpar registros antigos.
-        // Se houver vínculos históricos, a exclusão pode ser bloqueada pelo banco.
-        mostrarStatus(msg, 'Novos talhões gravados. Finalizando atualização...', 'processo');
-
-        const idsNovos = registros.map(t => t.id);
-
-        const { error: deleteErro } = await sb
-            .from('talhoes')
-            .delete()
-            .eq('cliente_id', clienteId)
-            .not('id', 'in', '(' + idsNovos.join(',') + ')');
-
-        if (deleteErro) {
-            mostrarStatus(
-                msg,
-                registros.length + ' novos talhões foram gravados, mas os antigos não puderam ser removidos. Pode haver duplicidade. Motivo: ' + deleteErro.message,
-                'aviso'
-            );
-            return;
-        }
-
-        mostrarStatus(
-            msg,
-            'SUCESSO! ' + registros.length +
-            ' talhões importados e registros anteriores substituídos.',
-            'sucesso'
-        );
-
-    } catch (error) {
-        console.error(error);
-
-        mostrarStatus(
-            msg,
-            'Erro: ' + error.message +
-            ' Os talhões existentes não foram apagados antes da validação.',
-            'erro'
-        );
-    }
-}
-</script>
-
+    </script>
 </body>
 </html>
