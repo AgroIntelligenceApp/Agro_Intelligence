@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agro Intelligence | Configurar faixas — Plantio</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#07130c;--tx:#e8f5ec;--mu:#b0c9ba;--ac:#4ade80;--panel:rgba(255,255,255,.05);--bd:rgba(255,255,255,.1)}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#1f5a35 #07130c}
+html{color-scheme:dark;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}button,input{font:inherit}button{cursor:pointer;color:inherit}
+:focus-visible{outline:2px solid #bbf7d0;outline-offset:2px}
+.top{height:64px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:0 18px;background:#07130cf2;border-bottom:1px solid var(--bd)}
+.iconbtn{width:40px;height:40px;border-radius:10px;color:var(--tx);font-size:22px;display:grid;place-items:center;text-decoration:none}
+.brand{font-weight:700}.spacer{flex:1}
+.logout{padding:8px 14px;border-radius:10px;border:1px solid #f8717166;background:#f8717122;color:#fecaca;font-weight:700}
+main{max-width:900px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.6rem;margin:0 0 6px}h2{font-size:1.05rem;margin:0 0 4px}
+.sub{color:var(--mu);font-size:.9rem;margin:0 0 6px}
+.panel{background:var(--panel);border:1px solid var(--bd);border-radius:17px;padding:20px;margin-top:18px}
+.ajuda{font-size:.82rem;color:var(--mu);margin:0 0 14px;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{font-size:.72rem;color:var(--mu);text-transform:uppercase;letter-spacing:.03em}
+tbody tr:last-child td{border:0}
+.tw{overflow:auto;border:1px solid var(--bd);border-radius:12px}
+.fx{display:flex;gap:5px;flex-wrap:wrap}
+.fx span{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:99px;color:#07130c;white-space:nowrap}
+.v{background:#f87171}.a{background:#facc15}.i{background:#4ade80}
+.nc{color:var(--mu);font-style:italic}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid var(--bd);background:#ffffff0d;font-weight:600;font-size:.9rem;text-decoration:none;color:var(--tx)}
+.btn:hover{background:#ffffff1a;text-decoration:none}
+.btn.primary{background:#17653b;border-color:#17653b}.btn.primary:hover{background:#1c7a49}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+input[type=file],input[type=tel]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:#06110b;color:var(--tx)}
+label.l{display:block;font-size:.78rem;color:var(--mu);margin:12px 0 5px}
+.msg{margin-top:12px;padding:11px 14px;border-radius:12px;font-size:.88rem;line-height:1.5;background:#ffffff0d}
+.msg.ok{background:#4ade8018;color:#bbf7d0}.msg.erro{background:#f8717118;color:#fecaca}.msg.info{background:#60a5fa18;color:#bfdbfe}.msg.aviso{background:#facc1518;color:#fde68a}
+ul.err{margin:8px 0 0 18px;padding:0}
+.id{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:12px}
+.id div{background:#ffffff0a;border-radius:10px;padding:9px 11px;font-size:.82rem}.id span{display:block;font-size:.7rem;color:var(--mu)}
+.st{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:99px}
+.st.ok{background:#4ade8025;color:var(--ac)}.st.no{background:#facc1525;color:#fde68a}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><a class="iconbtn" href="../modulo_qualidade.html" aria-label="Voltar ao módulo Qualidade">‹</a><span class="brand">Configurar faixas — Plantio</span><span class="spacer"></span><button class="logout" id="sair">Sair</button></header>
+<main>
+  <h1>Faixas de qualidade do plantio</h1>
+  <p class="sub" id="cli-nome">Carregando…</p>
+  <div id="msg-geral"></div>
+
+  <section class="panel">
+    <h2>Faixas em uso</h2>
+    <p class="ajuda">Estes são os limites usados nos gráficos do painel Relatórios. Indicador "não configurado" aparece sem faixas.</p>
+    <div class="tw"><table><thead><tr><th>Indicador</th><th>Unidade</th><th>Faixas</th></tr></thead><tbody id="tab-atual"><tr><td colspan="3" class="nc">Carregando…</td></tr></tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Importar planilha</h2>
+    <p class="ajuda">1) Baixe o modelo, 2) preencha os limites conforme a metodologia da sua empresa, 3) envie o arquivo aqui. A importação substitui as faixas atuais pelas da planilha.</p>
+    <div class="row"><a class="btn" href="modelo_faixas_plantio.xlsx" download>Baixar modelo (Excel)</a></div>
+    <label class="l" for="arquivo">Planilha preenchida (.xlsx)</label>
+    <input type="file" id="arquivo" accept=".xlsx">
+    <div id="admin-alvo" hidden>
+      <label class="l" for="alvo">Administrador: WhatsApp do cliente que receberá estas faixas (deixe em branco para usar a conta atual)</label>
+      <input type="tel" id="alvo" inputmode="numeric" maxlength="15" placeholder="(17) 99999-9999">
+    </div>
+    <div id="msg-imp"></div>
+    <div id="previa" hidden>
+      <div class="id" id="ident"></div>
+      <div class="tw" style="margin-top:12px"><table><thead><tr><th>Indicador</th><th>Crítico inferior<br>(abaixo de)</th><th>Ideal mín.</th><th>Ideal máx.</th><th>Crítico superior<br>(acima de)</th></tr></thead><tbody id="tab-previa"></tbody></table></div>
+      <div class="row"><button class="btn primary" id="salvar" disabled>Salvar faixas</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="sec-admin" hidden>
+    <h2>Acompanhamento (administrador)</h2>
+    <p class="ajuda">Clientes e quantos indicadores do Plantio já têm faixas configuradas (máximo 5).</p>
+    <div class="row" style="margin-top:0"><button class="btn" id="b-status">Atualizar lista</button></div>
+    <div class="tw" style="margin-top:12px"><table><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Indicadores</th><th>Última atualização</th></tr></thead><tbody id="tab-status"><tr><td colspan="4" class="nc">—</td></tr></tbody></table></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+const sb=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IND=[
+  {k:'gemas_totais',nome:'Gemas totais',un:'unidades'},
+  {k:'gemas_viaveis',nome:'Gemas viáveis',un:'unidades'},
+  {k:'espacamento',nome:'Espaçamento',un:'m'},
+  {k:'cobricao',nome:'Cobrição',un:'cm'},
+  {k:'profundidade_sulco',nome:'Profundidade do sulco',un:'cm'}];
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const NOMES={'gemas totais':'gemas_totais','gemas viaveis':'gemas_viaveis','espacamento':'espacamento','cobricao':'cobricao','profundidade do sulco':'profundidade_sulco'};
+const fmt=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:3});
+let cliente=null,ehAdmin=false,itens=[],ident={},meuWhats='';
+
+function msg(id,txt,tipo,lista){const e=$(id);if(!txt){e.innerHTML='';return}
+  e.innerHTML=`<div class="msg ${tipo||''}">${esc(txt)}${lista&&lista.length?'<ul class="err">'+lista.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}</div>`}
+const mask=v=>{const d=v.replace(/\D/g,'').slice(0,11);return d.length>6?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d?`(${d}`:''};
+$('alvo').addEventListener('input',e=>{e.target.value=mask(e.target.value)});
+
+window.addEventListener('load',async()=>{
+  try{
+    const{data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return}
+    $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.href='../../index.html'});
+    meuWhats=(session.user.email||'').replace(/@app\.ndvi$/i,'');
+    let clienteId=null,nome='';
+    const{data:u}=await sb.from('usuarios').select('cliente_id').eq('whatsapp',meuWhats).maybeSingle();
+    if(u?.cliente_id)clienteId=u.cliente_id;
+    else{const{data:c}=await sb.from('clientes').select('id').eq('whatsapp',meuWhats).maybeSingle();if(c)clienteId=c.id}
+    if(clienteId){const{data:cli}=await sb.from('clientes').select('id,nome').eq('id',clienteId).maybeSingle();if(cli){cliente=String(cli.id);nome=cli.nome||''}}
+    const{data:adm}=await sb.rpc('agro_sou_admin');ehAdmin=adm===true;
+    $('cli-nome').textContent=nome?`Cliente: ${nome}`:'Cliente não identificado';
+    if(ehAdmin){$('admin-alvo').hidden=false;$('sec-admin').hidden=false;$('b-status').addEventListener('click',carregarStatus);carregarStatus()}
+    if(!cliente&&!ehAdmin)throw new Error('Não foi possível identificar o cliente deste usuário.');
+    $('arquivo').addEventListener('change',lerArquivo);$('salvar').addEventListener('click',salvar);
+    await carregarAtual();
+  }catch(e){msg('msg-geral','Falha ao carregar: '+(e.message||e),'erro')}
+});
+
+async function carregarAtual(){
+  const alvo=$('tab-atual');
+  if(!cliente){alvo.innerHTML='<tr><td colspan="3" class="nc">Selecione um cliente na importação (administrador).</td></tr>';return}
+  const{data,error}=await sb.from('qualidade_faixas').select('indicador,unidade,limite_critico_inferior,ideal_minimo,ideal_maximo,limite_critico_superior,ativo').eq('cliente_id',cliente).eq('modulo','plantio');
+  if(error){alvo.innerHTML=`<tr><td colspan="3" class="nc">Não foi possível ler as faixas (${esc(error.message)}). Rode o arquivo 002_faixas_qualidade.sql no Supabase.</td></tr>`;return}
+  const m=new Map((data||[]).filter(x=>x.ativo).map(x=>[x.indicador,x]));
+  alvo.innerHTML=IND.map(i=>{const f=m.get(i.k);
+    if(!f)return `<tr><td><b>${i.nome}</b></td><td>${i.un}</td><td class="nc">Não configurado</td></tr>`;
+    const a=fmt(f.limite_critico_inferior),b=fmt(f.ideal_minimo),c=fmt(f.ideal_maximo),d=fmt(f.limite_critico_superior);
+    return `<tr><td><b>${i.nome}</b></td><td>${i.un}</td><td><div class="fx"><span class="v">Crítico &lt; ${a}</span><span class="a">Atenção ${a}–${b}</span><span class="i">Ideal ${b}–${c}</span><span class="a">Atenção ${c}–${d}</span><span class="v">Crítico &gt; ${d}</span></div></td></tr>`}).join('');
+}
+
+function numero(v){if(v===''||v===null||v===undefined)return null;if(typeof v==='number')return v;const s=String(v).trim();if(!s)return null;
+  const n=s.includes(',')?parseFloat(s.replace(/\./g,'').replace(',','.')):parseFloat(s);return Number.isFinite(n)?n:NaN}
+
+async function lerArquivo(){
+  itens=[];ident={};$('previa').hidden=true;$('salvar').disabled=true;msg('msg-imp','');
+  const f=$('arquivo').files[0];if(!f)return;
+  try{
+    const wb=XLSX.read(await f.arrayBuffer());
+    const nome=wb.SheetNames.find(n=>norm(n)==='faixas de plantio');
+    if(!nome)throw new Error('Não encontrei a aba "Faixas de Plantio". Use o modelo oficial, sem renomear as abas.');
+    const L=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:''});
+    // identificação
+    const rot={'cliente / empresa':'empresa','unidade / fazenda':'fazenda','responsavel':'responsavel','whatsapp de acesso (login)':'whatsapp'};
+    L.slice(0,12).forEach(r=>{const k=rot[norm(r[0])];if(k)ident[k]=String(r[1]??'').trim()});
+    // cabeçalho
+    const hi=L.findIndex(r=>norm(r[0])==='indicador');
+    if(hi<0)throw new Error('Não encontrei a tabela de indicadores. Use o modelo oficial.');
+    const cab=L[hi].map(norm),col=p=>cab.findIndex(h=>h.startsWith(p));
+    const c={ci:col('critico inferior'),imin:col('ideal minimo'),imax:col('ideal maximo'),cs:col('critico superior')};
+    if(Object.values(c).some(x=>x<0))throw new Error('Os títulos das colunas foram alterados. Use o modelo oficial.');
+    const erros=[];
+    for(const r of L.slice(hi+1)){
+      const k=NOMES[norm(r[0])];if(!k)continue;
+      const nomeI=IND.find(i=>i.k===k).nome;
+      const v=[numero(r[c.ci]),numero(r[c.imin]),numero(r[c.imax]),numero(r[c.cs])];
+      const preench=v.filter(x=>x!==null).length;
+      if(preench===0)continue;
+      if(preench<4){erros.push(`${nomeI}: preencha os 4 limites (ou deixe todos em branco se não usa este indicador).`);continue}
+      if(v.some(x=>Number.isNaN(x))){erros.push(`${nomeI}: há valor que não é número.`);continue}
+      if(v.some(x=>x<0)){erros.push(`${nomeI}: não use números negativos.`);continue}
+      if(!(v[0]<=v[1]&&v[1]<=v[2]&&v[2]<=v[3])){erros.push(`${nomeI}: os limites precisam estar em ordem crescente (Crítico inferior ≤ Ideal mínimo ≤ Ideal máximo ≤ Crítico superior).`);continue}
+      itens.push({indicador:k,unidade:IND.find(i=>i.k===k).un,limite_critico_inferior:v[0],ideal_minimo:v[1],ideal_maximo:v[2],limite_critico_superior:v[3]});
+    }
+    if(!itens.length&&!erros.length)erros.push('Nenhum indicador preenchido na planilha.');
+    // cliente correspondente
+    const wsh=(ident.whatsapp||'').replace(/\D/g,'');
+    if(wsh&&!ehAdmin&&wsh!==meuWhats)erros.push(`O WhatsApp da planilha (${wsh}) não é o da conta logada. Use a planilha do seu cliente ou peça ao suporte.`);
+    // prévia
+    $('ident').innerHTML=[['Empresa',ident.empresa],['Fazenda / unidade',ident.fazenda],['Responsável',ident.responsavel],['WhatsApp',ident.whatsapp]].map(([k,x])=>`<div><span>${k}</span>${esc(x||'—')}</div>`).join('');
+    $('tab-previa').innerHTML=itens.map(i=>`<tr><td><b>${IND.find(x=>x.k===i.indicador).nome}</b></td><td>${fmt(i.limite_critico_inferior)}</td><td>${fmt(i.ideal_minimo)}</td><td>${fmt(i.ideal_maximo)}</td><td>${fmt(i.limite_critico_superior)}</td></tr>`).join('')||'<tr><td colspan="5" class="nc">—</td></tr>';
+    $('previa').hidden=false;
+    if(erros.length){msg('msg-imp','Corrija a planilha antes de importar:','erro',erros);return}
+    const nao=IND.filter(i=>!itens.some(x=>x.indicador===i.k)).map(i=>i.nome);
+    msg('msg-imp',`Planilha válida: ${itens.length} indicador(es) serão gravados.`+(nao.length?` Não usados (ficarão sem faixas): ${nao.join(', ')}.`:''),'ok');
+    $('salvar').disabled=false;
+  }catch(e){msg('msg-imp',e.message||String(e),'erro')}
+}
+
+async function salvar(){
+  if(!itens.length)return;
+  const alvo=$('alvo').value.replace(/\D/g,'');
+  if(alvo&&alvo.length!==11)return msg('msg-imp','WhatsApp do cliente inválido (DDD + 9 dígitos).','erro');
+  const b=$('salvar');b.disabled=true;b.textContent='Salvando…';
+  const{data,error}=await sb.rpc('qualidade_importar_faixas',{p_modulo:'plantio',p_itens:itens,p_whatsapp:alvo||null});
+  b.textContent='Salvar faixas';
+  if(error){b.disabled=false;return msg('msg-imp','Não foi possível salvar: '+error.message,'erro')}
+  msg('msg-imp',`Faixas salvas: ${data.gravados} indicador(es) gravado(s), ${data.desativados} desativado(s).`,'ok');
+  if(!alvo||(cliente&&String(data.cliente_id)===cliente))await carregarAtual();
+  if(ehAdmin)carregarStatus();
+}
+
+async function carregarStatus(){
+  const{data,error}=await sb.rpc('qualidade_faixas_status',{p_modulo:'plantio'});
+  const t=$('tab-status');
+  if(error){t.innerHTML=`<tr><td colspan="4" class="nc">${esc(error.message)}</td></tr>`;return}
+  t.innerHTML=(data||[]).map(r=>`<tr><td>${esc(r.nome||'—')}</td><td>${esc(r.whatsapp||'—')}</td><td><span class="st ${r.configurados>0?'ok':'no'}">${r.configurados} de 5</span></td><td>${r.ultima_atualizacao?new Date(r.ultima_atualizacao).toLocaleString('pt-BR'):'nunca'}</td></tr>`).join('')||'<tr><td colspan="4" class="nc">Nenhum cliente.</td></tr>';
+}
+</script>
+</body>
+</html>
