@@ -3,7 +3,7 @@
 'use strict';
 
 const URL_SB = 'https://keiydgyountsuzjybsng.supabase.co';
-const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
+const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJrZWl5ZGd5b3VudHN1emp5YnNuZyIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzgyNTg2NTE5LCJleHAiOjIwOTgxNjI1MTl9.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
 
 const DB = 'agro_intelligence_offline';
 const STORE = 'dados';
@@ -668,7 +668,6 @@ function summary(r) {
 
 async function report(registros) {
     const area = document.getElementById('painel-geral');
-
     if (!area) return;
 
     const indicadores = [
@@ -695,7 +694,6 @@ async function report(registros) {
     }
 
     const configuracoes = {};
-
     faixas.forEach(f => {
         configuracoes[f.indicador] = f;
     });
@@ -742,25 +740,6 @@ async function report(registros) {
         'critico'
     ];
 
-    const gruposTalhao = {};
-    const gruposFazenda = {};
-
-    registros.forEach(x => {
-        const talhaoInfo = talhao(x.talhao_id);
-
-        const fazenda =
-            x.nome_fazenda ||
-            talhaoInfo?.nome_fazenda ||
-            'Fazenda não identificada';
-
-        const chaveTalhao =
-            x.talhao_id ||
-            (x.codigo_bloco + '-' + x.codigo_talhao);
-
-        (gruposTalhao[chaveTalhao] ||= []).push(x);
-        (gruposFazenda[fazenda] ||= []).push(x);
-    });
-
     const fazendasIdentificadas = new Set(
         registros
             .map(x => x.nome_fazenda || talhao(x.talhao_id)?.nome_fazenda)
@@ -791,6 +770,7 @@ async function report(registros) {
         </div>
 
         <div class="kpis-gerais">
+
             <article class="kpi-geral">
                 <span>Fazendas avaliadas</span>
                 <strong>${fazendasIdentificadas.size}</strong>
@@ -810,13 +790,14 @@ async function report(registros) {
                 <span>Pendentes de sincronização</span>
                 <strong>${totalPendentes}</strong>
             </article>
+
         </div>
 
         <div class="titulo-graficos">
             <h2>Distribuição dos indicadores de qualidade</h2>
             <p>
-                Cada barra representa a distribuição percentual das avaliações
-                válidas do indicador. Os percentuais aparecem dentro das cores.
+                Distribuição percentual das avaliações válidas.
+                Os percentuais aparecem dentro das barras coloridas.
             </p>
         </div>
     `;
@@ -877,8 +858,6 @@ async function report(registros) {
 
         const totalValidos = valores.length;
 
-        // Percentuais dentro das barras.
-        // O texto só aparece quando o segmento tem espaço suficiente.
         const segmentos = contagem.map((qtd, i) => {
             const percentual = totalValidos
                 ? qtd / totalValidos * 100
@@ -918,7 +897,6 @@ async function report(registros) {
             `;
         }).join('');
 
-        // Legenda simplificada: somente identificação das cores.
         const legenda = nomesFaixas.map((nome, i) => `
             <div class="faixa-item">
                 <span class="faixa-cor ${classesFaixas[i]}"></span>
@@ -980,135 +958,10 @@ async function report(registros) {
 
     html += '</div>';
 
-    // =================================================
-    // RESUMO POR FAZENDA
-    // =================================================
-
-    html += `
-        <div class="titulo-graficos">
-            <h2>Resumo por fazenda</h2>
-            <p>
-                Quantidade de avaliações e talhões avaliados
-                em cada fazenda.
-            </p>
-        </div>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Fazenda</th>
-                        <th>Talhões avaliados</th>
-                        <th>Avaliações</th>
-                        <th>Gemas viáveis (média)</th>
-                    </tr>
-                </thead>
-                <tbody>
-    `;
-
-    const fazendasOrdenadas = Object.entries(gruposFazenda).sort(
-        (a, b) => a[0].localeCompare(b[0], 'pt-BR')
-    );
-
-    fazendasOrdenadas.forEach(([nome, itens]) => {
-        const talhoes = new Set(
-            itens.map(x => x.talhao_id || x.codigo_talhao)
-        );
-
-        html += `
-            <tr>
-                <td>${esc(nome)}</td>
-                <td>${talhoes.size}</td>
-                <td>${itens.length}</td>
-                <td>${fmt(media(itens.map(valorGemasViaveis)), 0)}</td>
-            </tr>
-        `;
-    });
-
-    if (!fazendasOrdenadas.length) {
-        html += `
-            <tr>
-                <td colspan="4" class="empty">
-                    Nenhuma avaliação encontrada.
-                </td>
-            </tr>
-        `;
-    }
-
-    html += `
-                </tbody>
-            </table>
-        </div>
-    `;
-
-    // =================================================
-    // RESUMO POR TALHÃO
-    // =================================================
-
-    html += `
-        <div class="titulo-graficos">
-            <h2>Resumo por talhão</h2>
-            <p>
-                Médias calculadas a partir das avaliações
-                de cada talhão.
-            </p>
-        </div>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Fazenda</th>
-                        <th>Bloco</th>
-                        <th>Talhão</th>
-                        <th>Avaliações</th>
-                        <th>Gemas viáveis</th>
-                        <th>Espaçamento</th>
-                        <th>Cobrição</th>
-                        <th>Profundidade</th>
-                    </tr>
-                </thead>
-                <tbody>
-    `;
-
-    Object.values(gruposTalhao).forEach(itens => {
-        const primeiro = itens[0];
-
-        const fazenda =
-            primeiro.nome_fazenda ||
-            talhao(primeiro.talhao_id)?.nome_fazenda ||
-            '—';
-
-        html += `
-            <tr>
-                <td>${esc(fazenda)}</td>
-                <td>${esc(primeiro.codigo_bloco)}</td>
-                <td>${esc(primeiro.codigo_talhao)}</td>
-                <td>${itens.length}</td>
-                <td>${fmt(media(itens.map(valorGemasViaveis)), 0)}</td>
-                <td>${fmt(media(itens.map(x => x.espacamento_m)), 3)}</td>
-                <td>${fmt(media(itens.map(x => x.cobricao_cm)))}</td>
-                <td>${fmt(media(itens.map(x => x.profundidade_sulco_cm)))}</td>
-            </tr>
-        `;
-    });
-
-    if (!Object.keys(gruposTalhao).length) {
-        html += `
-            <tr>
-                <td colspan="8" class="empty">
-                    Nenhum talhão avaliado.
-                </td>
-            </tr>
-        `;
-    }
-
-    html += '</tbody></table></div>';
-
     area.innerHTML = html;
 
     // =================================================
-    // TABELA DETALHADA DAS AVALIAÇÕES
+    // DETALHAMENTO - CONTEÚDO DA JANELA
     // =================================================
 
     const tabela = document.getElementById('relatorio-linhas');
@@ -1117,6 +970,7 @@ async function report(registros) {
         tabela.innerHTML = registros.map(x =>
             '<tr>' +
             '<td>' + esc(x.data_avaliacao) + '</td>' +
+            '<td>' + esc(x.nome_fazenda || talhao(x.talhao_id)?.nome_fazenda || '—') + '</td>' +
             '<td>' + esc(x.codigo_bloco) + ' / ' + esc(x.codigo_talhao) + '</td>' +
             '<td>' + esc(x.tipo_plantio) + '</td>' +
             '<td>' + fmt(x.profundidade_sulco_cm) + '</td>' +
@@ -1127,9 +981,16 @@ async function report(registros) {
             '<td>' + fmt(x.gemas_danos_broca, 0) + '</td>' +
             '<td>' + fmt(valorGemasViaveis(x), 0) + '</td>' +
             '<td>' + fmt(x.peso_kg) + '</td>' +
+            '<td>' + (x.__pending ? 'Pendente' : 'Sincronizada') + '</td>' +
             '</tr>'
         ).join('') ||
-        '<tr><td colspan="11" class="empty">Nenhum registro encontrado.</td></tr>';
+        '<tr><td colspan="13" class="empty">Nenhum registro encontrado.</td></tr>';
+    }
+
+    const totalDetalhes = document.getElementById('total-detalhes');
+
+    if (totalDetalhes) {
+        totalDetalhes.textContent = registros.length + ' registro(s)';
     }
 }
 
@@ -1213,73 +1074,100 @@ function heat(r) {
 }
 
 // =====================================================
-// EXPORTAÇÃO CSV
+// JANELA DE DETALHAMENTO
+// =====================================================
+
+function abrirDetalhamento() {
+    const modal = document.getElementById('modal-detalhamento');
+
+    if (!modal) return;
+
+    if (typeof modal.showModal === 'function') {
+        modal.showModal();
+    } else {
+        modal.setAttribute('open', '');
+    }
+}
+
+function fecharDetalhamento() {
+    const modal = document.getElementById('modal-detalhamento');
+
+    if (!modal) return;
+
+    if (typeof modal.close === 'function') {
+        modal.close();
+    } else {
+        modal.removeAttribute('open');
+    }
+}
+
+// =====================================================
+// EXPORTAÇÃO CSV DO DETALHAMENTO
 // =====================================================
 
 async function csv() {
     const r = await rows();
 
-    const keys = [
-        'data_avaliacao',
-        'codigo_bloco',
-        'codigo_talhao',
-        'tipo_plantio',
-        'profundidade_sulco_cm',
-        'espacamento_m',
-        'cobricao_cm',
-        'gemas_totais',
-        'gemas_danos_mecanicos',
-        'gemas_danos_broca',
-        'gemas_viaveis',
-        'peso_kg',
-        'latitude',
-        'longitude'
-    ];
-
     const cabecalhos = [
         'Data',
+        'Fazenda',
         'Bloco',
         'Talhão',
         'Plantio',
-        'Sulco cm',
-        'Espaçamento m',
-        'Cobrição cm',
+        'Profundidade do sulco (cm)',
+        'Espaçamento (m)',
+        'Cobrição (cm)',
         'Gemas totais',
         'Danos mecânicos',
         'Danos broca',
         'Gemas viáveis',
-        'Peso kg',
+        'Peso (kg)',
         'Latitude',
-        'Longitude'
+        'Longitude',
+        'Sincronização'
     ];
 
     const conteudo = [
         cabecalhos,
-        ...r.map(x =>
-            keys.map(k =>
-                k === 'gemas_viaveis'
-                    ? (valorGemasViaveis(x) ?? '')
-                    : (x[k] ?? '')
-            )
-        )
-    ].map(a =>
-        a.map(v =>
+        ...r.map(x => [
+            x.data_avaliacao ?? '',
+            x.nome_fazenda || talhao(x.talhao_id)?.nome_fazenda || '',
+            x.codigo_bloco ?? '',
+            x.codigo_talhao ?? '',
+            x.tipo_plantio ?? '',
+            x.profundidade_sulco_cm ?? '',
+            x.espacamento_m ?? '',
+            x.cobricao_cm ?? '',
+            x.gemas_totais ?? '',
+            x.gemas_danos_mecanicos ?? '',
+            x.gemas_danos_broca ?? '',
+            valorGemasViaveis(x) ?? '',
+            x.peso_kg ?? '',
+            x.latitude ?? '',
+            x.longitude ?? '',
+            x.__pending ? 'Pendente' : 'Sincronizada'
+        ])
+    ].map(linha =>
+        linha.map(v =>
             '"' + String(v).replace(/"/g, '""') + '"'
         ).join(';')
     ).join('\r\n');
 
+    const blob = new Blob(['\ufeff' + conteudo], {
+        type: 'text/csv;charset=utf-8'
+    });
+
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
 
-    a.href = URL.createObjectURL(
-        new Blob(['\ufeff' + conteudo], {
-            type: 'text/csv;charset=utf-8'
-        })
-    );
+    a.href = url;
+    a.download = 'detalhamento_avaliacoes_plantio.csv';
 
-    a.download = 'relatorio_plantio.csv';
+    document.body.appendChild(a);
     a.click();
+    a.remove();
 
-    URL.revokeObjectURL(a.href);
+    URL.revokeObjectURL(url);
 }
 
 // =====================================================
@@ -1289,6 +1177,8 @@ async function csv() {
 window.PlantioAI = {
     submit,
     csv,
+    abrirDetalhamento,
+    fecharDetalhamento,
     refresh
 };
 
