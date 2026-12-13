@@ -1,1077 +1,818 @@
 
-(function () {
-'use strict';
-
-const URL_SB = 'https://keiydgyountsuzjybsng.supabase.co';
-const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
-
-const DB = 'agro_intelligence_offline';
-const STORE = 'dados';
-
-let sb = null;
-let ctx = null;
-
-function openDB() {
-    return new Promise((ok, no) => {
-        const r = indexedDB.open(DB, 1);
-        r.onupgradeneeded = () => {
-            if (!r.result.objectStoreNames.contains(STORE)) {
-                r.result.createObjectStore(STORE, { keyPath: 'key' });
-            }
-        };
-        r.onsuccess = () => ok(r.result);
-        r.onerror = () => no(r.error);
-    });
+:root {
+    --bg: #07130c;
+    --line: rgba(255,255,255,.12);
+    --text: #e8f5ec;
+    --muted: #a8c2b2;
+    --green: #4ade80;
+    --red: #8f1d1d;
+    --yellow: #8a5700;
+    --ideal: #166534;
 }
 
-async function get(k) {
-    const d = await openDB();
-    return new Promise((ok, no) => {
-        const r = d.transaction(STORE).objectStore(STORE).get(k);
-        r.onsuccess = () => ok(r.result?.value ?? null);
-        r.onerror = () => no(r.error);
-    });
+* {
+    box-sizing: border-box;
 }
 
-async function put(k, v) {
-    const d = await openDB();
-    return new Promise((ok, no) => {
-        const r = d.transaction(STORE, 'readwrite')
-            .objectStore(STORE)
-            .put({ key: k, value: v });
-        r.onsuccess = () => ok();
-        r.onerror = () => no(r.error);
-    });
+body {
+    margin: 0;
+    background:
+        radial-gradient(900px 500px at 90% 0%, rgba(74,222,128,.1), transparent 60%),
+        var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh;
 }
 
-async function all() {
-    const d = await openDB();
-    return new Promise((ok, no) => {
-        const r = d.transaction(STORE).objectStore(STORE).getAll();
-        r.onsuccess = () => ok(r.result.map(x => x.value));
-        r.onerror = () => no(r.error);
-    });
+a {
+    color: inherit;
+    text-decoration: none;
 }
 
-function status(m, t = '') {
-    const e = document.getElementById('status');
-    if (e) {
-        e.textContent = m;
-        e.className = 'status ' + t;
-    }
+button,
+input,
+select {
+    font: inherit;
 }
 
-function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    }[c]));
+button,
+.btn {
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 11px 15px;
+    background: #173923;
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 650;
 }
 
-function numero(v) {
-    if (v === null || v === undefined || v === '') return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
+.btn.primary {
+    background: linear-gradient(135deg,#23834d,#2ba85d);
+    border: 0;
 }
 
-function fmt(n, d = 2) {
-    if (n === null || n === undefined || !Number.isFinite(Number(n))) {
-        return '—';
-    }
-    return Number(n).toLocaleString('pt-BR', {
-        minimumFractionDigits: d,
-        maximumFractionDigits: d
-    });
+.btn.ghost {
+    background: rgba(255,255,255,.05);
 }
 
-function media(valores) {
-    const validos = valores.map(numero).filter(v => v !== null);
-    return validos.length
-        ? validos.reduce((a, b) => a + b, 0) / validos.length
-        : null;
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
 }
 
-async function identificarCliente(session) {
-    const email = session.user.email || '';
-    const whatsapp = email.replace('@app.ndvi', '').trim();
-
-    if (!whatsapp) {
-        throw new Error('Não foi possível obter o WhatsApp do usuário autenticado.');
-    }
-
-    let clienteId = null;
-    let nomeUsuario = 'Cliente';
-
-    const { data: usuario, error: erroUsuario } = await sb
-        .from('usuarios')
-        .select('cliente_id, nome')
-        .eq('whatsapp', whatsapp)
-        .maybeSingle();
-
-    if (erroUsuario) {
-        throw new Error('Erro ao consultar o vínculo do usuário: ' + erroUsuario.message);
-    }
-
-    if (usuario?.cliente_id) {
-        clienteId = usuario.cliente_id;
-        nomeUsuario = usuario.nome || 'Cliente';
-    }
-
-    if (!clienteId) {
-        const { data: clienteDireto, error: erroCliente } = await sb
-            .from('clientes')
-            .select('id, nome')
-            .eq('whatsapp', whatsapp)
-            .maybeSingle();
-
-        if (erroCliente) {
-            throw new Error('Erro ao consultar o cadastro do cliente: ' + erroCliente.message);
-        }
-
-        if (clienteDireto) {
-            clienteId = clienteDireto.id;
-            nomeUsuario = clienteDireto.nome || 'Cliente';
-        }
-    }
-
-    if (!clienteId) {
-        throw new Error('Cliente não identificado. Verifique o vínculo do WhatsApp.');
-    }
-
-    const { data: cliente, error: erroPermissao } = await sb
-        .from('clientes')
-        .select('id, nome, mod_qualidade')
-        .eq('id', clienteId)
-        .single();
-
-    if (erroPermissao) {
-        throw new Error('Não foi possível validar o cadastro: ' + erroPermissao.message);
-    }
-
-    if (!cliente) {
-        throw new Error('Cadastro do cliente não encontrado.');
-    }
-
-    if (cliente.mod_qualidade !== true) {
-        throw new Error('Módulo Qualidade Agrícola não habilitado para este cliente.');
-    }
-
-    return {
-        cliente_id: cliente.id,
-        nome: cliente.nome || nomeUsuario
-    };
+header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: rgba(7,19,12,.92);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
 }
 
-async function init() {
-    const cached = await get('contexto');
-
-    if (!window.supabase) {
-        throw new Error('Biblioteca Supabase não carregada.');
-    }
-
-    sb = window.supabase.createClient(URL_SB, KEY_SB, {
-        auth: {
-            persistSession: true,
-            autoRefreshToken: true,
-            detectSessionInUrl: true
-        }
-    });
-
-    const {
-        data: { session },
-        error: erroSessao
-    } = await sb.auth.getSession();
-
-    if (erroSessao) throw erroSessao;
-
-    if (!session) {
-        if (navigator.onLine) {
-            location.href = '../../index.html';
-            return;
-        }
-        if (!cached) {
-            throw new Error('Faça login com internet antes de iniciar a coleta offline.');
-        }
-        ctx = cached;
-    } else if (navigator.onLine) {
-        ctx = await identificarCliente(session);
-
-        const { data: talhoes, error: erroTalhoes } = await sb
-            .from('talhoes')
-            .select('id,codigo_talhao,codigo_bloco,nome_fazenda')
-            .eq('cliente_id', ctx.cliente_id)
-            .order('codigo_bloco')
-            .order('codigo_talhao');
-
-        if (erroTalhoes) {
-            throw new Error('Erro ao carregar talhões: ' + erroTalhoes.message);
-        }
-
-        ctx.talhoes = talhoes || [];
-        await put('contexto', ctx);
-    } else {
-        if (!cached) {
-            throw new Error('Contexto do cliente não armazenado neste aparelho.');
-        }
-        ctx = cached;
-    }
-
-    const nome = document.getElementById('cliente-nome');
-    if (nome) nome.textContent = ctx.nome || '';
-
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-
-    await sync();
-    await refresh();
-
-    window.addEventListener('online', async () => {
-        try {
-            await sync();
-            await refresh();
-            status('Conexão restabelecida. Dados atualizados.', 'ok');
-        } catch (e) {
-            status(e.message, 'error');
-        }
-    });
-
-    status('Cliente identificado. Dados carregados.', 'ok');
+.brand {
+    font-weight: 800;
 }
 
-function talhao(id) {
-    return ctx?.talhoes?.find(t => t.id === id);
+.brand span {
+    color: var(--green);
 }
 
-function fillTalhoes() {
-    const s = document.getElementById('talhao_id');
-    if (!s || !ctx) return;
-
-    s.innerHTML =
-        '<option value="">Selecione o talhão</option>' +
-        (ctx.talhoes || []).map(t =>
-            '<option value="' + esc(t.id) + '">' +
-            esc([t.codigo_bloco, t.codigo_talhao].filter(Boolean).join(' / ')) +
-            '</option>'
-        ).join('');
+.header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
 }
 
-function gps() {
-    return new Promise((ok, no) => {
-        if (!navigator.geolocation) {
-            return no(new Error('GPS não disponível neste dispositivo.'));
-        }
-
-        navigator.geolocation.getCurrentPosition(
-            p => ok({
-                latitude: p.coords.latitude,
-                longitude: p.coords.longitude
-            }),
-            e => no(new Error(
-                e.code === 1
-                    ? 'Permita o acesso à localização.'
-                    : 'Não foi possível obter GPS. Verifique a localização.'
-            )),
-            {
-                enableHighAccuracy: true,
-                timeout: 25000,
-                maximumAge: 0
-            }
-        );
-    });
+.wrap {
+    width: min(1320px,calc(100% - 32px));
+    margin: 28px auto 60px;
 }
 
-async function submit(e) {
-    e.preventDefault();
-
-    const f = e.currentTarget;
-    const fd = new FormData(f);
-    const t = talhao(fd.get('talhao_id'));
-
-    if (!t) return status('Selecione o talhão.', 'error');
-
-    const total = numero(fd.get('gemas_totais'));
-    const mec = numero(fd.get('gemas_danos_mecanicos'));
-    const broca = numero(fd.get('gemas_danos_broca'));
-
-    if (total === null || mec === null || broca === null) {
-        return status('Preencha os campos de gemas e danos.', 'error');
-    }
-
-    if (mec + broca > total) {
-        return status('Danos não podem superar o total de gemas.', 'error');
-    }
-
-    const b = f.querySelector('[type=submit]');
-    if (b) b.disabled = true;
-
-    try {
-        status('Capturando coordenadas GPS…');
-        const p = await gps();
-
-        const x = {
-            local_id: crypto.randomUUID(),
-            cliente_id: ctx.cliente_id,
-            talhao_id: t.id,
-            codigo_bloco: t.codigo_bloco || '',
-            codigo_talhao: t.codigo_talhao,
-            data_avaliacao: fd.get('data_avaliacao'),
-            tipo_plantio: fd.get('tipo_plantio'),
-            profundidade_sulco_cm: numero(fd.get('profundidade_sulco_cm')),
-            espacamento_m: numero(fd.get('espacamento_m')),
-            cobricao_cm: numero(fd.get('cobricao_cm')),
-            gemas_totais: total,
-            gemas_danos_mecanicos: mec,
-            gemas_danos_broca: broca,
-            peso_kg: numero(fd.get('peso_kg')),
-            latitude: p.latitude,
-            longitude: p.longitude,
-            __pending: true
-        };
-
-        await put('av:' + x.local_id, x);
-        f.reset();
-
-        const data = document.getElementById('data_avaliacao');
-        if (data) data.value = new Date().toISOString().slice(0, 10);
-
-        status(
-            navigator.onLine
-                ? 'Avaliação salva. Sincronizando…'
-                : 'Avaliação salva neste aparelho. Será enviada quando houver internet.',
-            'ok'
-        );
-
-        await sync();
-        await refresh();
-    } catch (err) {
-        status(err.message || String(err), 'error');
-    } finally {
-        if (b) b.disabled = false;
-        await updateBadge();
-    }
+.eyebrow {
+    color: var(--green);
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
 }
 
-async function updateBadge() {
-    const e = document.getElementById('sync-count');
-    if (e) {
-        const pendentes = (await all()).filter(x =>
-            x?.__pending && (!ctx || x.cliente_id === ctx.cliente_id)
-        ).length;
-
-        e.textContent = pendentes + ' pendente(s)';
-        e.className = 'pill ' + (pendentes ? 'pending' : '');
-    }
+.heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 18px;
+    margin-bottom: 22px;
 }
 
-async function sync() {
-    if (!sb || !navigator.onLine || !ctx) return;
-
-    const pend = (await all()).filter(x =>
-        x?.__pending && x.cliente_id === ctx.cliente_id
-    );
-
-    for (const x of pend) {
-        const p = { ...x };
-        delete p.__pending;
-
-        const { error } = await sb
-            .from('avaliacoes_plantio')
-            .upsert(p, { onConflict: 'local_id' });
-
-        if (error) {
-            status(
-                'Registro preservado no aparelho. Falha ao sincronizar: ' + error.message,
-                'warn'
-            );
-            continue;
-        }
-
-        x.__pending = false;
-        await put('av:' + x.local_id, x);
-    }
-
-    await updateBadge();
+.heading h1 {
+    font-size: clamp(1.55rem,3vw,2.25rem);
+    margin: 6px 0;
 }
 
-async function rows() {
-    const local = (await all()).filter(x =>
-        x?.local_id && ctx && x.cliente_id === ctx.cliente_id
-    );
-
-    if (!sb || !navigator.onLine) return local;
-
-    let remotos = [];
-    const tamanhoPagina = 1000;
-
-    for (let inicio = 0; ; inicio += tamanhoPagina) {
-        const fim = inicio + tamanhoPagina - 1;
-
-        const { data, error } = await sb
-            .from('avaliacoes_plantio')
-            .select('*')
-            .eq('cliente_id', ctx.cliente_id)
-            .order('data_avaliacao', { ascending: false })
-            .range(inicio, fim);
-
-        if (error) {
-            status('Exibindo registros locais: ' + error.message, 'warn');
-            return local;
-        }
-
-        remotos = remotos.concat(data || []);
-        if (!data || data.length < tamanhoPagina) break;
-    }
-
-    const m = new Map();
-
-    remotos.forEach((x, i) => {
-        const chave = x.local_id || x.id || ('remoto-' + i);
-        m.set(chave, x);
-    });
-
-    local.forEach((x, i) => {
-        const chave = x.local_id || x.id || ('local-' + i);
-        if (x.__pending || !m.has(chave)) {
-            m.set(chave, x);
-        }
-    });
-
-    return [...m.values()];
+.muted,
+.sub {
+    color: var(--muted);
 }
 
-function valorGemasViaveis(x) {
-    const salvo = numero(x.gemas_viaveis);
-    if (salvo !== null) return salvo;
-
-    const total = numero(x.gemas_totais);
-    const mecanico = numero(x.gemas_danos_mecanicos);
-    const broca = numero(x.gemas_danos_broca);
-
-    if (total === null || mecanico === null || broca === null) {
-        return null;
-    }
-
-    return total - mecanico - broca;
+.panel {
+    background: linear-gradient(145deg,rgba(16,41,26,.94),rgba(9,27,17,.94));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
 }
 
-function valorIndicador(x, id) {
-    switch (id) {
-        case 'gemas_totais': return numero(x.gemas_totais);
-        case 'gemas_viaveis': return valorGemasViaveis(x);
-        case 'espacamento': return numero(x.espacamento_m);
-        case 'cobricao': return numero(x.cobricao_cm);
-        case 'profundidade_sulco': return numero(x.profundidade_sulco_cm);
-        default: return null;
-    }
+.painel-relatorios {
+    margin-bottom: 20px;
 }
 
-async function refresh() {
-    if (!ctx) return;
-
-    const r = await rows();
-    const page = document.body.dataset.page;
-
-    if (page === 'lancamentos') {
-        fillTalhoes();
-
-        const e = document.getElementById('recentes');
-        if (e) {
-            e.innerHTML = r.slice(0, 8).map(x =>
-                '<tr>' +
-                '<td>' + esc(x.data_avaliacao) + '</td>' +
-                '<td>' + esc(x.codigo_bloco) + ' / ' + esc(x.codigo_talhao) + '</td>' +
-                '<td>' + esc(x.tipo_plantio) + '</td>' +
-                '<td>' + fmt(valorGemasViaveis(x), 0) + '</td>' +
-                '<td>' +
-                (x.__pending
-                    ? '<span class="pill pending">Pendente</span>'
-                    : '<span class="pill">Sincronizada</span>') +
-                '</td></tr>'
-            ).join('') ||
-            '<tr><td colspan="5" class="empty">Nenhuma avaliação.</td></tr>';
-        }
-    }
-
-    if (page === 'resumo') summary(r);
-
-    if (page === 'relatorios') {
-        try {
-            await report(r);
-        } catch (e) {
-            console.error('Erro ao gerar relatório:', e);
-            const painel = document.getElementById('painel-geral');
-            if (painel) {
-                painel.innerHTML =
-                    '<div class="status error">' +
-                    'Não foi possível gerar os gráficos: ' +
-                    esc(e.message || String(e)) +
-                    '</div>';
-            }
-        }
-    }
-
-    if (page === 'mapa') heat(r);
-
-    await updateBadge();
+.painel-detalhamento {
+    margin-top: 18px;
 }
 
-function summary(r) {
-    const grupos = {};
-
-    r.forEach(x => {
-        const chave = x.talhao_id ||
-            (x.codigo_bloco + '-' + x.codigo_talhao);
-        (grupos[chave] ||= []).push(x);
-    });
-
-    const e = document.getElementById('resumo-talhoes');
-
-    if (e) {
-        e.innerHTML = Object.values(grupos).map(a =>
-            '<tr>' +
-            '<td>' + esc(a[0].codigo_bloco) + ' / ' + esc(a[0].codigo_talhao) + '</td>' +
-            '<td>' + a.length + '</td>' +
-            '<td>' + fmt(media(a.map(x => x.profundidade_sulco_cm))) + ' cm</td>' +
-            '<td>' + fmt(media(a.map(x => x.espacamento_m)), 3) + ' m</td>' +
-            '<td>' + fmt(media(a.map(x => x.cobricao_cm))) + ' cm</td>' +
-            '<td>' + fmt(media(a.map(x => x.gemas_totais)), 0) + '</td>' +
-            '<td>' + fmt(media(a.map(valorGemasViaveis)), 0) + '</td>' +
-            '<td>' + fmt(media(a.map(x => x.peso_kg))) + ' kg</td>' +
-            '</tr>'
-        ).join('') ||
-        '<tr><td colspan="8" class="empty">Sem avaliações registradas.</td></tr>';
-    }
-
-    [
-        ['total-avaliacoes', r.length],
-        ['total-talhoes', Object.keys(grupos).length],
-        ['total-pendentes', r.filter(x => x.__pending).length]
-    ].forEach(([id, v]) => {
-        const n = document.getElementById(id);
-        if (n) n.textContent = v;
-    });
+.status {
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.06);
+    color: var(--muted);
+    font-size: .86rem;
+    margin: 12px 0;
 }
 
-async function report(registros) {
-    const area = document.getElementById('painel-geral');
-    if (!area) return;
+.status.ok {
+    color: #bbf7d0;
+    background: rgba(34,197,94,.12);
+}
 
-    const indicadores = [
-        { id: 'gemas_totais', nome: 'Gemas totais', unidade: 'gemas', casas: 0 },
-        { id: 'gemas_viaveis', nome: 'Gemas viáveis', unidade: 'gemas', casas: 0 },
-        { id: 'espacamento', nome: 'Espaçamento', unidade: 'm', casas: 3 },
-        { id: 'cobricao', nome: 'Cobrição', unidade: 'cm', casas: 2 },
-        { id: 'profundidade_sulco', nome: 'Profundidade do sulco', unidade: 'cm', casas: 2 }
-    ];
+.status.error {
+    color: #fecaca;
+    background: rgba(248,113,113,.12);
+}
 
-    let faixas = [];
-    let erroFaixas = null;
+.status.warn {
+    color: #fde68a;
+    background: rgba(250,204,21,.1);
+}
 
-    if (sb && navigator.onLine) {
-        const resposta = await sb
-            .from('qualidade_faixas')
-            .select('indicador, limite_critico_inferior, ideal_minimo, ideal_maximo, limite_critico_superior, ativo')
-            .eq('cliente_id', ctx.cliente_id)
-            .eq('modulo', 'plantio')
-            .eq('ativo', true);
+.pill {
+    display: inline-flex;
+    padding: 5px 9px;
+    border-radius: 99px;
+    font-size: .73rem;
+    background: rgba(74,222,128,.12);
+    color: #bbf7d0;
+}
 
-        faixas = resposta.data || [];
-        erroFaixas = resposta.error;
+.pill.pending {
+    background: rgba(250,204,21,.12);
+    color: #fde68a;
+}
+
+/* PAINEL GERAL */
+
+.painel-cabecalho {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.painel-cabecalho h2,
+.titulo-graficos h2,
+.titulo-detalhamento h2 {
+    margin: 0 0 7px;
+    font-size: 1.25rem;
+}
+
+.painel-cabecalho p,
+.titulo-graficos p,
+.titulo-detalhamento p {
+    color: var(--muted);
+    margin: 0;
+    line-height: 1.5;
+    font-size: .88rem;
+}
+
+.painel-atualizado {
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-size: .78rem;
+    color: var(--muted);
+}
+
+.kpis-gerais {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 12px;
+    margin-bottom: 30px;
+}
+
+.kpi-geral {
+    background: rgba(255,255,255,.045);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 17px;
+    min-width: 0;
+}
+
+.kpi-geral span {
+    display: block;
+    color: var(--muted);
+    font-size: .78rem;
+}
+
+.kpi-geral strong {
+    display: block;
+    font-size: 1.8rem;
+    margin-top: 7px;
+    color: var(--green);
+    overflow-wrap: anywhere;
+}
+
+.titulo-graficos {
+    margin: 26px 0 15px;
+}
+
+.graficos-gerais {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 15px;
+}
+
+.indicador-card {
+    background: rgba(255,255,255,.035);
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    padding: 17px;
+    min-width: 0;
+}
+
+.indicador-topo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.indicador-topo h3 {
+    font-size: 1rem;
+    margin: 0 0 5px;
+}
+
+.indicador-topo p {
+    color: var(--muted);
+    font-size: .77rem;
+    margin: 0;
+}
+
+.media-indicador {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.media-indicador strong {
+    display: block;
+    font-size: 1.25rem;
+    color: var(--green);
+}
+
+.media-indicador small {
+    color: var(--muted);
+    font-size: .7rem;
+}
+
+.barra-distribuicao {
+    display: flex;
+    width: 100%;
+    min-height: 27px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: rgba(255,255,255,.07);
+    gap: 2px;
+}
+
+.segmento {
+    min-width: 0;
+    min-height: 27px;
+    transition: width .3s ease;
+}
+
+.segmento.critico {
+    background: var(--red);
+}
+
+.segmento.atencao {
+    background: var(--yellow);
+}
+
+.segmento.ideal {
+    background: var(--ideal);
+}
+
+.sem-amostras {
+    width: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: .75rem;
+    padding: 5px;
+}
+
+.legenda-faixas {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 11px 15px;
+    margin-top: 17px;
+}
+
+.faixa-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.faixa-cor {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex: 0 0 10px;
+}
+
+.faixa-cor.critico {
+    background: var(--red);
+}
+
+.faixa-cor.atencao {
+    background: var(--yellow);
+}
+
+.faixa-cor.ideal {
+    background: var(--ideal);
+}
+
+.faixa-texto {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.faixa-texto span {
+    color: var(--muted);
+    font-size: .72rem;
+    overflow-wrap: anywhere;
+}
+
+.faixa-texto strong {
+    font-size: .83rem;
+}
+
+.faixa-texto small {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.limites-indicador {
+    border-top: 1px solid var(--line);
+    margin-top: 16px;
+    padding-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 15px;
+    color: var(--muted);
+    font-size: .7rem;
+}
+
+.sem-configuracao {
+    border: 1px dashed rgba(250,204,21,.4);
+    border-radius: 9px;
+    padding: 13px;
+    color: #fde68a;
+    font-size: .82rem;
+    background: rgba(250,204,21,.05);
+}
+
+.acoes-relatorio {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+    padding-top: 17px;
+    border-top: 1px solid var(--line);
+}
+
+.titulo-detalhamento {
+    margin-bottom: 14px;
+}
+
+/* TABELAS */
+
+.table-wrap {
+    overflow: auto;
+    margin-top: 14px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 700px;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: .84rem;
+    white-space: nowrap;
+}
+
+th {
+    color: #a8c2b2;
+    font-weight: 700;
+    background: rgba(255,255,255,.035);
+}
+
+.empty {
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* COMPONENTES DAS OUTRAS TELAS */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 14px;
+}
+
+.grid.cards {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.field label {
+    font-size: .82rem;
+    color: #c8ddcf;
+    font-weight: 650;
+}
+
+.field input,
+.field select {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #071a0e;
+    color: var(--text);
+    padding: 10px 12px;
+    outline: none;
+}
+
+.field input:focus,
+.field select:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(74,222,128,.12);
+}
+
+.unit {
+    color: var(--muted);
+    font-size: .75rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 18px;
+}
+
+.kpi {
+    padding: 17px;
+    border-radius: 14px;
+    background: rgba(255,255,255,.045);
+    border: 1px solid var(--line);
+}
+
+.kpi small {
+    color: var(--muted);
+    display: block;
+}
+
+.kpi strong {
+    font-size: 1.65rem;
+    display: block;
+    margin-top: 6px;
+}
+
+.navcards {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 14px;
+}
+
+.navcard {
+    display: block;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: linear-gradient(145deg,#102b1b,#0a1b11);
+}
+
+.navcard b {
+    display: block;
+    font-size: 1.05rem;
+    margin: 8px 0;
+}
+
+.navcard p {
+    color: var(--muted);
+    margin: 0;
+    font-size: .88rem;
+    line-height: 1.5;
+}
+
+.filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: end;
+    margin-bottom: 14px;
+}
+
+.filters .field {
+    min-width: 180px;
+}
+
+#heatmap {
+    width: 100%;
+    height: 520px;
+    border-radius: 14px;
+    background: linear-gradient(145deg,#183a25,#0b1b11);
+    border: 1px solid var(--line);
+    position: relative;
+    overflow: hidden;
+}
+
+#heatmap svg {
+    width: 100%;
+    height: 100%;
+}
+
+.legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: .8rem;
+    margin-top: 12px;
+}
+
+.dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+/* RESPONSIVIDADE */
+
+@media(max-width:850px) {
+    .grid.cards {
+        grid-template-columns: repeat(2,minmax(0,1fr));
     }
 
-    const configuracoes = {};
-    faixas.forEach(f => {
-        configuracoes[f.indicador] = f;
-    });
-
-    function limitesValidos(f) {
-        if (!f) return false;
-
-        const ci = numero(f.limite_critico_inferior);
-        const imin = numero(f.ideal_minimo);
-        const imax = numero(f.ideal_maximo);
-        const cs = numero(f.limite_critico_superior);
-
-        return [ci, imin, imax, cs].every(v => v !== null) &&
-            ci <= imin && imin <= imax && imax <= cs;
+    .heading {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
-    function classificar(v, f) {
-        const ci = Number(f.limite_critico_inferior);
-        const imin = Number(f.ideal_minimo);
-        const imax = Number(f.ideal_maximo);
-        const cs = Number(f.limite_critico_superior);
-
-        if (v < ci) return 0;
-        if (v < imin) return 1;
-        if (v <= imax) return 2;
-        if (v <= cs) return 3;
-        return 4;
+    .kpis-gerais {
+        grid-template-columns: repeat(2,minmax(0,1fr));
     }
 
-    const nomesFaixas = [
-        'Crítico inferior',
-        'Atenção inferior',
-        'Ideal',
-        'Atenção superior',
-        'Crítico superior'
-    ];
-
-    const classesFaixas = [
-        'critico',
-        'atencao',
-        'ideal',
-        'atencao',
-        'critico'
-    ];
-
-    const soma = valores => valores
-        .map(numero)
-        .filter(v => v !== null)
-        .reduce((a, b) => a + b, 0);
-
-    const mediaPesoKg = media(registros.map(x => x.peso_kg));
-    // 1 ponto = 1 metro. 6.667 m x kg/m = kg/ha; / 1.000 = t/ha.
-    const tmh = mediaPesoKg === null ? null : mediaPesoKg * 6.667;
-
-    const totalGemas = soma(registros.map(x => x.gemas_totais));
-    const totalViaveis = soma(registros.map(valorGemasViaveis));
-    const totalMecanicas = soma(registros.map(x => x.gemas_danos_mecanicos));
-    const totalBroca = soma(registros.map(x => x.gemas_danos_broca));
-
-    function percentual(parte, total) {
-        return total > 0 ? (parte / total) * 100 : null;
-    }
-
-    const pctViaveis = percentual(totalViaveis, totalGemas);
-    const pctMecanicas = percentual(totalMecanicas, totalGemas);
-    const pctBroca = percentual(totalBroca, totalGemas);
-
-    const mediaGemasTotais = media(registros.map(x => x.gemas_totais));
-    const mediaGemasViaveis = media(registros.map(valorGemasViaveis));
-    const mediaGemasMecanicas = media(registros.map(x => x.gemas_danos_mecanicos));
-    const mediaGemasBroca = media(registros.map(x => x.gemas_danos_broca));
-
-    function resumoItem(rotulo, valor, unidade, casas = 2) {
-        return `
-            <div class="resumo-item">
-                <span>${rotulo}</span>
-                <strong>${valor === null ? '—' : fmt(valor, casas)} ${unidade}</strong>
-            </div>
-        `;
-    }
-
-    let html = `
-        <div class="painel-cabecalho">
-            <div>
-                <h2>Visão geral do plantio</h2>
-            </div>
-            <span class="painel-atualizado">
-                ${registros.length} avaliações consideradas
-            </span>
-        </div>
-
-        <section class="resumo-plantio">
-            <div class="resumo-secao">
-                <h3>Resumo dos resultados</h3>
-                <p class="resumo-ajuda">Médias por ponto amostral, considerando apenas os valores válidos.</p>
-                <div class="resumo-grade">
-                    ${resumoItem('Espaçamento', media(registros.map(x => x.espacamento_m)), 'm', 3)}
-                    ${resumoItem('Profundidade do sulco', media(registros.map(x => x.profundidade_sulco_cm)), 'cm', 2)}
-                    ${resumoItem('Cobrição', media(registros.map(x => x.cobricao_cm)), 'cm', 2)}
-                    ${resumoItem('Gemas totais', mediaGemasTotais, 'gemas', 1)}
-                    ${resumoItem('TMH estimada', tmh, 't/ha', 2)}
-                    ${resumoItem('Gemas viáveis', mediaGemasViaveis, 'gemas', 1)}
-                    ${resumoItem('Danos mecânicos', mediaGemasMecanicas, 'gemas', 1)}
-                    ${resumoItem('Danos por broca', mediaGemasBroca, 'gemas', 1)}
-                </div>
-                <p class="resumo-nota">TMH estimada = peso médio por metro (kg) × 6,667. Cada ponto amostral representa 1 metro de plantio; a projeção considera 6.667 metros por hectare.</p>
-            </div>
-
-            <div class="resumo-secao resumo-percentuais">
-                <h3>Composição percentual das gemas</h3>
-                <p class="resumo-ajuda">Percentuais calculados sobre o total de gemas de todas as avaliações válidas.</p>
-                <div class="resumo-grade resumo-grade-percentual">
-                    ${resumoItem('Gemas viáveis', pctViaveis, '%', 1)}
-                    ${resumoItem('Danos mecânicos', pctMecanicas, '%', 1)}
-                    ${resumoItem('Danos por broca', pctBroca, '%', 1)}
-                </div>
-            </div>
-        </section>
-
-        <div class="titulo-graficos">
-            <h2>Distribuição dos indicadores de qualidade</h2>
-            <p>
-                Distribuição percentual das avaliações válidas.
-                Os percentuais aparecem dentro das barras coloridas.
-            </p>
-        </div>
-    `;
-
-    if (erroFaixas) {
-        html += `
-            <div class="status warn">
-                Erro ao carregar as faixas configuradas:
-                ${esc(erroFaixas.message)}
-            </div>
-        `;
-    }
-
-    html += '<div class="graficos-gerais">';
-
-    indicadores.forEach(ind => {
-        const faixa = configuracoes[ind.id];
-
-        const valores = registros
-            .map(x => valorIndicador(x, ind.id))
-            .filter(v => v !== null);
-
-        const mediaIndicador = media(valores);
-
-        if (!faixa || !limitesValidos(faixa)) {
-            html += `
-                <article class="indicador-card">
-                    <div class="indicador-topo">
-                        <div>
-                            <h3>${ind.nome}</h3>
-                            <p>${valores.length} avaliação(ões) com valor válido</p>
-                        </div>
-                        <strong>
-                            ${fmt(mediaIndicador, ind.casas)}
-                            ${ind.unidade}
-                        </strong>
-                    </div>
-                    <div class="sem-configuracao">
-                        ${
-                            !faixa
-                                ? 'Faixa ainda não configurada para este indicador.'
-                                : 'Os limites configurados precisam ser revisados.'
-                        }
-                    </div>
-                </article>
-            `;
-            return;
-        }
-
-        const contagem = [0, 0, 0, 0, 0];
-        valores.forEach(v => {
-            contagem[classificar(v, faixa)]++;
-        });
-
-        const totalValidos = valores.length;
-
-        const segmentos = contagem.map((qtd, i) => {
-            const percentual = totalValidos
-                ? qtd / totalValidos * 100
-                : 0;
-
-            const rotulo = percentual >= 8
-                ? fmt(percentual, 1) + '%'
-                : '';
-
-            return `
-                <div
-                    class="segmento ${classesFaixas[i]}"
-                    style="
-                        width:${percentual}%;
-                        display:flex;
-                        align-items:center;
-                        justify-content:center;
-                        overflow:hidden;
-                    "
-                    title="${nomesFaixas[i]}: ${qtd} (${fmt(percentual, 1)}%)"
-                    aria-label="${nomesFaixas[i]}: ${qtd} avaliações, ${fmt(percentual, 1)} por cento">
-                    ${
-                        rotulo
-                            ? `<span style="
-                                color:#ffffff;
-                                font-size:12px;
-                                line-height:1;
-                                font-weight:800;
-                                white-space:nowrap;
-                                text-shadow:0 1px 3px rgba(0,0,0,.8);
-                                padding:0 3px;
-                            ">${rotulo}</span>`
-                            : ''
-                    }
-                </div>
-            `;
-        }).join('');
-
-        const legenda = nomesFaixas.map((nome, i) => `
-            <div class="faixa-item">
-                <span class="faixa-cor ${classesFaixas[i]}"></span>
-                <div class="faixa-texto">
-                    <span>${nome}</span>
-                </div>
-            </div>
-        `).join('');
-
-        html += `
-            <article class="indicador-card">
-                <div class="indicador-topo">
-                    <div>
-                        <h3>${ind.nome}</h3>
-                        <p>${totalValidos} avaliação(ões) válidas</p>
-                    </div>
-                    <div class="media-indicador">
-                        <strong>${fmt(mediaIndicador, ind.casas)}</strong>
-                        <small>${ind.unidade} · média</small>
-                    </div>
-                </div>
-
-                <div class="barra-distribuicao">
-                    ${
-                        totalValidos
-                            ? segmentos
-                            : '<div class="sem-amostras">Sem amostras válidas</div>'
-                    }
-                </div>
-
-                <div class="legenda-faixas">
-                    ${legenda}
-                </div>
-
-                <div class="limites-indicador">
-                    <span>
-                        Crítico inferior:
-                        ${fmt(faixa.limite_critico_inferior, ind.casas)}
-                    </span>
-                    <span>
-                        Ideal:
-                        ${fmt(faixa.ideal_minimo, ind.casas)}
-                        a
-                        ${fmt(faixa.ideal_maximo, ind.casas)}
-                    </span>
-                    <span>
-                        Crítico superior:
-                        ${fmt(faixa.limite_critico_superior, ind.casas)}
-                    </span>
-                </div>
-            </article>
-        `;
-    });
-
-    html += '</div>';
-    area.innerHTML = html;
-
-    const tabela = document.getElementById('relatorio-linhas');
-
-    if (tabela) {
-        tabela.innerHTML = registros.map(x =>
-            '<tr>' +
-            '<td>' + esc(x.data_avaliacao) + '</td>' +
-            '<td>' + esc(x.nome_fazenda || talhao(x.talhao_id)?.nome_fazenda || '—') + '</td>' +
-            '<td>' + esc(x.codigo_bloco) + ' / ' + esc(x.codigo_talhao) + '</td>' +
-            '<td>' + esc(x.tipo_plantio) + '</td>' +
-            '<td>' + fmt(x.profundidade_sulco_cm) + '</td>' +
-            '<td>' + fmt(x.espacamento_m, 3) + '</td>' +
-            '<td>' + fmt(x.cobricao_cm) + '</td>' +
-            '<td>' + fmt(x.gemas_totais, 0) + '</td>' +
-            '<td>' + fmt(x.gemas_danos_mecanicos, 0) + '</td>' +
-            '<td>' + fmt(x.gemas_danos_broca, 0) + '</td>' +
-            '<td>' + fmt(valorGemasViaveis(x), 0) + '</td>' +
-            '<td>' + fmt(x.peso_kg) + '</td>' +
-            '<td>' + (x.__pending ? 'Pendente' : 'Sincronizada') + '</td>' +
-            '</tr>'
-        ).join('') ||
-        '<tr><td colspan="13" class="empty">Nenhum registro encontrado.</td></tr>';
-    }
-
-    const totalDetalhes = document.getElementById('total-detalhes');
-    if (totalDetalhes) {
-        totalDetalhes.textContent = registros.length + ' registro(s)';
+    .graficos-gerais {
+        grid-template-columns: 1fr;
     }
 }
 
-function heat(r) {
-    const e = document.getElementById('heatmap');
-    if (!e) return;
-
-    const pontos = r.filter(x =>
-        numero(x.latitude) !== null &&
-        numero(x.longitude) !== null
-    );
-
-    const contador = document.getElementById('pontos-mapa');
-    if (contador) {
-        contador.textContent = pontos.length + ' pontos georreferenciados';
+@media(max-width:560px) {
+    header {
+        padding: 12px 14px;
     }
 
-    if (!pontos.length) {
-        e.innerHTML = '<div class="empty">Sem avaliações georreferenciadas.</div>';
-        return;
+    .wrap {
+        width: calc(100% - 22px);
+        margin: 18px auto 36px;
     }
 
-    const latitudes = pontos.map(x => Number(x.latitude));
-    const longitudes = pontos.map(x => Number(x.longitude));
+    .grid,
+    .navcards {
+        grid-template-columns: 1fr;
+    }
 
-    const minLat = Math.min(...latitudes);
-    const maxLat = Math.max(...latitudes);
-    const minLon = Math.min(...longitudes);
-    const maxLon = Math.max(...longitudes);
+    .panel {
+        padding: 15px;
+    }
 
-    const dy = maxLat - minLat || 0.00001;
-    const dx = maxLon - minLon || 0.00001;
+    .grid.cards {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
 
-    const dots = pontos.map(x => {
-        const xx = 30 + (Number(x.longitude) - minLon) / dx * 940;
-        const yy = 30 + (maxLat - Number(x.latitude)) / dy * 440;
+    .kpis-gerais {
+        gap: 8px;
+    }
 
-        const viaveis = valorGemasViaveis(x);
-        const total = numero(x.gemas_totais);
+    .kpi-geral {
+        padding: 13px;
+    }
 
-        const percentual =
-            total && viaveis !== null
-                ? viaveis / total
-                : 0;
+    .kpi-geral strong {
+        font-size: 1.45rem;
+    }
 
-        const cor = percentual >= .8
-            ? '#4ade80'
-            : percentual >= .6
-                ? '#facc15'
-                : '#f87171';
+    .indicador-card {
+        padding: 13px;
+    }
 
-        return (
-            '<circle cx="' + xx + '" cy="' + yy + '" r="19" fill="' + cor + '" opacity=".25"/>' +
-            '<circle cx="' + xx + '" cy="' + yy + '" r="7" fill="' + cor + '">' +
-            '<title>' + esc(x.codigo_talhao) +
-            ' | viáveis: ' + fmt(viaveis, 0) +
-            '</title></circle>'
-        );
-    }).join('');
+    .indicador-topo {
+        flex-direction: column;
+    }
 
-    e.innerHTML =
-        '<svg viewBox="0 0 1000 500">' +
-        '<defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">' +
-        '<path d="M40 0H0V40" fill="none" stroke="#8ab79a" stroke-opacity=".15"/>' +
-        '</pattern></defs>' +
-        '<rect width="1000" height="500" fill="url(#g)"/>' +
-        dots +
-        '</svg>';
-}
+    .media-indicador {
+        text-align: left;
+    }
 
-function abrirDetalhamento() {
-    const modal = document.getElementById('modal-detalhamento');
-    if (!modal) return;
+    .legenda-faixas {
+        grid-template-columns: 1fr;
+    }
 
-    if (typeof modal.showModal === 'function') {
-        modal.showModal();
-    } else {
-        modal.setAttribute('open', '');
+    #heatmap {
+        height: 390px;
     }
 }
 
-function fecharDetalhamento() {
-    const modal = document.getElementById('modal-detalhamento');
-    if (!modal) return;
+/* IMPRESSÃO / PDF */
 
-    if (typeof modal.close === 'function') {
-        modal.close();
-    } else {
-        modal.removeAttribute('open');
+@media print {
+    body {
+        background: white !important;
+        color: #111 !important;
+    }
+
+    header,
+    .no-print,
+    #status {
+        display: none !important;
+    }
+
+    .wrap {
+        width: 100%;
+        margin: 0;
+    }
+
+    .panel,
+    .indicador-card,
+    .kpi-geral {
+        background: white !important;
+        color: #111 !important;
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    .painel-cabecalho p,
+    .titulo-graficos p,
+    .titulo-detalhamento p,
+    .indicador-topo p,
+    .faixa-texto span,
+    .limites-indicador {
+        color: #555 !important;
+    }
+
+    .kpi-geral strong,
+    .media-indicador strong {
+        color: #176b3a !important;
+    }
+
+    .table-wrap {
+        overflow: visible;
+    }
+
+    table {
+        min-width: 0;
+    }
+
+    th,
+    td {
+        color: #111 !important;
+        font-size: 8pt;
+        white-space: normal;
+    }
+
+    .segmento {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .faixa-cor {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
     }
 }
 
-async function csv() {
-    const r = await rows();
+/* RESUMO GERAL DO PLANTIO */
 
-    const cabecalhos = [
-        'Data',
-        'Fazenda',
-        'Bloco',
-        'Talhão',
-        'Plantio',
-        'Profundidade do sulco (cm)',
-        'Espaçamento (m)',
-        'Cobrição (cm)',
-        'Gemas totais',
-        'Danos mecânicos',
-        'Danos broca',
-        'Gemas viáveis',
-        'Peso (kg)',
-        'Latitude',
-        'Longitude',
-        'Sincronização'
-    ];
-
-    const conteudo = [
-        cabecalhos,
-        ...r.map(x => [
-            x.data_avaliacao ?? '',
-            x.nome_fazenda || talhao(x.talhao_id)?.nome_fazenda || '',
-            x.codigo_bloco ?? '',
-            x.codigo_talhao ?? '',
-            x.tipo_plantio ?? '',
-            x.profundidade_sulco_cm ?? '',
-            x.espacamento_m ?? '',
-            x.cobricao_cm ?? '',
-            x.gemas_totais ?? '',
-            x.gemas_danos_mecanicos ?? '',
-            x.gemas_danos_broca ?? '',
-            valorGemasViaveis(x) ?? '',
-            x.peso_kg ?? '',
-            x.latitude ?? '',
-            x.longitude ?? '',
-            x.__pending ? 'Pendente' : 'Sincronizada'
-        ])
-    ].map(linha =>
-        linha.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')
-    ).join('\r\n');
-
-    const blob = new Blob(['\ufeff' + conteudo], {
-        type: 'text/csv;charset=utf-8'
-    });
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-
-    a.href = url;
-    a.download = 'detalhamento_avaliacoes_plantio.csv';
-
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-
-    URL.revokeObjectURL(url);
+.resumo-plantio {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, .85fr);
+    gap: 16px;
+    margin: 8px 0 28px;
 }
 
-window.PlantioAI = {
-    submit,
-    csv,
-    abrirDetalhamento,
-    fecharDetalhamento,
-    refresh
-};
+.resumo-secao {
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: rgba(255,255,255,.035);
+    min-width: 0;
+}
 
-document.addEventListener('DOMContentLoaded', () => {
-    const f = document.getElementById('form-avaliacao');
-    if (f) {
-        f.addEventListener('submit', submit);
+.resumo-secao h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+}
+
+.resumo-ajuda,
+.resumo-nota {
+    color: var(--muted);
+    font-size: .78rem;
+    line-height: 1.5;
+    margin: 0 0 14px;
+}
+
+.resumo-grade {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+}
+
+.resumo-grade-percentual {
+    grid-template-columns: 1fr;
+}
+
+.resumo-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(0,0,0,.16);
+}
+
+.resumo-item span {
+    color: var(--muted);
+    font-size: .76rem;
+}
+
+.resumo-item strong {
+    color: #f0fff4;
+    font-size: 1.12rem;
+    overflow-wrap: anywhere;
+}
+
+.resumo-nota {
+    margin: 14px 0 0;
+}
+
+@media(max-width:850px) {
+    .resumo-plantio {
+        grid-template-columns: 1fr;
     }
+}
 
-    const d = document.getElementById('data_avaliacao');
-    if (d) {
-        d.value = new Date().toISOString().slice(0, 10);
+@media(max-width:560px) {
+    .resumo-grade {
+        grid-template-columns: 1fr;
     }
-
-    init().catch(e => {
-        console.error('Erro ao iniciar Plantio:', e);
-        status(e.message || String(e), 'error');
-
-        const painel = document.getElementById('painel-geral');
-        if (painel) {
-            painel.innerHTML =
-                '<div class="status error">' +
-                'Erro ao carregar o painel: ' +
-                esc(e.message || String(e)) +
-                '</div>';
-        }
-    });
-});
-
-})();
+}
