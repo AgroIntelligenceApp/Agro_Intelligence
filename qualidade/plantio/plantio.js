@@ -3,7 +3,7 @@
 'use strict';
 
 const URL_SB = 'https://keiydgyountsuzjybsng.supabase.co';
-const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJrZWl5ZGd5b3VudHN1c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
+const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
 
 const DB = 'agro_intelligence_offline';
 const STORE = 'dados';
@@ -11,20 +11,14 @@ const STORE = 'dados';
 let sb = null;
 let ctx = null;
 
-// =====================================================
-// BANCO LOCAL - INDEXEDDB
-// =====================================================
-
 function openDB() {
     return new Promise((ok, no) => {
         const r = indexedDB.open(DB, 1);
-
         r.onupgradeneeded = () => {
             if (!r.result.objectStoreNames.contains(STORE)) {
                 r.result.createObjectStore(STORE, { keyPath: 'key' });
             }
         };
-
         r.onsuccess = () => ok(r.result);
         r.onerror = () => no(r.error);
     });
@@ -32,7 +26,6 @@ function openDB() {
 
 async function get(k) {
     const d = await openDB();
-
     return new Promise((ok, no) => {
         const r = d.transaction(STORE).objectStore(STORE).get(k);
         r.onsuccess = () => ok(r.result?.value ?? null);
@@ -42,12 +35,10 @@ async function get(k) {
 
 async function put(k, v) {
     const d = await openDB();
-
     return new Promise((ok, no) => {
         const r = d.transaction(STORE, 'readwrite')
             .objectStore(STORE)
             .put({ key: k, value: v });
-
         r.onsuccess = () => ok();
         r.onerror = () => no(r.error);
     });
@@ -55,7 +46,6 @@ async function put(k, v) {
 
 async function all() {
     const d = await openDB();
-
     return new Promise((ok, no) => {
         const r = d.transaction(STORE).objectStore(STORE).getAll();
         r.onsuccess = () => ok(r.result.map(x => x.value));
@@ -63,13 +53,8 @@ async function all() {
     });
 }
 
-// =====================================================
-// INTERFACE
-// =====================================================
-
 function status(m, t = '') {
     const e = document.getElementById('status');
-
     if (e) {
         e.textContent = m;
         e.className = 'status ' + t;
@@ -88,9 +73,7 @@ function esc(s) {
 
 function numero(v) {
     if (v === null || v === undefined || v === '') return null;
-
     const n = Number(v);
-
     return Number.isFinite(n) ? n : null;
 }
 
@@ -98,7 +81,6 @@ function fmt(n, d = 2) {
     if (n === null || n === undefined || !Number.isFinite(Number(n))) {
         return '—';
     }
-
     return Number(n).toLocaleString('pt-BR', {
         minimumFractionDigits: d,
         maximumFractionDigits: d
@@ -107,15 +89,10 @@ function fmt(n, d = 2) {
 
 function media(valores) {
     const validos = valores.map(numero).filter(v => v !== null);
-
     return validos.length
         ? validos.reduce((a, b) => a + b, 0) / validos.length
         : null;
 }
-
-// =====================================================
-// IDENTIFICAÇÃO DO CLIENTE
-// =====================================================
 
 async function identificarCliente(session) {
     const email = session.user.email || '';
@@ -188,10 +165,6 @@ async function identificarCliente(session) {
     };
 }
 
-// =====================================================
-// INICIALIZAÇÃO
-// =====================================================
-
 async function init() {
     const cached = await get('contexto');
 
@@ -219,13 +192,10 @@ async function init() {
             location.href = '../../index.html';
             return;
         }
-
         if (!cached) {
             throw new Error('Faça login com internet antes de iniciar a coleta offline.');
         }
-
         ctx = cached;
-
     } else if (navigator.onLine) {
         ctx = await identificarCliente(session);
 
@@ -241,19 +211,15 @@ async function init() {
         }
 
         ctx.talhoes = talhoes || [];
-
         await put('contexto', ctx);
-
     } else {
         if (!cached) {
             throw new Error('Contexto do cliente não armazenado neste aparelho.');
         }
-
         ctx = cached;
     }
 
     const nome = document.getElementById('cliente-nome');
-
     if (nome) nome.textContent = ctx.nome || '';
 
     if ('serviceWorker' in navigator) {
@@ -276,17 +242,12 @@ async function init() {
     status('Cliente identificado. Dados carregados.', 'ok');
 }
 
-// =====================================================
-// TALHÕES
-// =====================================================
-
 function talhao(id) {
     return ctx?.talhoes?.find(t => t.id === id);
 }
 
 function fillTalhoes() {
     const s = document.getElementById('talhao_id');
-
     if (!s || !ctx) return;
 
     s.innerHTML =
@@ -297,10 +258,6 @@ function fillTalhoes() {
             '</option>'
         ).join('');
 }
-
-// =====================================================
-// GPS
-// =====================================================
 
 function gps() {
     return new Promise((ok, no) => {
@@ -327,10 +284,6 @@ function gps() {
     });
 }
 
-// =====================================================
-// SALVAR AVALIAÇÃO
-// =====================================================
-
 async function submit(e) {
     e.preventDefault();
 
@@ -353,12 +306,10 @@ async function submit(e) {
     }
 
     const b = f.querySelector('[type=submit]');
-
     if (b) b.disabled = true;
 
     try {
         status('Capturando coordenadas GPS…');
-
         const p = await gps();
 
         const x = {
@@ -382,11 +333,9 @@ async function submit(e) {
         };
 
         await put('av:' + x.local_id, x);
-
         f.reset();
 
         const data = document.getElementById('data_avaliacao');
-
         if (data) data.value = new Date().toISOString().slice(0, 10);
 
         status(
@@ -398,24 +347,16 @@ async function submit(e) {
 
         await sync();
         await refresh();
-
     } catch (err) {
         status(err.message || String(err), 'error');
-
     } finally {
         if (b) b.disabled = false;
-
         await updateBadge();
     }
 }
 
-// =====================================================
-// INDICADOR DE SINCRONIZAÇÃO
-// =====================================================
-
 async function updateBadge() {
     const e = document.getElementById('sync-count');
-
     if (e) {
         const pendentes = (await all()).filter(x =>
             x?.__pending && (!ctx || x.cliente_id === ctx.cliente_id)
@@ -426,10 +367,6 @@ async function updateBadge() {
     }
 }
 
-// =====================================================
-// SINCRONIZAÇÃO
-// =====================================================
-
 async function sync() {
     if (!sb || !navigator.onLine || !ctx) return;
 
@@ -439,7 +376,6 @@ async function sync() {
 
     for (const x of pend) {
         const p = { ...x };
-
         delete p.__pending;
 
         const { error } = await sb
@@ -451,21 +387,15 @@ async function sync() {
                 'Registro preservado no aparelho. Falha ao sincronizar: ' + error.message,
                 'warn'
             );
-
             continue;
         }
 
         x.__pending = false;
-
         await put('av:' + x.local_id, x);
     }
 
     await updateBadge();
 }
-
-// =====================================================
-// CONSULTA DE AVALIAÇÕES
-// =====================================================
 
 async function rows() {
     const local = (await all()).filter(x =>
@@ -493,7 +423,6 @@ async function rows() {
         }
 
         remotos = remotos.concat(data || []);
-
         if (!data || data.length < tamanhoPagina) break;
     }
 
@@ -506,7 +435,6 @@ async function rows() {
 
     local.forEach((x, i) => {
         const chave = x.local_id || x.id || ('local-' + i);
-
         if (x.__pending || !m.has(chave)) {
             m.set(chave, x);
         }
@@ -515,13 +443,8 @@ async function rows() {
     return [...m.values()];
 }
 
-// =====================================================
-// CÁLCULOS
-// =====================================================
-
 function valorGemasViaveis(x) {
     const salvo = numero(x.gemas_viaveis);
-
     if (salvo !== null) return salvo;
 
     const total = numero(x.gemas_totais);
@@ -537,29 +460,14 @@ function valorGemasViaveis(x) {
 
 function valorIndicador(x, id) {
     switch (id) {
-        case 'gemas_totais':
-            return numero(x.gemas_totais);
-
-        case 'gemas_viaveis':
-            return valorGemasViaveis(x);
-
-        case 'espacamento':
-            return numero(x.espacamento_m);
-
-        case 'cobricao':
-            return numero(x.cobricao_cm);
-
-        case 'profundidade_sulco':
-            return numero(x.profundidade_sulco_cm);
-
-        default:
-            return null;
+        case 'gemas_totais': return numero(x.gemas_totais);
+        case 'gemas_viaveis': return valorGemasViaveis(x);
+        case 'espacamento': return numero(x.espacamento_m);
+        case 'cobricao': return numero(x.cobricao_cm);
+        case 'profundidade_sulco': return numero(x.profundidade_sulco_cm);
+        default: return null;
     }
 }
-
-// =====================================================
-// ATUALIZAÇÃO DAS TELAS
-// =====================================================
 
 async function refresh() {
     if (!ctx) return;
@@ -571,7 +479,6 @@ async function refresh() {
         fillTalhoes();
 
         const e = document.getElementById('recentes');
-
         if (e) {
             e.innerHTML = r.slice(0, 8).map(x =>
                 '<tr>' +
@@ -589,19 +496,14 @@ async function refresh() {
         }
     }
 
-    if (page === 'resumo') {
-        summary(r);
-    }
+    if (page === 'resumo') summary(r);
 
     if (page === 'relatorios') {
         try {
             await report(r);
-
         } catch (e) {
             console.error('Erro ao gerar relatório:', e);
-
             const painel = document.getElementById('painel-geral');
-
             if (painel) {
                 painel.innerHTML =
                     '<div class="status error">' +
@@ -612,16 +514,10 @@ async function refresh() {
         }
     }
 
-    if (page === 'mapa') {
-        heat(r);
-    }
+    if (page === 'mapa') heat(r);
 
     await updateBadge();
 }
-
-// =====================================================
-// RESUMO POR TALHÃO - SEM GRÁFICOS
-// =====================================================
 
 function summary(r) {
     const grupos = {};
@@ -629,7 +525,6 @@ function summary(r) {
     r.forEach(x => {
         const chave = x.talhao_id ||
             (x.codigo_bloco + '-' + x.codigo_talhao);
-
         (grupos[chave] ||= []).push(x);
     });
 
@@ -657,14 +552,9 @@ function summary(r) {
         ['total-pendentes', r.filter(x => x.__pending).length]
     ].forEach(([id, v]) => {
         const n = document.getElementById(id);
-
         if (n) n.textContent = v;
     });
 }
-
-// =====================================================
-// RELATÓRIO CONSOLIDADO DO CLIENTE
-// =====================================================
 
 async function report(registros) {
     const area = document.getElementById('painel-geral');
@@ -720,7 +610,6 @@ async function report(registros) {
         if (v < imin) return 1;
         if (v <= imax) return 2;
         if (v <= cs) return 3;
-
         return 4;
     }
 
@@ -763,34 +652,28 @@ async function report(registros) {
                     vinculados a este cliente.
                 </p>
             </div>
-
             <span class="painel-atualizado">
                 ${registros.length} avaliações consideradas
             </span>
         </div>
 
         <div class="kpis-gerais">
-
             <article class="kpi-geral">
                 <span>Fazendas avaliadas</span>
                 <strong>${fazendasIdentificadas.size}</strong>
             </article>
-
             <article class="kpi-geral">
                 <span>Talhões avaliados</span>
                 <strong>${talhoesIdentificados.size}</strong>
             </article>
-
             <article class="kpi-geral">
                 <span>Total de avaliações</span>
                 <strong>${registros.length}</strong>
             </article>
-
             <article class="kpi-geral">
                 <span>Pendentes de sincronização</span>
                 <strong>${totalPendentes}</strong>
             </article>
-
         </div>
 
         <div class="titulo-graficos">
@@ -830,13 +713,11 @@ async function report(registros) {
                             <h3>${ind.nome}</h3>
                             <p>${valores.length} avaliação(ões) com valor válido</p>
                         </div>
-
                         <strong>
                             ${fmt(mediaIndicador, ind.casas)}
                             ${ind.unidade}
                         </strong>
                     </div>
-
                     <div class="sem-configuracao">
                         ${
                             !faixa
@@ -846,12 +727,10 @@ async function report(registros) {
                     </div>
                 </article>
             `;
-
             return;
         }
 
         const contagem = [0, 0, 0, 0, 0];
-
         valores.forEach(v => {
             contagem[classificar(v, faixa)]++;
         });
@@ -879,7 +758,6 @@ async function report(registros) {
                     "
                     title="${nomesFaixas[i]}: ${qtd} (${fmt(percentual, 1)}%)"
                     aria-label="${nomesFaixas[i]}: ${qtd} avaliações, ${fmt(percentual, 1)} por cento">
-
                     ${
                         rotulo
                             ? `<span style="
@@ -908,13 +786,11 @@ async function report(registros) {
 
         html += `
             <article class="indicador-card">
-
                 <div class="indicador-topo">
                     <div>
                         <h3>${ind.nome}</h3>
                         <p>${totalValidos} avaliação(ões) válidas</p>
                     </div>
-
                     <div class="media-indicador">
                         <strong>${fmt(mediaIndicador, ind.casas)}</strong>
                         <small>${ind.unidade} · média</small>
@@ -938,31 +814,23 @@ async function report(registros) {
                         Crítico inferior:
                         ${fmt(faixa.limite_critico_inferior, ind.casas)}
                     </span>
-
                     <span>
                         Ideal:
                         ${fmt(faixa.ideal_minimo, ind.casas)}
                         a
                         ${fmt(faixa.ideal_maximo, ind.casas)}
                     </span>
-
                     <span>
                         Crítico superior:
                         ${fmt(faixa.limite_critico_superior, ind.casas)}
                     </span>
                 </div>
-
             </article>
         `;
     });
 
     html += '</div>';
-
     area.innerHTML = html;
-
-    // =================================================
-    // DETALHAMENTO - CONTEÚDO DA JANELA
-    // =================================================
 
     const tabela = document.getElementById('relatorio-linhas');
 
@@ -988,19 +856,13 @@ async function report(registros) {
     }
 
     const totalDetalhes = document.getElementById('total-detalhes');
-
     if (totalDetalhes) {
         totalDetalhes.textContent = registros.length + ' registro(s)';
     }
 }
 
-// =====================================================
-// MAPA DE CALOR
-// =====================================================
-
 function heat(r) {
     const e = document.getElementById('heatmap');
-
     if (!e) return;
 
     const pontos = r.filter(x =>
@@ -1009,16 +871,12 @@ function heat(r) {
     );
 
     const contador = document.getElementById('pontos-mapa');
-
     if (contador) {
-        contador.textContent =
-            pontos.length + ' pontos georreferenciados';
+        contador.textContent = pontos.length + ' pontos georreferenciados';
     }
 
     if (!pontos.length) {
-        e.innerHTML =
-            '<div class="empty">Sem avaliações georreferenciadas.</div>';
-
+        e.innerHTML = '<div class="empty">Sem avaliações georreferenciadas.</div>';
         return;
     }
 
@@ -1034,11 +892,8 @@ function heat(r) {
     const dx = maxLon - minLon || 0.00001;
 
     const dots = pontos.map(x => {
-        const xx =
-            30 + (Number(x.longitude) - minLon) / dx * 940;
-
-        const yy =
-            30 + (maxLat - Number(x.latitude)) / dy * 440;
+        const xx = 30 + (Number(x.longitude) - minLon) / dx * 940;
+        const yy = 30 + (maxLat - Number(x.latitude)) / dy * 440;
 
         const viaveis = valorGemasViaveis(x);
         const total = numero(x.gemas_totais);
@@ -1073,13 +928,8 @@ function heat(r) {
         '</svg>';
 }
 
-// =====================================================
-// JANELA DE DETALHAMENTO
-// =====================================================
-
 function abrirDetalhamento() {
     const modal = document.getElementById('modal-detalhamento');
-
     if (!modal) return;
 
     if (typeof modal.showModal === 'function') {
@@ -1091,7 +941,6 @@ function abrirDetalhamento() {
 
 function fecharDetalhamento() {
     const modal = document.getElementById('modal-detalhamento');
-
     if (!modal) return;
 
     if (typeof modal.close === 'function') {
@@ -1100,10 +949,6 @@ function fecharDetalhamento() {
         modal.removeAttribute('open');
     }
 }
-
-// =====================================================
-// EXPORTAÇÃO CSV DO DETALHAMENTO
-// =====================================================
 
 async function csv() {
     const r = await rows();
@@ -1148,9 +993,7 @@ async function csv() {
             x.__pending ? 'Pendente' : 'Sincronizada'
         ])
     ].map(linha =>
-        linha.map(v =>
-            '"' + String(v).replace(/"/g, '""') + '"'
-        ).join(';')
+        linha.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')
     ).join('\r\n');
 
     const blob = new Blob(['\ufeff' + conteudo], {
@@ -1170,10 +1013,6 @@ async function csv() {
     URL.revokeObjectURL(url);
 }
 
-// =====================================================
-// FUNÇÕES DISPONÍVEIS
-// =====================================================
-
 window.PlantioAI = {
     submit,
     csv,
@@ -1182,19 +1021,13 @@ window.PlantioAI = {
     refresh
 };
 
-// =====================================================
-// INICIALIZAÇÃO DA PÁGINA
-// =====================================================
-
 document.addEventListener('DOMContentLoaded', () => {
     const f = document.getElementById('form-avaliacao');
-
     if (f) {
         f.addEventListener('submit', submit);
     }
 
     const d = document.getElementById('data_avaliacao');
-
     if (d) {
         d.value = new Date().toISOString().slice(0, 10);
     }
@@ -1204,7 +1037,6 @@ document.addEventListener('DOMContentLoaded', () => {
         status(e.message || String(e), 'error');
 
         const painel = document.getElementById('painel-geral');
-
         if (painel) {
             painel.innerHTML =
                 '<div class="status error">' +
