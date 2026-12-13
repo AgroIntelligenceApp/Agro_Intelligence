@@ -32,27 +32,22 @@
     <div class="heading">
         <div>
             <div class="eyebrow">Qualidade agrícola / Plantio</div>
-            <h1>Relatórios</h1>
+            <h1>Relatórios de plantio</h1>
             <p class="sub">
-                Análise dos indicadores de qualidade do plantio por talhão.
+                Indicadores consolidados de todas as fazendas e talhões deste cliente.
             </p>
         </div>
     </div>
 
-    <div id="status" class="status">Carregando…</div>
+    <div id="status" class="status">Carregando avaliações…</div>
 
-    <section class="panel" style="margin-bottom:18px">
+    <section class="panel painel-relatorios">
 
-        <div class="filters no-print">
+        <div id="painel-geral">
+            <div class="empty">Carregando painel consolidado…</div>
+        </div>
 
-            <div class="field">
-                <label for="filtro-talhao">Talhão</label>
-
-                <select id="filtro-talhao">
-                    <option value="">Todos os talhões</option>
-                </select>
-            </div>
-
+        <div class="acoes-relatorio no-print">
             <button class="btn primary" onclick="PlantioAI.csv()">
                 Exportar CSV
             </button>
@@ -60,11 +55,21 @@
             <button class="btn ghost" onclick="window.print()">
                 Imprimir / PDF
             </button>
+        </div>
 
+    </section>
+
+    <section class="panel painel-detalhamento">
+        <div class="titulo-detalhamento">
+            <div>
+                <h2>Detalhamento das avaliações</h2>
+                <p class="sub">
+                    Registros individuais utilizados nos cálculos do painel.
+                </p>
+            </div>
         </div>
 
         <div class="table-wrap">
-
             <table>
                 <thead>
                     <tr>
@@ -90,9 +95,7 @@
                     </tr>
                 </tbody>
             </table>
-
         </div>
-
     </section>
 
 </main>
