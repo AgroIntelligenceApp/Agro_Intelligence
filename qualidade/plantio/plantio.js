@@ -629,52 +629,79 @@ async function report(registros) {
         'critico'
     ];
 
-    const fazendasIdentificadas = new Set(
-        registros
-            .map(x => x.nome_fazenda || talhao(x.talhao_id)?.nome_fazenda)
-            .filter(Boolean)
-    );
+    const soma = valores => valores
+        .map(numero)
+        .filter(v => v !== null)
+        .reduce((a, b) => a + b, 0);
 
-    const talhoesIdentificados = new Set(
-        registros.map(x =>
-            x.talhao_id || [x.codigo_bloco, x.codigo_talhao].join('-')
-        )
-    );
+    const mediaPesoKg = media(registros.map(x => x.peso_kg));
+    // 1 ponto = 1 metro. 6.667 m x kg/m = kg/ha; / 1.000 = t/ha.
+    const tmh = mediaPesoKg === null ? null : mediaPesoKg * 6.667;
 
-    const totalPendentes = registros.filter(x => x.__pending).length;
+    const totalGemas = soma(registros.map(x => x.gemas_totais));
+    const totalViaveis = soma(registros.map(valorGemasViaveis));
+    const totalMecanicas = soma(registros.map(x => x.gemas_danos_mecanicos));
+    const totalBroca = soma(registros.map(x => x.gemas_danos_broca));
+
+    function percentual(parte, total) {
+        return total > 0 ? (parte / total) * 100 : null;
+    }
+
+    const pctViaveis = percentual(totalViaveis, totalGemas);
+    const pctMecanicas = percentual(totalMecanicas, totalGemas);
+    const pctBroca = percentual(totalBroca, totalGemas);
+
+    const mediaGemasTotais = media(registros.map(x => x.gemas_totais));
+    const mediaGemasViaveis = media(registros.map(valorGemasViaveis));
+    const mediaGemasMecanicas = media(registros.map(x => x.gemas_danos_mecanicos));
+    const mediaGemasBroca = media(registros.map(x => x.gemas_danos_broca));
+
+    function resumoItem(rotulo, valor, unidade, casas = 2) {
+        return `
+            <div class="resumo-item">
+                <span>${rotulo}</span>
+                <strong>${valor === null ? '—' : fmt(valor, casas)} ${unidade}</strong>
+            </div>
+        `;
+    }
 
     let html = `
         <div class="painel-cabecalho">
             <div>
                 <h2>Visão geral do plantio</h2>
-                <p>
-                    Consolidado de todas as fazendas e talhões
-                    vinculados a este cliente.
-                </p>
             </div>
             <span class="painel-atualizado">
                 ${registros.length} avaliações consideradas
             </span>
         </div>
 
-        <div class="kpis-gerais">
-            <article class="kpi-geral">
-                <span>Fazendas avaliadas</span>
-                <strong>${fazendasIdentificadas.size}</strong>
-            </article>
-            <article class="kpi-geral">
-                <span>Talhões avaliados</span>
-                <strong>${talhoesIdentificados.size}</strong>
-            </article>
-            <article class="kpi-geral">
-                <span>Total de avaliações</span>
-                <strong>${registros.length}</strong>
-            </article>
-            <article class="kpi-geral">
-                <span>Pendentes de sincronização</span>
-                <strong>${totalPendentes}</strong>
-            </article>
-        </div>
+        <section class="resumo-plantio">
+            <div class="resumo-secao">
+                <h3>Resumo dos resultados</h3>
+                <p class="resumo-ajuda">Médias por ponto amostral, considerando apenas os valores válidos.</p>
+                <div class="resumo-grade">
+                    ${resumoItem('Espaçamento', media(registros.map(x => x.espacamento_m)), 'm', 3)}
+                    ${resumoItem('Profundidade do sulco', media(registros.map(x => x.profundidade_sulco_cm)), 'cm', 2)}
+                    ${resumoItem('Cobrição', media(registros.map(x => x.cobricao_cm)), 'cm', 2)}
+                    ${resumoItem('Gemas totais', mediaGemasTotais, 'gemas', 1)}
+                    ${resumoItem('TMH estimada', tmh, 't/ha', 2)}
+                    ${resumoItem('Gemas viáveis', mediaGemasViaveis, 'gemas', 1)}
+                    ${resumoItem('Danos mecânicos', mediaGemasMecanicas, 'gemas', 1)}
+                    ${resumoItem('Danos por broca', mediaGemasBroca, 'gemas', 1)}
+                </div>
+                <p class="resumo-nota">TMH estimada = peso médio por metro (kg) × 6,667. Cada ponto amostral representa 1 metro de plantio; a projeção considera 6.667 metros por hectare.</p>
+            </div>
+
+            <div class="resumo-secao resumo-percentuais">
+                <h3>Composição percentual das gemas</h3>
+                <p class="resumo-ajuda">Percentuais calculados sobre o total de gemas de todas as avaliações válidas.</p>
+                <div class="resumo-grade resumo-grade-percentual">
+                    ${resumoItem('Gemas viáveis', pctViaveis, '%', 1)}
+                    ${resumoItem('Danos mecânicos', pctMecanicas, '%', 1)}
+                    ${resumoItem('Danos por broca', pctBroca, '%', 1)}
+                </div>
+            </div>
+        </section>
 
         <div class="titulo-graficos">
             <h2>Distribuição dos indicadores de qualidade</h2>
