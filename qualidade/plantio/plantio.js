@@ -4,7 +4,7 @@
 
 const URL_SB = 'https://keiydgyountsuzjybsng.supabase.co';
 
-const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
+const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
 
 const DB = 'agro_intelligence_offline';
 const STORE = 'dados';
@@ -565,7 +565,7 @@ function summary(r) {
 }
 
 // =====================================================
-// RELATÓRIOS - GRÁFICOS COM CINCO FAIXAS
+// RELATÓRIOS - CINCO GRÁFICOS INDIVIDUAIS
 // =====================================================
 
 async function report(r) {
@@ -586,7 +586,6 @@ async function report(r) {
     const filtro = sel?.value || '';
     const registros = r.filter(x => !filtro || x.talhao_id === filtro);
 
-    // Busca as faixas definidas pelo cliente
     let faixas = [];
     let erroFaixas = null;
 
@@ -603,6 +602,7 @@ async function report(r) {
     }
 
     const configuracoes = {};
+
     faixas.forEach(f => {
         configuracoes[f.indicador] = f;
     });
@@ -651,6 +651,7 @@ async function report(r) {
             : null;
     }
 
+    // CORREÇÃO: permite limites iguais, conforme a configuração do cliente.
     function limitesValidos(f) {
         if (!f) return false;
 
@@ -660,7 +661,10 @@ async function report(r) {
         const cs = Number(f.limite_critico_superior);
 
         return [ci, imin, imax, cs].every(Number.isFinite) &&
-            ci < imin && imin <= imax && imax < cs;
+            ci >= 0 &&
+            ci <= imin &&
+            imin <= imax &&
+            imax <= cs;
     }
 
     function classificar(valor, f) {
@@ -670,14 +674,12 @@ async function report(r) {
         const cs = Number(f.limite_critico_superior);
 
         if (valor < ci) return 'Crítico inferior';
-        if (valor < imin) return 'Atenção';
+        if (valor < imin) return 'Atenção inferior';
         if (valor <= imax) return 'Ideal';
-        if (valor <= cs) return 'Atenção';
+        if (valor <= cs) return 'Atenção superior';
         return 'Crítico superior';
     }
 
-    // Posiciona a média na escala de cinco segmentos.
-    // Cada segmento representa uma das cinco classificações.
     function posicaoMarcador(valor, f) {
         const ci = Number(f.limite_critico_inferior);
         const imin = Number(f.ideal_minimo);
@@ -723,7 +725,7 @@ async function report(r) {
         let corStatus = '#fca5a5';
 
         if (classificacao === 'Ideal') corStatus = '#86efac';
-        if (classificacao === 'Atenção') corStatus = '#fcd34d';
+        if (classificacao.includes('Atenção')) corStatus = '#fcd34d';
 
         const cores = [
             '#d94848',
@@ -735,12 +737,14 @@ async function report(r) {
 
         return `
             <div class="indicador-grafico">
+
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px">
                     <strong>${ind.nome}</strong>
                     <strong style="font-size:1.15rem">${fmt(valor, 2)} ${ind.unidade}</strong>
                 </div>
 
                 <div style="position:relative;padding-top:21px">
+
                     <div style="
                         position:absolute;
                         left:${pos}%;
@@ -779,11 +783,11 @@ async function report(r) {
                 <div style="margin-top:9px;font-size:13px;font-weight:800;color:${corStatus}">
                     Classificação: ${classificacao}
                 </div>
+
             </div>
         `;
     }
 
-    // Agrupa as avaliações por talhão
     const grupos = {};
 
     registros.forEach(x => {
@@ -793,10 +797,11 @@ async function report(r) {
 
     let html = `
         <section id="graficos-classificacao" style="margin:0 0 22px">
+
             <div style="margin-bottom:16px">
                 <h2 style="margin:0 0 6px">Classificação da qualidade do plantio</h2>
                 <p class="sub" style="margin:0">
-                    Média das avaliações por talhão, comparada com as cinco faixas configuradas pelo cliente.
+                    Cinco gráficos individuais por talhão, com médias comparadas às faixas configuradas pelo cliente.
                 </p>
             </div>
     `;
@@ -831,6 +836,7 @@ async function report(r) {
                 margin-bottom:16px;
                 break-inside:avoid;
             ">
+
                 <div style="
                     display:flex;
                     justify-content:space-between;
@@ -840,16 +846,21 @@ async function report(r) {
                     border-bottom:1px solid var(--line, rgba(255,255,255,.12));
                     padding-bottom:12px;
                 ">
+
                     <div>
                         <strong style="font-size:1.05rem">
                             Bloco ${esc(primeiro.codigo_bloco)} / Talhão ${esc(primeiro.codigo_talhao)}
                         </strong>
+
                         ${nomeFazenda ? `<div class="sub" style="font-size:12px;margin-top:4px">${esc(nomeFazenda)}</div>` : ''}
+
                         <div class="sub" style="font-size:12px;margin-top:4px">
                             Média calculada a partir de ${a.length} avaliação(ões)
                         </div>
                     </div>
+
                     <span class="pill">${a.length} pontos</span>
+
                 </div>
 
                 <div style="
@@ -858,6 +869,7 @@ async function report(r) {
                     gap:14px;
                     margin-top:14px;
                 ">
+
                     ${indicadores.map(ind => {
                         const valor = media(a.map(ind.valor));
 
@@ -872,14 +884,15 @@ async function report(r) {
                             </div>
                         `;
                     }).join('')}
+
                 </div>
+
             </article>
         `;
     });
 
     html += '</section>';
 
-    // Insere os gráficos antes da tabela detalhada
     let area = document.getElementById('graficos-classificacao');
 
     if (!area) {
@@ -892,7 +905,6 @@ async function report(r) {
         area.outerHTML = html;
     }
 
-    // Mantém a tabela detalhada de avaliações
     let e = document.getElementById('relatorio-linhas');
 
     if (e) {
