@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'agro-plantio-v2';
+const CACHE_NAME = 'agro-plantio-v3';
 
 const ASSETS = [
     './lancamentos.html',
@@ -12,7 +12,6 @@ const ASSETS = [
     '../modulo_qualidade.html'
 ];
 
-// Instala a nova versão e prepara os arquivos atualizados.
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
@@ -21,7 +20,6 @@ self.addEventListener('install', event => {
     );
 });
 
-// Remove o cache antigo e ativa a nova versão.
 self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys()
@@ -34,8 +32,6 @@ self.addEventListener('activate', event => {
     );
 });
 
-// Busca primeiro a versão atualizada na rede.
-// Se estiver sem internet, utiliza a cópia armazenada.
 self.addEventListener('fetch', event => {
     const request = event.request;
 
@@ -61,9 +57,7 @@ self.addEventListener('fetch', event => {
             .catch(async () => {
                 const cached = await caches.match(request);
 
-                if (cached) {
-                    return cached;
-                }
+                if (cached) return cached;
 
                 if (request.mode === 'navigate') {
                     return caches.match('./lancamentos.html');
