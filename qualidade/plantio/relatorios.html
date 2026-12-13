@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -123,7 +124,7 @@
             font-weight:700;
         }
 
-        /* CARDS DO RESUMO DO PLANTIO */
+        /* CARDS DO RESUMO */
 
         .resumo-plantio {
             margin:18px 0 28px;
@@ -190,7 +191,6 @@
             box-shadow:0 10px 24px rgba(0,0,0,.22);
         }
 
-        /* Somente o rótulo recebe este estilo. */
         .resumo-card > span {
             display:block;
             color:#b7d2c0;
@@ -199,7 +199,6 @@
             line-height:1.4;
         }
 
-        /* Números maiores e com destaque. */
         .resumo-card strong {
             display:block;
             color:#f0fdf4;
@@ -435,166 +434,188 @@
 </dialog>
 
 <script>
-    /*
-     * Ajustes visuais do resumo.
-     * Não altera os dados gravados nem os gráficos.
-     */
-    (function () {
-        const area = document.getElementById('painel-geral');
+(function () {
+    const area = document.getElementById('painel-geral');
 
-        if (!area) return;
+    if (!area) return;
 
-        function lerNumero(texto) {
-            const correspondencia = String(texto || '').match(/-?[\d.]+(?:,\d+)?/);
+    function lerNumero(texto) {
+        const correspondencia = String(texto || '').match(/-?[\d.]+(?:,\d+)?/);
 
-            if (!correspondencia) return null;
+        if (!correspondencia) return null;
 
-            const numero = Number(
-                correspondencia[0]
-                    .replace(/\./g, '')
-                    .replace(',', '.')
-            );
+        const numero = Number(
+            correspondencia[0]
+                .replace(/\./g, '')
+                .replace(',', '.')
+        );
 
-            return Number.isFinite(numero) ? numero : null;
+        return Number.isFinite(numero) ? numero : null;
+    }
+
+    function localizarCard(grade, nome) {
+        return Array.from(
+            grade.querySelectorAll('.resumo-item')
+        ).find(card =>
+            card.querySelector('span')?.textContent.trim() === nome
+        );
+    }
+
+    function prepararCardPercentual(card, percentual) {
+        const valor = card.querySelector('strong');
+
+        if (!valor) return;
+
+        valor.textContent =
+            Math.round(percentual).toLocaleString('pt-BR') + ' %';
+
+        card.dataset.percentFormatted = 'true';
+    }
+
+    function criarCardPercentualViaveis(grade) {
+        const cardMedia = localizarCard(grade, 'Gemas viáveis');
+
+        if (!cardMedia) return;
+
+        /* Não duplica o card quando o painel é atualizado. */
+        if (grade.querySelector('[data-card-percentual-viaveis="true"]')) {
+            return;
         }
 
-        function aplicarPercentuais(grade) {
-            const cards = Array.from(
-                grade.querySelectorAll('.resumo-item')
-            );
+        const cardTotal = localizarCard(grade, 'Gemas totais');
 
-            const localizar = nome => cards.find(card =>
-                card.querySelector('span')?.textContent.trim() === nome
-            );
+        const total = cardTotal
+            ? lerNumero(cardTotal.querySelector('strong')?.textContent)
+            : null;
 
-            const cardTotal = localizar('Gemas totais');
-            const valorTotal = cardTotal?.querySelector('strong');
-            const total = valorTotal
-                ? lerNumero(valorTotal.textContent)
+        const viaveis = lerNumero(
+            cardMedia.querySelector('strong')?.textContent
+        );
+
+        if (total === null || total <= 0 || viaveis === null) return;
+
+        const percentual = (viaveis / total) * 100;
+
+        /* Preserva o card original com a média aritmética. */
+        cardMedia.querySelector('span').textContent =
+            'Gemas viáveis — média';
+
+        /* Cria um segundo card exclusivamente percentual. */
+        const cardPercentual = cardMedia.cloneNode(true);
+
+        cardPercentual.dataset.cardPercentualViaveis = 'true';
+        cardPercentual.dataset.percentFormatted = 'true';
+
+        cardPercentual.querySelector('span').textContent =
+            'Gemas viáveis — percentual';
+
+        prepararCardPercentual(cardPercentual, percentual);
+
+        cardMedia.insertAdjacentElement('afterend', cardPercentual);
+    }
+
+    function converterDanosEmPercentual(grade) {
+        const cardTotal = localizarCard(grade, 'Gemas totais');
+
+        const total = cardTotal
+            ? lerNumero(cardTotal.querySelector('strong')?.textContent)
+            : null;
+
+        if (total === null || total <= 0) return;
+
+        [
+            'Danos mecânicos',
+            'Danos por broca'
+        ].forEach(nome => {
+            const card = localizarCard(grade, nome);
+
+            if (!card || card.dataset.percentFormatted === 'true') {
+                return;
+            }
+
+            const valor = card.querySelector('strong');
+            const quantidade = valor
+                ? lerNumero(valor.textContent)
                 : null;
 
-            if (total === null || total <= 0) return;
+            if (quantidade === null) return;
 
-            [
-                'Gemas viáveis',
-                'Danos mecânicos',
-                'Danos por broca'
-            ].forEach(nome => {
-                const card = localizar(nome);
-                const valor = card?.querySelector('strong');
+            const percentual = (quantidade / total) * 100;
 
-                if (
-                    !card ||
-                    !valor ||
-                    card.dataset.percentFormatted === 'true'
-                ) {
-                    return;
-                }
+            prepararCardPercentual(card, percentual);
+        });
+    }
 
-                const quantidadeMedia = lerNumero(valor.textContent);
+    function formatarUnidades(card) {
+        const valor = card.querySelector('strong');
 
-                if (quantidadeMedia === null) return;
+        if (!valor || valor.dataset.unitFormatted === 'true') return;
 
-                const percentual = (quantidadeMedia / total) * 100;
+        const texto = valor.textContent.trim();
 
-                valor.textContent =
-                    Math.round(percentual).toLocaleString('pt-BR') + ' %';
+        const correspondencia = texto.match(
+            /^(.*?)(\s+)(m|cm|t\/ha|gemas)$/
+        );
 
-                card.dataset.percentFormatted = 'true';
-            });
-        }
+        if (!correspondencia) return;
 
-        function arredondarGemas(card) {
-            if (card.dataset.rounded === 'true') return;
+        valor.innerHTML =
+            '<span class="resumo-valor-numero">' +
+            correspondencia[1] +
+            '</span>' +
+            '<small class="resumo-unidade">' +
+            correspondencia[3] +
+            '</small>';
 
-            const rotulo = card.querySelector('span');
-            const valor = card.querySelector('strong');
+        valor.dataset.unitFormatted = 'true';
+    }
 
-            if (!rotulo || !valor) return;
-
-            const nome = rotulo.textContent.trim();
-
-            const indicadoresPercentuais = [
-                'Gemas viáveis',
-                'Danos mecânicos',
-                'Danos por broca'
-            ];
-
-            if (!indicadoresPercentuais.includes(nome)) return;
-
-            const numero = lerNumero(valor.textContent);
-
-            if (numero === null) return;
-
-            valor.textContent =
-                Math.round(numero).toLocaleString('pt-BR') + ' %';
-
-            card.dataset.rounded = 'true';
-        }
-
-        function ajustarResumo() {
-            area.querySelectorAll('.resumo-nota').forEach(elemento => {
-                elemento.remove();
-            });
-
-            area.querySelectorAll('.resumo-percentuais').forEach(elemento => {
-                elemento.remove();
-            });
-
-            const grade = area.querySelector('.resumo-grade');
-
-            if (!grade) return;
-
-            aplicarPercentuais(grade);
-
-            grade.classList.add('resumo-grade-cards');
-
-            grade.querySelectorAll('.resumo-item').forEach(card => {
-                card.classList.add('resumo-card');
-
-                const valor = card.querySelector('strong');
-
-                if (valor && !valor.dataset.unitFormatted) {
-                    const texto = valor.textContent.trim();
-
-                    const correspondencia = texto.match(
-                        /^(.*?)(\s+)(m|cm|t\/ha|gemas)$/
-                    );
-
-                    if (correspondencia) {
-                        valor.innerHTML =
-                            '<span class="resumo-valor-numero">' +
-                            correspondencia[1] +
-                            '</span>' +
-                            '<small class="resumo-unidade">' +
-                            correspondencia[3] +
-                            '</small>';
-
-                        valor.dataset.unitFormatted = 'true';
-                    }
-                }
-
-                arredondarGemas(card);
-            });
-        }
-
-        const observador = new MutationObserver(ajustarResumo);
-
-        observador.observe(area, {
-            childList: true,
-            subtree: true
+    function ajustarResumo() {
+        area.querySelectorAll('.resumo-nota').forEach(elemento => {
+            elemento.remove();
         });
 
-        ajustarResumo();
-    })();
+        area.querySelectorAll('.resumo-percentuais').forEach(elemento => {
+            elemento.remove();
+        });
 
-    document.addEventListener('click', function (event) {
-        const modal = document.getElementById('modal-detalhamento');
+        const grade = area.querySelector('.resumo-grade');
 
-        if (modal && event.target === modal) {
-            PlantioAI.fecharDetalhamento();
-        }
+        if (!grade) return;
+
+        /* Primeiro cria o segundo card de gemas viáveis. */
+        criarCardPercentualViaveis(grade);
+
+        /* Converte danos mecânicos e por broca em percentuais. */
+        converterDanosEmPercentual(grade);
+
+        grade.classList.add('resumo-grade-cards');
+
+        grade.querySelectorAll('.resumo-item').forEach(card => {
+            card.classList.add('resumo-card');
+
+            formatarUnidades(card);
+        });
+    }
+
+    const observador = new MutationObserver(ajustarResumo);
+
+    observador.observe(area, {
+        childList:true,
+        subtree:true
     });
+
+    ajustarResumo();
+
+})();
+
+document.addEventListener('click', function (event) {
+    const modal = document.getElementById('modal-detalhamento');
+
+    if (modal && event.target === modal) {
+        PlantioAI.fecharDetalhamento();
+    }
+});
 </script>
 
 </body>
