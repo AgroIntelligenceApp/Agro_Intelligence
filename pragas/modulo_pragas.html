@@ -408,12 +408,24 @@
 
                 if (navigator.onLine) {
                     let { data: usuario } = await supabaseClient.from('usuarios').select('cliente_id, nome').eq('whatsapp', whatsapp).maybeSingle();
-                    if (usuario) { clienteId = usuario.cliente_id; nomeUsuario = usuario.nome || 'Cliente'; }
-                    else {
+                    if (usuario && usuario.cliente_id) { clienteId = usuario.cliente_id; nomeUsuario = usuario.nome || 'Cliente'; }
+                    if (!clienteId) {
                         const { data: cliBusca } = await supabaseClient.from('clientes').select('id, nome').eq('whatsapp', whatsapp).maybeSingle();
                         if (cliBusca) { clienteId = cliBusca.id; nomeUsuario = cliBusca.nome || 'Cliente'; }
                     }
-                    if (!clienteId) { await supabaseClient.auth.signOut(); window.location.href = '../index.html'; return; }
+                    if (!clienteId) {
+                        try {
+                            const context = await AgroOffline.get('meta', 'context');
+                            if (context && context.userId === session.user.id && context.clientId) {
+                                const { data: cached } = await supabaseClient.from('clientes').select('id, nome, mod_pragas').eq('id', context.clientId).maybeSingle();
+                                if (cached && cached.mod_pragas === true) { clienteId = cached.id; nomeUsuario = context.clientName || nomeUsuario; }
+                            }
+                        } catch (e) { console.warn('Contexto offline indisponível:', e); }
+                    }
+                    if (!clienteId) {
+                        document.querySelector('main').innerHTML = '<div class="g in" style="--i:0;text-align:center;padding:60px 20px"><h1>Cliente não vinculado</h1><p class="sub">Não foi possível localizar o cliente para este login (WhatsApp ' + String(whatsapp).replace(/[&<>"']/g, '') + '). A sessão foi mantida. Confira o cadastro em usuarios/clientes e o WhatsApp associado ao e-mail de acesso; depois recarregue esta página.</p></div>';
+                        return;
+                    }
                     const { data: cliente, error: errCli } = await supabaseClient.from('clientes').select('id, nome, mod_pragas').eq('id', clienteId).single();
                     if (errCli) throw errCli;
                     cli = cliente;
@@ -551,7 +563,7 @@
                 if (!navigator.onLine) { text.textContent = `${records.length} avaliação(ões) aguardam conexão; permanecem salvas neste aparelho.`; return; }
                 let sent = 0, errors = [];
                 for (const item of records) {
-                    if (item.payload.client_id !== clientId || item.payload.registrado_por !== userId) { errors.push('Há lançamento pendente de outra sessão; entre com o usuário que o registrou.'); continue; }
+                    if (item.payload.cliente_id !== clientId || item.payload.registrado_por !== userId) { errors.push('Há lançamento pendente de outra sessão; entre com o usuário que o registrou.'); continue; }
                     try {
                         const { error } = await supabaseClient.from('monitoramentos_pragas').upsert(item.payload, { onConflict: 'id_offline', ignoreDuplicates: true });
                         if (error) throw error;
