@@ -124,7 +124,104 @@
             font-weight:700;
         }
 
-        @media(max-width:640px) {
+        /* RESUMO DO PLANTIO - CARDS */
+
+        .resumo-plantio {
+            margin:18px 0 28px;
+        }
+
+        .resumo-secao {
+            width:100%;
+        }
+
+        .resumo-secao h3 {
+            margin:0 0 8px;
+            color:#e8f5ec;
+            font-size:1.12rem;
+            font-weight:750;
+        }
+
+        .resumo-ajuda {
+            margin:0 0 17px;
+            color:#a8c2b2;
+            font-size:.84rem;
+            line-height:1.5;
+        }
+
+        .resumo-grade-cards {
+            display:grid;
+            grid-template-columns:repeat(4,minmax(0,1fr));
+            gap:13px;
+        }
+
+        .resumo-card {
+            position:relative;
+            display:flex;
+            flex-direction:column;
+            justify-content:space-between;
+            gap:15px;
+            min-width:0;
+            min-height:112px;
+            padding:17px 18px;
+            overflow:hidden;
+            border:1px solid rgba(134,239,172,.18);
+            border-radius:15px;
+            background:
+                linear-gradient(145deg,rgba(28,75,47,.78),rgba(11,34,21,.94));
+            box-shadow:0 7px 20px rgba(0,0,0,.13);
+            transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+        }
+
+        .resumo-card::before {
+            content:"";
+            position:absolute;
+            top:0;
+            left:0;
+            width:100%;
+            height:3px;
+            background:linear-gradient(90deg,#22c55e,#86efac);
+        }
+
+        .resumo-card:hover {
+            transform:translateY(-2px);
+            border-color:rgba(134,239,172,.42);
+            box-shadow:0 10px 24px rgba(0,0,0,.22);
+        }
+
+        .resumo-card span {
+            display:block;
+            color:#b7d2c0;
+            font-size:.81rem;
+            font-weight:650;
+            line-height:1.4;
+        }
+
+        .resumo-card strong {
+            display:block;
+            color:#f0fdf4;
+            font-size:clamp(1.45rem,2.2vw,1.9rem);
+            font-weight:800;
+            line-height:1.15;
+            letter-spacing:-.035em;
+            overflow-wrap:anywhere;
+        }
+
+        .resumo-card .resumo-unidade {
+            display:inline-block;
+            margin-left:5px;
+            color:#86efac;
+            font-size:.78rem;
+            font-weight:700;
+            letter-spacing:0;
+        }
+
+        @media(max-width:900px) {
+            .resumo-grade-cards {
+                grid-template-columns:repeat(2,minmax(0,1fr));
+            }
+        }
+
+        @media(max-width:560px) {
             .modal-conteudo {
                 padding:14px;
             }
@@ -132,12 +229,60 @@
             .modal-topo {
                 flex-direction:column;
             }
+
+            .resumo-grade-cards {
+                grid-template-columns:repeat(2,minmax(0,1fr));
+                gap:9px;
+            }
+
+            .resumo-card {
+                min-height:105px;
+                padding:14px 12px;
+                gap:12px;
+                border-radius:12px;
+            }
+
+            .resumo-card span {
+                font-size:.74rem;
+            }
+
+            .resumo-card strong {
+                font-size:1.4rem;
+            }
+
+            .resumo-card .resumo-unidade {
+                font-size:.7rem;
+            }
         }
 
         @media print {
             .no-print,
             #modal-detalhamento {
                 display:none !important;
+            }
+
+            .resumo-card {
+                background:#fff !important;
+                border:1px solid #b8c8bd !important;
+                box-shadow:none !important;
+                break-inside:avoid;
+            }
+
+            .resumo-card span {
+                color:#475569 !important;
+            }
+
+            .resumo-card strong {
+                color:#14532d !important;
+            }
+
+            .resumo-card .resumo-unidade {
+                color:#166534 !important;
+            }
+
+            .resumo-card::before {
+                print-color-adjust:exact;
+                -webkit-print-color-adjust:exact;
             }
         }
     </style>
@@ -278,6 +423,114 @@
 </dialog>
 
 <script>
+    /*
+     * Ajusta somente a apresentação do resumo.
+     * Os cálculos originais do plantio e dos gráficos são preservados.
+     */
+    (function () {
+        const area = document.getElementById('painel-geral');
+
+        if (!area) return;
+
+        function arredondarGemas(card) {
+            if (card.dataset.rounded === 'true') return;
+
+            const rotulo = card.querySelector('span');
+            const valor = card.querySelector('strong');
+
+            if (!rotulo || !valor) return;
+
+            const nome = rotulo.textContent.trim();
+
+            const indicadoresInteiros = [
+                'Gemas viáveis',
+                'Danos mecânicos',
+                'Danos por broca'
+            ];
+
+            if (!indicadoresInteiros.includes(nome)) return;
+
+            const texto = valor.textContent.trim();
+            const correspondencia = texto.match(/^(-?[\d.]+(?:,\d+)?)(.*)$/);
+
+            if (!correspondencia) {
+                card.dataset.rounded = 'true';
+                return;
+            }
+
+            const numero = Number(
+                correspondencia[1]
+                    .replace(/\./g, '')
+                    .replace(',', '.')
+            );
+
+            if (!Number.isFinite(numero)) return;
+
+            valor.textContent =
+                Math.round(numero).toLocaleString('pt-BR') +
+                correspondencia[2];
+
+            card.dataset.rounded = 'true';
+        }
+
+        function ajustarResumo() {
+            /* Remove a explicação da fórmula de TMH. */
+            area.querySelectorAll('.resumo-nota').forEach(elemento => {
+                elemento.remove();
+            });
+
+            /* Remove toda a seção de composição percentual. */
+            area.querySelectorAll('.resumo-percentuais').forEach(elemento => {
+                elemento.remove();
+            });
+
+            /* Transforma cada resultado em um card independente. */
+            const grade = area.querySelector('.resumo-grade');
+
+            if (!grade) return;
+
+            grade.classList.add('resumo-grade-cards');
+
+            grade.querySelectorAll('.resumo-item').forEach(card => {
+                card.classList.add('resumo-card');
+
+                const valor = card.querySelector('strong');
+
+                if (valor && !valor.dataset.unitFormatted) {
+                    const texto = valor.textContent.trim();
+                    const correspondencia = texto.match(/^(.*?)(\s+)(m|cm|t\/ha|gemas)$/);
+
+                    if (correspondencia) {
+                        valor.innerHTML =
+                            '<span class="resumo-valor-numero">' +
+                            correspondencia[1] +
+                            '</span>' +
+                            '<small class="resumo-unidade">' +
+                            correspondencia[3] +
+                            '</small>';
+
+                        valor.dataset.unitFormatted = 'true';
+                    }
+                }
+
+                arredondarGemas(card);
+            });
+        }
+
+        /*
+         * O relatório é montado dinamicamente pelo plantio.js.
+         * O observador reaplica o layout sempre que os dados são atualizados.
+         */
+        const observador = new MutationObserver(ajustarResumo);
+
+        observador.observe(area, {
+            childList: true,
+            subtree: true
+        });
+
+        ajustarResumo();
+    })();
+
     document.addEventListener('click', function (event) {
         const modal = document.getElementById('modal-detalhamento');
 
