@@ -41,7 +41,7 @@
 
         <p class="muted">
             Lançamento offline, GPS, médias por talhão,
-            relatórios e mapa de calor.
+            relatórios, configuração de parâmetros e mapa de calor.
         </p>
 
         <div class="navcards" style="margin-top:18px">
@@ -58,7 +58,12 @@
 
             <a class="navcard" href="plantio/relatorios.html">
                 <b>📑 Relatórios</b>
-                <p>Consulta, impressão e exportação CSV.</p>
+                <p>Gráficos de distribuição das avaliações, consulta, impressão e exportação CSV.</p>
+            </a>
+
+            <a class="navcard" href="plantio/configurar_faixas.html">
+                <b>⚙️ Configurar faixas de qualidade</b>
+                <p>Baixar o modelo Excel, preencher ou importar os limites de qualidade dos indicadores do Plantio.</p>
             </a>
 
             <a class="navcard" href="plantio/mapa_calor.html">
@@ -91,9 +96,6 @@
     }
 
     try {
-
-        // CONFIGURAÇÃO SUPABASE
-        // Chave conferida com dashboard.html e index.html.
 
         const SUPABASE_URL =
             'https://keiydgyountsuzjybsng.supabase.co';
