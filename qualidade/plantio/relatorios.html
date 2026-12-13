@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -10,7 +11,136 @@
     <title>Relatórios de Plantio | Agro Intelligence</title>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script defer src="plantio.js?v=3"></script>
+    <script defer src="plantio.js?v=4"></script>
+
+    <style>
+        .acoes-relatorio {
+            display:flex;
+            justify-content:flex-end;
+            align-items:center;
+            gap:10px;
+            flex-wrap:wrap;
+            margin-top:22px;
+        }
+
+        .btn-detalhamento {
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+            min-height:44px;
+            padding:10px 18px;
+            border:0;
+            border-radius:10px;
+            background:#176b45;
+            color:#fff;
+            font-weight:700;
+            cursor:pointer;
+        }
+
+        .btn-detalhamento:hover {
+            filter:brightness(1.08);
+        }
+
+        .modal-detalhamento {
+            width:min(1200px, calc(100% - 28px));
+            max-width:1200px;
+            max-height:88vh;
+            padding:0;
+            border:1px solid #d8e2dc;
+            border-radius:16px;
+            color:inherit;
+            background:#fff;
+            box-shadow:0 20px 70px rgba(0,0,0,.28);
+        }
+
+        .modal-detalhamento::backdrop {
+            background:rgba(10,25,18,.68);
+        }
+
+        .modal-conteudo {
+            padding:22px;
+        }
+
+        .modal-topo {
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap:16px;
+            margin-bottom:16px;
+        }
+
+        .modal-topo h2 {
+            margin:0 0 6px;
+        }
+
+        .modal-topo p {
+            margin:0;
+            color:#64748b;
+        }
+
+        .modal-acoes {
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            margin:16px 0;
+        }
+
+        .modal-tabela {
+            max-height:58vh;
+            overflow:auto;
+            border:1px solid #e2e8f0;
+            border-radius:10px;
+        }
+
+        .modal-tabela table {
+            width:100%;
+            min-width:1150px;
+            border-collapse:collapse;
+        }
+
+        .modal-tabela th {
+            position:sticky;
+            top:0;
+            z-index:1;
+            background:#edf4ef;
+        }
+
+        .modal-tabela th,
+        .modal-tabela td {
+            padding:10px 12px;
+            border-bottom:1px solid #e5e7eb;
+            text-align:left;
+            white-space:nowrap;
+        }
+
+        .btn-fechar {
+            border:1px solid #cbd5e1;
+            background:#fff;
+            color:#334155;
+            border-radius:9px;
+            padding:8px 12px;
+            cursor:pointer;
+            font-weight:700;
+        }
+
+        @media(max-width:640px) {
+            .modal-conteudo {
+                padding:14px;
+            }
+
+            .modal-topo {
+                flex-direction:column;
+            }
+        }
+
+        @media print {
+            .no-print,
+            #modal-detalhamento {
+                display:none !important;
+            }
+        }
+    </style>
 </head>
 
 <body data-page="relatorios">
@@ -47,32 +177,91 @@
         </div>
 
         <div class="acoes-relatorio no-print">
-            <button class="btn primary" onclick="PlantioAI.csv()">
-                Exportar CSV
-            </button>
-
-            <button class="btn ghost" onclick="window.print()">
+            <button class="btn ghost" type="button" onclick="window.print()">
                 Imprimir / PDF
             </button>
         </div>
 
     </section>
 
-    <section class="panel painel-detalhamento">
-        <div class="titulo-detalhamento">
+    <section class="acoes-relatorio no-print" aria-label="Detalhamento das avaliações">
+        <button
+            class="btn-detalhamento"
+            type="button"
+            onclick="PlantioAI.abrirDetalhamento()">
+
+            ☷ Ver detalhamento das avaliações
+
+        </button>
+    </section>
+
+</main>
+
+<dialog
+    id="modal-detalhamento"
+    class="modal-detalhamento"
+    aria-labelledby="titulo-modal-detalhamento">
+
+    <div class="modal-conteudo">
+
+        <div class="modal-topo">
             <div>
-                <h2>Detalhamento das avaliações</h2>
-                <p class="sub">
+                <h2 id="titulo-modal-detalhamento">
+                    Detalhamento das avaliações
+                </h2>
+
+                <p>
                     Registros individuais utilizados nos cálculos do painel.
                 </p>
+
+                <p
+                    id="total-detalhes"
+                    style="margin-top:6px;font-weight:700;color:#176b45">
+
+                    Carregando registros…
+
+                </p>
             </div>
+
+            <button
+                class="btn-fechar"
+                type="button"
+                onclick="PlantioAI.fecharDetalhamento()">
+
+                Fechar ✕
+
+            </button>
         </div>
 
-        <div class="table-wrap">
+        <div class="modal-acoes no-print">
+
+            <button
+                class="btn-detalhamento"
+                type="button"
+                onclick="PlantioAI.csv()">
+
+                ↓ Baixar dados (CSV)
+
+            </button>
+
+            <button
+                class="btn-fechar"
+                type="button"
+                onclick="PlantioAI.fecharDetalhamento()">
+
+                Fechar janela
+
+            </button>
+
+        </div>
+
+        <div class="modal-tabela">
+
             <table>
                 <thead>
                     <tr>
                         <th>Data</th>
+                        <th>Fazenda</th>
                         <th>Bloco / Talhão</th>
                         <th>Plantio</th>
                         <th>Sulco cm</th>
@@ -83,21 +272,33 @@
                         <th>Danos broca</th>
                         <th>Gemas viáveis</th>
                         <th>Peso kg</th>
+                        <th>Sincronização</th>
                     </tr>
                 </thead>
 
                 <tbody id="relatorio-linhas">
                     <tr>
-                        <td colspan="11" class="empty">
+                        <td colspan="13" class="empty">
                             Carregando avaliações…
                         </td>
                     </tr>
                 </tbody>
             </table>
-        </div>
-    </section>
 
-</main>
+        </div>
+
+    </div>
+</dialog>
+
+<script>
+    document.addEventListener('click', function (event) {
+        const modal = document.getElementById('modal-detalhamento');
+
+        if (modal && event.target === modal) {
+            PlantioAI.fecharDetalhamento();
+        }
+    });
+</script>
 
 </body>
 </html>
