@@ -56,9 +56,27 @@
     return tudo;
   }
 
+  async function garantirSessao() {
+    const r = await sb.auth.getSession();
+    if (r.data && r.data.session) return r.data.session;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!/auth|supabase|sb-/i.test(k)) continue;
+        let o; try { o = JSON.parse(localStorage.getItem(k)); } catch (_) { continue; }
+        const t = o && (o.currentSession || o);
+        if (t && t.access_token && t.refresh_token) {
+          const x = await sb.auth.setSession({ access_token: t.access_token, refresh_token: t.refresh_token });
+          if (x.data && x.data.session) return x.data.session;
+        }
+      }
+    } catch (e) { console.warn('[GraficosFaixas] sessão:', e); }
+    return null;
+  }
+
   async function descobrirCliente() {
     try { const { data, error } = await sb.rpc('agro_cliente_id'); if (!error && data) return String(data); } catch (_) {}
-    const { data: { session } } = await sb.auth.getSession();
+    const session = await garantirSessao();
     if (!session) return null;
     const w = (session.user.email || '').replace(/@app\.ndvi$/i, '');
     const { data: u } = await sb.from('usuarios').select('cliente_id').eq('whatsapp', w).maybeSingle();
@@ -72,8 +90,8 @@
     const raiz = $('gf-root');
     raiz.textContent = 'Carregando gráficos…';
     try {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) throw new Error('Faça login para ver os gráficos.');
+      const session = await garantirSessao();
+      if (!session) throw new Error('Sessão não encontrada. Saia do sistema, entre novamente e abra os Relatórios de novo.');
       cliente = await descobrirCliente();
       if (!cliente) throw new Error('Não foi possível identificar o cliente deste usuário.');
 
@@ -91,7 +109,8 @@
         const nome = [a.codigo_bloco, a.codigo_talhao].filter(Boolean).join('-') || String(a.talhao_id || '—');
         return { ...a, __nome: nome, __t: String(a.talhao_id || nome) };
       });
-    } catch (e) { erro = e.message || String(e); }
+    } catch (e) { erro = e.message || String(e); console.error('[GraficosFaixas]', e); }
+    console.log('[GraficosFaixas] cliente=', cliente, '| avaliações=', avaliacoes.length, '| faixas=', Object.keys(faixas));
     montar();
   }
 
@@ -113,7 +132,8 @@
       </div>
       <p class="gf-info" id="gf-info"></p>
       <div class="gf-grid" id="gf-grid"></div>
-      <div class="gf-leg">${BANDAS.map((b) => `<span><i style="background:${b.cor}"></i>${b.nome}</span>`).join('')}</div>`;
+      <div class="gf-leg">${BANDAS.map((b) => `<span><i style="background:${b.cor}"></i>${b.nome}</span>`).join('')}</div>
+      <p class="gf-diag">Diagnóstico: ${avaliacoes.length} avaliação(ões) lida(s) · ${Object.keys(faixas).length} de 5 indicador(es) com faixas configuradas.</p>`;
     $('gf-talhao').addEventListener('change', desenhar);
     $('gf-atualizar').addEventListener('click', carregar);
     sincronizarComFiltroExistente(true);
@@ -137,6 +157,10 @@
     $('gf-info').textContent = `${base.length} avaliação(ões) ${tid ? 'no talhão selecionado' : 'em todos os talhões'}.`;
     const grid = $('gf-grid');
     if (!base.length) { grid.innerHTML = '<p class="gf-vazio">Ainda não há avaliações sincronizadas para este filtro.</p>'; return; }
+    if (!Object.keys(faixas).length) {
+      grid.innerHTML = '<p class="gf-vazio"><b>Nenhuma faixa configurada ainda.</b> Importe a planilha de faixas para ver os gráficos: <a href="configurar_faixas.html">Configurar faixas</a>.</p>';
+      return;
+    }
     grid.innerHTML = INDICADORES.map((ind) => cartao(ind, base)).join('');
   }
 
@@ -180,7 +204,7 @@
 .gf-val{font-size:.78rem;line-height:1.25;margin-bottom:4px}.gf-val b{display:block;font-size:.95rem}.gf-val span{opacity:.75}
 .gf-bar{width:70%;max-width:46px;border-radius:6px 6px 0 0}
 .gf-nome{font-size:.68rem;font-weight:700;margin-top:6px;line-height:1.2}.gf-rng{font-size:.66rem;opacity:.7;margin-bottom:2px}
-.gf-foot{margin:10px 0 0;font-size:.78rem;opacity:.75}
+.gf-foot{margin:10px 0 0;font-size:.78rem;opacity:.75}.gf-diag{margin:10px 0 0;font-size:.7rem;opacity:.55}
 .gf-vazio,.gf-erro{margin:6px 0;font-size:.88rem;opacity:.85}.gf-erro{color:#ef4444;opacity:1}
 .gf-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:.78rem;opacity:.85}.gf-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 @media(max-width:480px){.gf-grid{grid-template-columns:1fr}.gf-nome{font-size:.6rem}}`;
