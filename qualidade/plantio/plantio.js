@@ -3,7 +3,7 @@
 'use strict';
 
 const URL_SB = 'https://keiydgyountsuzjybsng.supabase.co';
-const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJrZWl5ZGd5b3VudHN1emp5YnNuZyIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzgyNTg2NTE5LCJleHAiOjIwOTgxNjI1MTl9.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
+const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJrZWl5ZGd5b3VudHN1c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
 
 const DB = 'agro_intelligence_offline';
 const STORE = 'dados';
