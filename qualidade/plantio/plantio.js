@@ -1,4 +1,3 @@
-
 (function () {
 'use strict';
 
@@ -88,7 +87,9 @@ function esc(s) {
 
 function numero(v) {
     if (v === null || v === undefined || v === '') return null;
+
     const n = Number(v);
+
     return Number.isFinite(n) ? n : null;
 }
 
@@ -239,6 +240,7 @@ async function init() {
         }
 
         ctx.talhoes = talhoes || [];
+
         await put('contexto', ctx);
 
     } else {
@@ -250,6 +252,7 @@ async function init() {
     }
 
     const nome = document.getElementById('cliente-nome');
+
     if (nome) nome.textContent = ctx.nome || '';
 
     if ('serviceWorker' in navigator) {
@@ -282,6 +285,7 @@ function talhao(id) {
 
 function fillTalhoes() {
     const s = document.getElementById('talhao_id');
+
     if (!s || !ctx) return;
 
     s.innerHTML =
@@ -348,6 +352,7 @@ async function submit(e) {
     }
 
     const b = f.querySelector('[type=submit]');
+
     if (b) b.disabled = true;
 
     try {
@@ -380,6 +385,7 @@ async function submit(e) {
         f.reset();
 
         const data = document.getElementById('data_avaliacao');
+
         if (data) data.value = new Date().toISOString().slice(0, 10);
 
         status(
@@ -397,6 +403,7 @@ async function submit(e) {
 
     } finally {
         if (b) b.disabled = false;
+
         await updateBadge();
     }
 }
@@ -431,6 +438,7 @@ async function sync() {
 
     for (const x of pend) {
         const p = { ...x };
+
         delete p.__pending;
 
         const { error } = await sb
@@ -438,11 +446,16 @@ async function sync() {
             .upsert(p, { onConflict: 'local_id' });
 
         if (error) {
-            status('Registro preservado no aparelho. Falha ao sincronizar: ' + error.message, 'warn');
+            status(
+                'Registro preservado no aparelho. Falha ao sincronizar: ' + error.message,
+                'warn'
+            );
+
             continue;
         }
 
         x.__pending = false;
+
         await put('av:' + x.local_id, x);
     }
 
@@ -492,7 +505,10 @@ async function rows() {
 
     local.forEach((x, i) => {
         const chave = x.local_id || x.id || ('local-' + i);
-        if (x.__pending || !m.has(chave)) m.set(chave, x);
+
+        if (x.__pending || !m.has(chave)) {
+            m.set(chave, x);
+        }
     });
 
     return [...m.values()];
@@ -511,7 +527,9 @@ function valorGemasViaveis(x) {
     const mecanico = numero(x.gemas_danos_mecanicos);
     const broca = numero(x.gemas_danos_broca);
 
-    if (total === null || mecanico === null || broca === null) return null;
+    if (total === null || mecanico === null || broca === null) {
+        return null;
+    }
 
     return total - mecanico - broca;
 }
@@ -520,14 +538,19 @@ function valorIndicador(x, id) {
     switch (id) {
         case 'gemas_totais':
             return numero(x.gemas_totais);
+
         case 'gemas_viaveis':
             return valorGemasViaveis(x);
+
         case 'espacamento':
             return numero(x.espacamento_m);
+
         case 'cobricao':
             return numero(x.cobricao_cm);
+
         case 'profundidade_sulco':
             return numero(x.profundidade_sulco_cm);
+
         default:
             return null;
     }
@@ -565,22 +588,49 @@ async function refresh() {
         }
     }
 
-    if (page === 'resumo') summary(r);
-    if (page === 'relatorios') await report(r);
-    if (page === 'mapa') heat(r);
+    // A tela de resumo por talhão não recebe gráficos.
+    if (page === 'resumo') {
+        summary(r);
+    }
+
+    // Os cinco gráficos consolidados são exclusivos desta página.
+    if (page === 'relatorios') {
+        try {
+            await report(r);
+
+        } catch (e) {
+            console.error('Erro ao gerar relatório:', e);
+
+            const painel = document.getElementById('painel-geral');
+
+            if (painel) {
+                painel.innerHTML =
+                    '<div class="status error">' +
+                    'Não foi possível gerar os gráficos: ' +
+                    esc(e.message || String(e)) +
+                    '</div>';
+            }
+        }
+    }
+
+    if (page === 'mapa') {
+        heat(r);
+    }
 
     await updateBadge();
 }
 
 // =====================================================
-// RESUMO POR TALHÃO
+// RESUMO POR TALHÃO - SEM GRÁFICOS
 // =====================================================
 
 function summary(r) {
     const grupos = {};
 
     r.forEach(x => {
-        const chave = x.talhao_id || (x.codigo_bloco + '-' + x.codigo_talhao);
+        const chave = x.talhao_id ||
+            (x.codigo_bloco + '-' + x.codigo_talhao);
+
         (grupos[chave] ||= []).push(x);
     });
 
@@ -596,7 +646,7 @@ function summary(r) {
             '<td>' + fmt(media(a.map(x => x.cobricao_cm))) + ' cm</td>' +
             '<td>' + fmt(media(a.map(x => x.gemas_totais)), 0) + '</td>' +
             '<td>' + fmt(media(a.map(valorGemasViaveis)), 0) + '</td>' +
-            '<td>' + fmt(media(a.map(x => x.peso_kg)) ) + ' kg</td>' +
+            '<td>' + fmt(media(a.map(x => x.peso_kg))) + ' kg</td>' +
             '</tr>'
         ).join('') ||
         '<tr><td colspan="8" class="empty">Sem avaliações registradas.</td></tr>';
@@ -608,6 +658,7 @@ function summary(r) {
         ['total-pendentes', r.filter(x => x.__pending).length]
     ].forEach(([id, v]) => {
         const n = document.getElementById(id);
+
         if (n) n.textContent = v;
     });
 }
@@ -618,14 +669,40 @@ function summary(r) {
 
 async function report(registros) {
     const area = document.getElementById('painel-geral');
+
     if (!area) return;
 
     const indicadores = [
-        { id: 'gemas_totais', nome: 'Gemas totais', unidade: 'gemas', casas: 0 },
-        { id: 'gemas_viaveis', nome: 'Gemas viáveis', unidade: 'gemas', casas: 0 },
-        { id: 'espacamento', nome: 'Espaçamento', unidade: 'm', casas: 3 },
-        { id: 'cobricao', nome: 'Cobrição', unidade: 'cm', casas: 2 },
-        { id: 'profundidade_sulco', nome: 'Profundidade do sulco', unidade: 'cm', casas: 2 }
+        {
+            id: 'gemas_totais',
+            nome: 'Gemas totais',
+            unidade: 'gemas',
+            casas: 0
+        },
+        {
+            id: 'gemas_viaveis',
+            nome: 'Gemas viáveis',
+            unidade: 'gemas',
+            casas: 0
+        },
+        {
+            id: 'espacamento',
+            nome: 'Espaçamento',
+            unidade: 'm',
+            casas: 3
+        },
+        {
+            id: 'cobricao',
+            nome: 'Cobrição',
+            unidade: 'cm',
+            casas: 2
+        },
+        {
+            id: 'profundidade_sulco',
+            nome: 'Profundidade do sulco',
+            unidade: 'cm',
+            casas: 2
+        }
     ];
 
     let faixas = [];
@@ -634,7 +711,9 @@ async function report(registros) {
     if (sb && navigator.onLine) {
         const resposta = await sb
             .from('qualidade_faixas')
-            .select('indicador, limite_critico_inferior, ideal_minimo, ideal_maximo, limite_critico_superior, ativo')
+            .select(
+                'indicador, limite_critico_inferior, ideal_minimo, ideal_maximo, limite_critico_superior, ativo'
+            )
             .eq('cliente_id', ctx.cliente_id)
             .eq('modulo', 'plantio')
             .eq('ativo', true);
@@ -644,7 +723,10 @@ async function report(registros) {
     }
 
     const configuracoes = {};
-    faixas.forEach(f => configuracoes[f.indicador] = f);
+
+    faixas.forEach(f => {
+        configuracoes[f.indicador] = f;
+    });
 
     function limitesValidos(f) {
         if (!f) return false;
@@ -655,7 +737,9 @@ async function report(registros) {
         const cs = numero(f.limite_critico_superior);
 
         return [ci, imin, imax, cs].every(v => v !== null) &&
-            ci <= imin && imin <= imax && imax <= cs;
+            ci <= imin &&
+            imin <= imax &&
+            imax <= cs;
     }
 
     function classificar(v, f) {
@@ -668,6 +752,7 @@ async function report(registros) {
         if (v < imin) return 1;
         if (v <= imax) return 2;
         if (v <= cs) return 3;
+
         return 4;
     }
 
@@ -692,8 +777,15 @@ async function report(registros) {
 
     registros.forEach(x => {
         const talhaoInfo = talhao(x.talhao_id);
-        const fazenda = x.nome_fazenda || talhaoInfo?.nome_fazenda || 'Fazenda não identificada';
-        const chaveTalhao = x.talhao_id || (x.codigo_bloco + '-' + x.codigo_talhao);
+
+        const fazenda =
+            x.nome_fazenda ||
+            talhaoInfo?.nome_fazenda ||
+            'Fazenda não identificada';
+
+        const chaveTalhao =
+            x.talhao_id ||
+            (x.codigo_bloco + '-' + x.codigo_talhao);
 
         (gruposTalhao[chaveTalhao] ||= []).push(x);
         (gruposFazenda[fazenda] ||= []).push(x);
@@ -701,12 +793,18 @@ async function report(registros) {
 
     const fazendasIdentificadas = new Set(
         registros
-            .map(x => x.nome_fazenda || talhao(x.talhao_id)?.nome_fazenda)
+            .map(x =>
+                x.nome_fazenda ||
+                talhao(x.talhao_id)?.nome_fazenda
+            )
             .filter(Boolean)
     );
 
     const talhoesIdentificados = new Set(
-        registros.map(x => x.talhao_id || [x.codigo_bloco, x.codigo_talhao].join('-'))
+        registros.map(x =>
+            x.talhao_id ||
+            [x.codigo_bloco, x.codigo_talhao].join('-')
+        )
     );
 
     const totalPendentes = registros.filter(x => x.__pending).length;
@@ -715,9 +813,15 @@ async function report(registros) {
         <div class="painel-cabecalho">
             <div>
                 <h2>Visão geral do plantio</h2>
-                <p>Consolidado de todas as fazendas e talhões vinculados a este cliente.</p>
+                <p>
+                    Consolidado de todas as fazendas e talhões
+                    vinculados a este cliente.
+                </p>
             </div>
-            <span class="painel-atualizado">${registros.length} avaliações consideradas</span>
+
+            <span class="painel-atualizado">
+                ${registros.length} avaliações consideradas
+            </span>
         </div>
 
         <div class="kpis-gerais">
@@ -725,14 +829,17 @@ async function report(registros) {
                 <span>Fazendas avaliadas</span>
                 <strong>${fazendasIdentificadas.size}</strong>
             </article>
+
             <article class="kpi-geral">
                 <span>Talhões avaliados</span>
                 <strong>${talhoesIdentificados.size}</strong>
             </article>
+
             <article class="kpi-geral">
                 <span>Total de avaliações</span>
                 <strong>${registros.length}</strong>
             </article>
+
             <article class="kpi-geral">
                 <span>Pendentes de sincronização</span>
                 <strong>${totalPendentes}</strong>
@@ -741,22 +848,30 @@ async function report(registros) {
 
         <div class="titulo-graficos">
             <h2>Distribuição dos indicadores de qualidade</h2>
+
             <p>
-                Cada avaliação válida é classificada individualmente conforme os limites
-                configurados pelo cliente. O percentual é calculado sobre as avaliações
-                válidas daquele indicador.
+                Cada avaliação válida é classificada individualmente
+                conforme os limites configurados pelo cliente.
+                O percentual é calculado sobre as avaliações válidas
+                daquele indicador.
             </p>
         </div>
     `;
 
     if (erroFaixas) {
-        html += `<div class="status warn">Erro ao carregar as faixas configuradas: ${esc(erroFaixas.message)}</div>`;
+        html += `
+            <div class="status warn">
+                Erro ao carregar as faixas configuradas:
+                ${esc(erroFaixas.message)}
+            </div>
+        `;
     }
 
     html += '<div class="graficos-gerais">';
 
     indicadores.forEach(ind => {
         const faixa = configuracoes[ind.id];
+
         const valores = registros
             .map(x => valorIndicador(x, ind.id))
             .filter(v => v !== null);
@@ -766,20 +881,33 @@ async function report(registros) {
         if (!faixa || !limitesValidos(faixa)) {
             html += `
                 <article class="indicador-card">
+
                     <div class="indicador-topo">
                         <div>
                             <h3>${ind.nome}</h3>
-                            <p>${valores.length} avaliação(ões) com valor válido</p>
+                            <p>
+                                ${valores.length}
+                                avaliação(ões) com valor válido
+                            </p>
                         </div>
-                        <strong>${fmt(mediaIndicador, ind.casas)} ${ind.unidade}</strong>
+
+                        <strong>
+                            ${fmt(mediaIndicador, ind.casas)}
+                            ${ind.unidade}
+                        </strong>
                     </div>
+
                     <div class="sem-configuracao">
-                        ${!faixa
-                            ? 'Faixa ainda não configurada para este indicador.'
-                            : 'Os limites configurados precisam ser revisados.'}
+                        ${
+                            !faixa
+                                ? 'Faixa ainda não configurada para este indicador.'
+                                : 'Os limites configurados precisam ser revisados.'
+                        }
                     </div>
+
                 </article>
             `;
+
             return;
         }
 
@@ -792,45 +920,69 @@ async function report(registros) {
         const totalValidos = valores.length;
 
         const segmentos = contagem.map((qtd, i) => {
-            const percentual = totalValidos ? qtd / totalValidos * 100 : 0;
+            const percentual = totalValidos
+                ? qtd / totalValidos * 100
+                : 0;
 
             return `
-                <div class="segmento ${classesFaixas[i]}"
-                     style="width:${percentual}%"
-                     title="${nomesFaixas[i]}: ${qtd} (${fmt(percentual, 1)}%)">
+                <div
+                    class="segmento ${classesFaixas[i]}"
+                    style="width:${percentual}%"
+                    title="${nomesFaixas[i]}: ${qtd} (${fmt(percentual, 1)}%)">
                 </div>
             `;
         }).join('');
 
         const legenda = contagem.map((qtd, i) => {
-            const percentual = totalValidos ? qtd / totalValidos * 100 : 0;
+            const percentual = totalValidos
+                ? qtd / totalValidos * 100
+                : 0;
 
             return `
                 <div class="faixa-item">
+
                     <span class="faixa-cor ${classesFaixas[i]}"></span>
+
                     <div class="faixa-texto">
                         <span>${nomesFaixas[i]}</span>
-                        <strong>${qtd} <small>(${fmt(percentual, 1)}%)</small></strong>
+
+                        <strong>
+                            ${qtd}
+                            <small>(${fmt(percentual, 1)}%)</small>
+                        </strong>
                     </div>
+
                 </div>
             `;
         }).join('');
 
         html += `
             <article class="indicador-card">
+
                 <div class="indicador-topo">
                     <div>
                         <h3>${ind.nome}</h3>
-                        <p>${totalValidos} avaliação(ões) válidas</p>
+                        <p>
+                            ${totalValidos}
+                            avaliação(ões) válidas
+                        </p>
                     </div>
+
                     <div class="media-indicador">
-                        <strong>${fmt(mediaIndicador, ind.casas)}</strong>
+                        <strong>
+                            ${fmt(mediaIndicador, ind.casas)}
+                        </strong>
+
                         <small>${ind.unidade} · média</small>
                     </div>
                 </div>
 
                 <div class="barra-distribuicao">
-                    ${totalValidos ? segmentos : '<div class="sem-amostras">Sem amostras válidas</div>'}
+                    ${
+                        totalValidos
+                            ? segmentos
+                            : '<div class="sem-amostras">Sem amostras válidas</div>'
+                    }
                 </div>
 
                 <div class="legenda-faixas">
@@ -838,22 +990,44 @@ async function report(registros) {
                 </div>
 
                 <div class="limites-indicador">
-                    <span>Crítico inferior: ${fmt(faixa.limite_critico_inferior, ind.casas)}</span>
-                    <span>Ideal: ${fmt(faixa.ideal_minimo, ind.casas)} a ${fmt(faixa.ideal_maximo, ind.casas)}</span>
-                    <span>Crítico superior: ${fmt(faixa.limite_critico_superior, ind.casas)}</span>
+                    <span>
+                        Crítico inferior:
+                        ${fmt(faixa.limite_critico_inferior, ind.casas)}
+                    </span>
+
+                    <span>
+                        Ideal:
+                        ${fmt(faixa.ideal_minimo, ind.casas)}
+                        a
+                        ${fmt(faixa.ideal_maximo, ind.casas)}
+                    </span>
+
+                    <span>
+                        Crítico superior:
+                        ${fmt(faixa.limite_critico_superior, ind.casas)}
+                    </span>
                 </div>
+
             </article>
         `;
     });
 
     html += '</div>';
 
+    // =================================================
     // RESUMO POR FAZENDA
+    // =================================================
+
     html += `
         <div class="titulo-graficos">
             <h2>Resumo por fazenda</h2>
-            <p>Quantidade de avaliações e talhões avaliados em cada fazenda.</p>
+
+            <p>
+                Quantidade de avaliações e talhões avaliados
+                em cada fazenda.
+            </p>
         </div>
+
         <div class="table-wrap">
             <table>
                 <thead>
@@ -864,15 +1038,18 @@ async function report(registros) {
                         <th>Gemas viáveis (média)</th>
                     </tr>
                 </thead>
+
                 <tbody>
     `;
 
-    const fazendasOrdenadas = Object.entries(gruposFazenda).sort((a, b) =>
-        a[0].localeCompare(b[0], 'pt-BR')
+    const fazendasOrdenadas = Object.entries(gruposFazenda).sort(
+        (a, b) => a[0].localeCompare(b[0], 'pt-BR')
     );
 
     fazendasOrdenadas.forEach(([nome, itens]) => {
-        const talhoes = new Set(itens.map(x => x.talhao_id || x.codigo_talhao));
+        const talhoes = new Set(
+            itens.map(x => x.talhao_id || x.codigo_talhao)
+        );
 
         html += `
             <tr>
@@ -885,7 +1062,13 @@ async function report(registros) {
     });
 
     if (!fazendasOrdenadas.length) {
-        html += '<tr><td colspan="4" class="empty">Nenhuma avaliação encontrada.</td></tr>';
+        html += `
+            <tr>
+                <td colspan="4" class="empty">
+                    Nenhuma avaliação encontrada.
+                </td>
+            </tr>
+        `;
     }
 
     html += `
@@ -894,12 +1077,20 @@ async function report(registros) {
         </div>
     `;
 
+    // =================================================
     // RESUMO POR TALHÃO
+    // =================================================
+
     html += `
         <div class="titulo-graficos">
             <h2>Resumo por talhão</h2>
-            <p>Médias calculadas a partir das avaliações de cada talhão.</p>
+
+            <p>
+                Médias calculadas a partir das avaliações
+                de cada talhão.
+            </p>
         </div>
+
         <div class="table-wrap">
             <table>
                 <thead>
@@ -914,13 +1105,17 @@ async function report(registros) {
                         <th>Profundidade</th>
                     </tr>
                 </thead>
+
                 <tbody>
     `;
 
     Object.values(gruposTalhao).forEach(itens => {
         const primeiro = itens[0];
-        const fazenda = primeiro.nome_fazenda ||
-            talhao(primeiro.talhao_id)?.nome_fazenda || '—';
+
+        const fazenda =
+            primeiro.nome_fazenda ||
+            talhao(primeiro.talhao_id)?.nome_fazenda ||
+            '—';
 
         html += `
             <tr>
@@ -937,14 +1132,23 @@ async function report(registros) {
     });
 
     if (!Object.keys(gruposTalhao).length) {
-        html += '<tr><td colspan="8" class="empty">Nenhum talhão avaliado.</td></tr>';
+        html += `
+            <tr>
+                <td colspan="8" class="empty">
+                    Nenhum talhão avaliado.
+                </td>
+            </tr>
+        `;
     }
 
     html += '</tbody></table></div>';
 
     area.innerHTML = html;
 
-    // TABELA DETALHADA
+    // =================================================
+    // TABELA DETALHADA DAS AVALIAÇÕES
+    // =================================================
+
     const tabela = document.getElementById('relatorio-linhas');
 
     if (tabela) {
@@ -973,6 +1177,7 @@ async function report(registros) {
 
 function heat(r) {
     const e = document.getElementById('heatmap');
+
     if (!e) return;
 
     const pontos = r.filter(x =>
@@ -981,10 +1186,16 @@ function heat(r) {
     );
 
     const contador = document.getElementById('pontos-mapa');
-    if (contador) contador.textContent = pontos.length + ' pontos georreferenciados';
+
+    if (contador) {
+        contador.textContent =
+            pontos.length + ' pontos georreferenciados';
+    }
 
     if (!pontos.length) {
-        e.innerHTML = '<div class="empty">Sem avaliações georreferenciadas.</div>';
+        e.innerHTML =
+            '<div class="empty">Sem avaliações georreferenciadas.</div>';
+
         return;
     }
 
@@ -1000,12 +1211,19 @@ function heat(r) {
     const dx = maxLon - minLon || 0.00001;
 
     const dots = pontos.map(x => {
-        const xx = 30 + (Number(x.longitude) - minLon) / dx * 940;
-        const yy = 30 + (maxLat - Number(x.latitude)) / dy * 440;
+        const xx =
+            30 + (Number(x.longitude) - minLon) / dx * 940;
+
+        const yy =
+            30 + (maxLat - Number(x.latitude)) / dy * 440;
 
         const viaveis = valorGemasViaveis(x);
         const total = numero(x.gemas_totais);
-        const percentual = total && viaveis !== null ? viaveis / total : 0;
+
+        const percentual =
+            total && viaveis !== null
+                ? viaveis / total
+                : 0;
 
         const cor = percentual >= .8
             ? '#4ade80'
@@ -1016,7 +1234,9 @@ function heat(r) {
         return (
             '<circle cx="' + xx + '" cy="' + yy + '" r="19" fill="' + cor + '" opacity=".25"/>' +
             '<circle cx="' + xx + '" cy="' + yy + '" r="7" fill="' + cor + '">' +
-            '<title>' + esc(x.codigo_talhao) + ' | viáveis: ' + fmt(viaveis, 0) + '</title></circle>'
+            '<title>' + esc(x.codigo_talhao) +
+            ' | viáveis: ' + fmt(viaveis, 0) +
+            '</title></circle>'
         );
     }).join('');
 
@@ -1071,13 +1291,19 @@ async function csv() {
         'Longitude'
     ];
 
-    const conteudo = [cabecalhos, ...r.map(x =>
-        keys.map(k => k === 'gemas_viaveis'
-            ? (valorGemasViaveis(x) ?? '')
-            : (x[k] ?? '')
+    const conteudo = [
+        cabecalhos,
+        ...r.map(x =>
+            keys.map(k =>
+                k === 'gemas_viaveis'
+                    ? (valorGemasViaveis(x) ?? '')
+                    : (x[k] ?? '')
+            )
         )
-    )].map(a =>
-        a.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')
+    ].map(a =>
+        a.map(v =>
+            '"' + String(v).replace(/"/g, '""') + '"'
+        ).join(';')
     ).join('\r\n');
 
     const a = document.createElement('a');
@@ -1111,15 +1337,29 @@ window.PlantioAI = {
 document.addEventListener('DOMContentLoaded', () => {
     const f = document.getElementById('form-avaliacao');
 
-    if (f) f.addEventListener('submit', submit);
+    if (f) {
+        f.addEventListener('submit', submit);
+    }
 
     const d = document.getElementById('data_avaliacao');
 
-    if (d) d.value = new Date().toISOString().slice(0, 10);
+    if (d) {
+        d.value = new Date().toISOString().slice(0, 10);
+    }
 
     init().catch(e => {
         console.error('Erro ao iniciar Plantio:', e);
         status(e.message || String(e), 'error');
+
+        const painel = document.getElementById('painel-geral');
+
+        if (painel) {
+            painel.innerHTML =
+                '<div class="status error">' +
+                'Erro ao carregar o painel: ' +
+                esc(e.message || String(e)) +
+                '</div>';
+        }
     });
 });
 
