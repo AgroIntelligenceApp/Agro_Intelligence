@@ -3,7 +3,6 @@
 'use strict';
 
 const URL_SB = 'https://keiydgyountsuzjybsng.supabase.co';
-
 const KEY_SB = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
 
 const DB = 'agro_intelligence_offline';
@@ -18,7 +17,7 @@ let ctx = null;
 
 function openDB() {
     return new Promise((ok, no) => {
-        let r = indexedDB.open(DB, 1);
+        const r = indexedDB.open(DB, 1);
 
         r.onupgradeneeded = () => {
             if (!r.result.objectStoreNames.contains(STORE)) {
@@ -32,20 +31,20 @@ function openDB() {
 }
 
 async function get(k) {
-    let d = await openDB();
+    const d = await openDB();
 
     return new Promise((ok, no) => {
-        let r = d.transaction(STORE).objectStore(STORE).get(k);
+        const r = d.transaction(STORE).objectStore(STORE).get(k);
         r.onsuccess = () => ok(r.result?.value ?? null);
         r.onerror = () => no(r.error);
     });
 }
 
 async function put(k, v) {
-    let d = await openDB();
+    const d = await openDB();
 
     return new Promise((ok, no) => {
-        let r = d.transaction(STORE, 'readwrite')
+        const r = d.transaction(STORE, 'readwrite')
             .objectStore(STORE)
             .put({ key: k, value: v });
 
@@ -55,10 +54,10 @@ async function put(k, v) {
 }
 
 async function all() {
-    let d = await openDB();
+    const d = await openDB();
 
     return new Promise((ok, no) => {
-        let r = d.transaction(STORE).objectStore(STORE).getAll();
+        const r = d.transaction(STORE).objectStore(STORE).getAll();
         r.onsuccess = () => ok(r.result.map(x => x.value));
         r.onerror = () => no(r.error);
     });
@@ -69,7 +68,7 @@ async function all() {
 // =====================================================
 
 function status(m, t = '') {
-    let e = document.getElementById('status');
+    const e = document.getElementById('status');
 
     if (e) {
         e.textContent = m;
@@ -85,6 +84,31 @@ function esc(s) {
         '"': '&quot;',
         "'": '&#39;'
     }[c]));
+}
+
+function numero(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+}
+
+function fmt(n, d = 2) {
+    if (n === null || n === undefined || !Number.isFinite(Number(n))) {
+        return '—';
+    }
+
+    return Number(n).toLocaleString('pt-BR', {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
+    });
+}
+
+function media(valores) {
+    const validos = valores.map(numero).filter(v => v !== null);
+
+    return validos.length
+        ? validos.reduce((a, b) => a + b, 0) / validos.length
+        : null;
 }
 
 // =====================================================
@@ -135,9 +159,7 @@ async function identificarCliente(session) {
     }
 
     if (!clienteId) {
-        throw new Error(
-            'Cliente não identificado. O WhatsApp do login não encontrou vínculo nas tabelas usuarios ou clientes.'
-        );
+        throw new Error('Cliente não identificado. Verifique o vínculo do WhatsApp.');
     }
 
     const { data: cliente, error: erroPermissao } = await sb
@@ -147,7 +169,7 @@ async function identificarCliente(session) {
         .single();
 
     if (erroPermissao) {
-        throw new Error('Não foi possível validar o cadastro do cliente: ' + erroPermissao.message);
+        throw new Error('Não foi possível validar o cadastro: ' + erroPermissao.message);
     }
 
     if (!cliente) {
@@ -197,7 +219,7 @@ async function init() {
         }
 
         if (!cached) {
-            throw new Error('Faça login na plataforma com internet antes de iniciar a coleta offline.');
+            throw new Error('Faça login com internet antes de iniciar a coleta offline.');
         }
 
         ctx = cached;
@@ -221,7 +243,7 @@ async function init() {
 
     } else {
         if (!cached) {
-            throw new Error('Contexto do cliente ainda não armazenado. Abra os lançamentos com internet antes de ir ao campo.');
+            throw new Error('Contexto do cliente não armazenado neste aparelho.');
         }
 
         ctx = cached;
@@ -234,20 +256,20 @@ async function init() {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    updateBadge();
     await sync();
     await refresh();
 
     window.addEventListener('online', async () => {
         try {
-            await init();
+            await sync();
+            await refresh();
             status('Conexão restabelecida. Dados atualizados.', 'ok');
         } catch (e) {
             status(e.message, 'error');
         }
     });
 
-    status('Cliente identificado. Lançamentos disponíveis.', 'ok');
+    status('Cliente identificado. Dados carregados.', 'ok');
 }
 
 // =====================================================
@@ -259,7 +281,7 @@ function talhao(id) {
 }
 
 function fillTalhoes() {
-    let s = document.getElementById('talhao_id');
+    const s = document.getElementById('talhao_id');
     if (!s || !ctx) return;
 
     s.innerHTML =
@@ -289,7 +311,7 @@ function gps() {
             e => no(new Error(
                 e.code === 1
                     ? 'Permita o acesso à localização.'
-                    : 'Não foi possível obter GPS. Verifique a localização e tente novamente.'
+                    : 'Não foi possível obter GPS. Verifique a localização.'
             )),
             {
                 enableHighAccuracy: true,
@@ -307,22 +329,26 @@ function gps() {
 async function submit(e) {
     e.preventDefault();
 
-    let f = e.currentTarget;
-    let fd = new FormData(f);
-    let t = talhao(fd.get('talhao_id'));
+    const f = e.currentTarget;
+    const fd = new FormData(f);
+    const t = talhao(fd.get('talhao_id'));
 
     if (!t) return status('Selecione o talhão.', 'error');
 
-    const total = +fd.get('gemas_totais');
-    const mec = +fd.get('gemas_danos_mecanicos');
-    const broca = +fd.get('gemas_danos_broca');
+    const total = numero(fd.get('gemas_totais'));
+    const mec = numero(fd.get('gemas_danos_mecanicos'));
+    const broca = numero(fd.get('gemas_danos_broca'));
+
+    if (total === null || mec === null || broca === null) {
+        return status('Preencha os campos de gemas e danos.', 'error');
+    }
 
     if (mec + broca > total) {
         return status('Danos não podem superar o total de gemas.', 'error');
     }
 
-    let b = f.querySelector('[type=submit]');
-    b.disabled = true;
+    const b = f.querySelector('[type=submit]');
+    if (b) b.disabled = true;
 
     try {
         status('Capturando coordenadas GPS…');
@@ -337,13 +363,13 @@ async function submit(e) {
             codigo_talhao: t.codigo_talhao,
             data_avaliacao: fd.get('data_avaliacao'),
             tipo_plantio: fd.get('tipo_plantio'),
-            profundidade_sulco_cm: +fd.get('profundidade_sulco_cm'),
-            espacamento_m: +fd.get('espacamento_m'),
-            cobricao_cm: +fd.get('cobricao_cm'),
+            profundidade_sulco_cm: numero(fd.get('profundidade_sulco_cm')),
+            espacamento_m: numero(fd.get('espacamento_m')),
+            cobricao_cm: numero(fd.get('cobricao_cm')),
             gemas_totais: total,
             gemas_danos_mecanicos: mec,
             gemas_danos_broca: broca,
-            peso_kg: +fd.get('peso_kg'),
+            peso_kg: numero(fd.get('peso_kg')),
             latitude: p.latitude,
             longitude: p.longitude,
             __pending: true
@@ -353,12 +379,12 @@ async function submit(e) {
 
         f.reset();
 
-        document.getElementById('data_avaliacao').value =
-            new Date().toISOString().slice(0, 10);
+        const data = document.getElementById('data_avaliacao');
+        if (data) data.value = new Date().toISOString().slice(0, 10);
 
         status(
             navigator.onLine
-                ? 'Avaliação salva localmente. Sincronizando…'
+                ? 'Avaliação salva. Sincronizando…'
                 : 'Avaliação salva neste aparelho. Será enviada quando houver internet.',
             'ok'
         );
@@ -370,7 +396,7 @@ async function submit(e) {
         status(err.message || String(err), 'error');
 
     } finally {
-        b.disabled = false;
+        if (b) b.disabled = false;
         await updateBadge();
     }
 }
@@ -383,14 +409,17 @@ async function updateBadge() {
     const e = document.getElementById('sync-count');
 
     if (e) {
-        const n = (await all()).filter(x => x?.__pending).length;
-        e.textContent = n + ' pendente(s)';
-        e.className = 'pill ' + (n ? 'pending' : '');
+        const pendentes = (await all()).filter(x =>
+            x?.__pending && (!ctx || x.cliente_id === ctx.cliente_id)
+        ).length;
+
+        e.textContent = pendentes + ' pendente(s)';
+        e.className = 'pill ' + (pendentes ? 'pending' : '');
     }
 }
 
 // =====================================================
-// SINCRONIZAÇÃO COM SUPABASE
+// SINCRONIZAÇÃO
 // =====================================================
 
 async function sync() {
@@ -401,7 +430,7 @@ async function sync() {
     );
 
     for (const x of pend) {
-        let p = { ...x };
+        const p = { ...x };
         delete p.__pending;
 
         const { error } = await sb
@@ -426,61 +455,82 @@ async function sync() {
 
 async function rows() {
     const local = (await all()).filter(x =>
-        x?.local_id && x.cliente_id === ctx.cliente_id
+        x?.local_id && ctx && x.cliente_id === ctx.cliente_id
     );
 
     if (!sb || !navigator.onLine) return local;
 
-    const { data, error } = await sb
-        .from('avaliacoes_plantio')
-        .select('*')
-        .eq('cliente_id', ctx.cliente_id)
-        .order('data_avaliacao', { ascending: false })
-        .limit(5000);
+    let remotos = [];
+    const tamanhoPagina = 1000;
 
-    if (error) {
-        status('Exibindo registros locais: ' + error.message, 'warn');
-        return local;
+    for (let inicio = 0; ; inicio += tamanhoPagina) {
+        const fim = inicio + tamanhoPagina - 1;
+
+        const { data, error } = await sb
+            .from('avaliacoes_plantio')
+            .select('*')
+            .eq('cliente_id', ctx.cliente_id)
+            .order('data_avaliacao', { ascending: false })
+            .range(inicio, fim);
+
+        if (error) {
+            status('Exibindo registros locais: ' + error.message, 'warn');
+            return local;
+        }
+
+        remotos = remotos.concat(data || []);
+
+        if (!data || data.length < tamanhoPagina) break;
     }
 
-    const m = new Map((data || []).map(x => [x.local_id, x]));
+    const m = new Map();
 
-    local.forEach(x => {
-        if (x.__pending || !m.has(x.local_id)) m.set(x.local_id, x);
+    remotos.forEach((x, i) => {
+        const chave = x.local_id || x.id || ('remoto-' + i);
+        m.set(chave, x);
+    });
+
+    local.forEach((x, i) => {
+        const chave = x.local_id || x.id || ('local-' + i);
+        if (x.__pending || !m.has(chave)) m.set(chave, x);
     });
 
     return [...m.values()];
 }
 
 // =====================================================
-// CÁLCULOS GERAIS
+// CÁLCULOS
 // =====================================================
 
-function avg(a, k) {
-    let v = a
-        .map(x => x[k])
-        .filter(x => x !== null && x !== undefined && x !== '')
-        .map(Number)
-        .filter(Number.isFinite);
-
-    return v.length ? v.reduce((s, n) => s + n, 0) / v.length : 0;
-}
-
-function fmt(n, d = 2) {
-    return Number(n || 0).toLocaleString('pt-BR', {
-        minimumFractionDigits: d,
-        maximumFractionDigits: d
-    });
-}
-
 function valorGemasViaveis(x) {
-    if (x.gemas_viaveis !== null && x.gemas_viaveis !== undefined) {
-        return Number(x.gemas_viaveis);
-    }
+    const salvo = numero(x.gemas_viaveis);
 
-    return Number(x.gemas_totais || 0) -
-        Number(x.gemas_danos_mecanicos || 0) -
-        Number(x.gemas_danos_broca || 0);
+    if (salvo !== null) return salvo;
+
+    const total = numero(x.gemas_totais);
+    const mecanico = numero(x.gemas_danos_mecanicos);
+    const broca = numero(x.gemas_danos_broca);
+
+    if (total === null || mecanico === null || broca === null) return null;
+
+    return total - mecanico - broca;
+}
+
+function valorIndicador(x, id) {
+    switch (id) {
+        case 'gemas_totais':
+            return numero(x.gemas_totais);
+        case 'gemas_viaveis':
+            return valorGemasViaveis(x);
+        case 'espacamento':
+            return numero(x.espacamento_m);
+        case 'cobricao':
+            return numero(x.cobricao_cm);
+        case 'profundidade_sulco':
+            return numero(x.profundidade_sulco_cm);
+        default:
+            return null;
+    }
 }
 
 // =====================================================
@@ -490,13 +540,13 @@ function valorGemasViaveis(x) {
 async function refresh() {
     if (!ctx) return;
 
-    let r = await rows();
-    let page = document.body.dataset.page;
+    const r = await rows();
+    const page = document.body.dataset.page;
 
     if (page === 'lancamentos') {
         fillTalhoes();
 
-        let e = document.getElementById('recentes');
+        const e = document.getElementById('recentes');
 
         if (e) {
             e.innerHTML = r.slice(0, 8).map(x =>
@@ -504,7 +554,7 @@ async function refresh() {
                 '<td>' + esc(x.data_avaliacao) + '</td>' +
                 '<td>' + esc(x.codigo_bloco) + ' / ' + esc(x.codigo_talhao) + '</td>' +
                 '<td>' + esc(x.tipo_plantio) + '</td>' +
-                '<td>' + valorGemasViaveis(x) + '</td>' +
+                '<td>' + fmt(valorGemasViaveis(x), 0) + '</td>' +
                 '<td>' +
                 (x.__pending
                     ? '<span class="pill pending">Pendente</span>'
@@ -527,28 +577,26 @@ async function refresh() {
 // =====================================================
 
 function summary(r) {
-    let g = {};
+    const grupos = {};
 
-    r.forEach(x => (g[x.talhao_id] ??= []).push(x));
+    r.forEach(x => {
+        const chave = x.talhao_id || (x.codigo_bloco + '-' + x.codigo_talhao);
+        (grupos[chave] ||= []).push(x);
+    });
 
-    let e = document.getElementById('resumo-talhoes');
+    const e = document.getElementById('resumo-talhoes');
 
     if (e) {
-        e.innerHTML = Object.values(g).map(a =>
+        e.innerHTML = Object.values(grupos).map(a =>
             '<tr>' +
             '<td>' + esc(a[0].codigo_bloco) + ' / ' + esc(a[0].codigo_talhao) + '</td>' +
             '<td>' + a.length + '</td>' +
-            '<td>' + fmt(avg(a, 'profundidade_sulco_cm')) + ' cm</td>' +
-            '<td>' + fmt(avg(a, 'espacamento_m'), 3) + ' m</td>' +
-            '<td>' + fmt(avg(a, 'cobricao_cm')) + ' cm</td>' +
-            '<td>' + fmt(avg(a, 'gemas_totais'), 0) + '</td>' +
-            '<td>' + fmt(
-                avg(a, 'gemas_viaveis') ||
-                avg(a, 'gemas_totais') -
-                avg(a, 'gemas_danos_mecanicos') -
-                avg(a, 'gemas_danos_broca'), 0
-            ) + '</td>' +
-            '<td>' + fmt(avg(a, 'peso_kg')) + ' kg</td>' +
+            '<td>' + fmt(media(a.map(x => x.profundidade_sulco_cm))) + ' cm</td>' +
+            '<td>' + fmt(media(a.map(x => x.espacamento_m)), 3) + ' m</td>' +
+            '<td>' + fmt(media(a.map(x => x.cobricao_cm))) + ' cm</td>' +
+            '<td>' + fmt(media(a.map(x => x.gemas_totais)), 0) + '</td>' +
+            '<td>' + fmt(media(a.map(valorGemasViaveis)), 0) + '</td>' +
+            '<td>' + fmt(media(a.map(x => x.peso_kg)) ) + ' kg</td>' +
             '</tr>'
         ).join('') ||
         '<tr><td colspan="8" class="empty">Sem avaliações registradas.</td></tr>';
@@ -556,35 +604,29 @@ function summary(r) {
 
     [
         ['total-avaliacoes', r.length],
-        ['total-talhoes', Object.keys(g).length],
+        ['total-talhoes', Object.keys(grupos).length],
         ['total-pendentes', r.filter(x => x.__pending).length]
     ].forEach(([id, v]) => {
-        let n = document.getElementById(id);
+        const n = document.getElementById(id);
         if (n) n.textContent = v;
     });
 }
 
 // =====================================================
-// RELATÓRIOS - CINCO GRÁFICOS INDIVIDUAIS
+// RELATÓRIO CONSOLIDADO DO CLIENTE
 // =====================================================
 
-async function report(r) {
-    let sel = document.getElementById('filtro-talhao');
+async function report(registros) {
+    const area = document.getElementById('painel-geral');
+    if (!area) return;
 
-    if (sel && !sel.dataset.ready) {
-        sel.innerHTML =
-            '<option value="">Todos os talhões</option>' +
-            (ctx.talhoes || []).map(t =>
-                '<option value="' + esc(t.id) + '">' +
-                esc(t.codigo_bloco + ' / ' + t.codigo_talhao) +
-                '</option>'
-            ).join('');
-
-        sel.dataset.ready = '1';
-    }
-
-    const filtro = sel?.value || '';
-    const registros = r.filter(x => !filtro || x.talhao_id === filtro);
+    const indicadores = [
+        { id: 'gemas_totais', nome: 'Gemas totais', unidade: 'gemas', casas: 0 },
+        { id: 'gemas_viaveis', nome: 'Gemas viáveis', unidade: 'gemas', casas: 0 },
+        { id: 'espacamento', nome: 'Espaçamento', unidade: 'm', casas: 3 },
+        { id: 'cobricao', nome: 'Cobrição', unidade: 'cm', casas: 2 },
+        { id: 'profundidade_sulco', nome: 'Profundidade do sulco', unidade: 'cm', casas: 2 }
+    ];
 
     let faixas = [];
     let erroFaixas = null;
@@ -602,313 +644,311 @@ async function report(r) {
     }
 
     const configuracoes = {};
+    faixas.forEach(f => configuracoes[f.indicador] = f);
 
-    faixas.forEach(f => {
-        configuracoes[f.indicador] = f;
-    });
-
-    const indicadores = [
-        {
-            id: 'gemas_totais',
-            nome: 'Gemas totais',
-            unidade: 'gemas',
-            valor: x => x.gemas_totais
-        },
-        {
-            id: 'gemas_viaveis',
-            nome: 'Gemas viáveis',
-            unidade: 'gemas',
-            valor: valorGemasViaveis
-        },
-        {
-            id: 'espacamento',
-            nome: 'Espaçamento',
-            unidade: 'm',
-            valor: x => x.espacamento_m
-        },
-        {
-            id: 'cobricao',
-            nome: 'Cobrição',
-            unidade: 'cm',
-            valor: x => x.cobricao_cm
-        },
-        {
-            id: 'profundidade_sulco',
-            nome: 'Profundidade do sulco',
-            unidade: 'cm',
-            valor: x => x.profundidade_sulco_cm
-        }
-    ];
-
-    function media(valores) {
-        const validos = valores
-            .filter(v => v !== null && v !== undefined && v !== '')
-            .map(Number)
-            .filter(Number.isFinite);
-
-        return validos.length
-            ? validos.reduce((a, b) => a + b, 0) / validos.length
-            : null;
-    }
-
-    // CORREÇÃO: permite limites iguais, conforme a configuração do cliente.
     function limitesValidos(f) {
         if (!f) return false;
 
+        const ci = numero(f.limite_critico_inferior);
+        const imin = numero(f.ideal_minimo);
+        const imax = numero(f.ideal_maximo);
+        const cs = numero(f.limite_critico_superior);
+
+        return [ci, imin, imax, cs].every(v => v !== null) &&
+            ci <= imin && imin <= imax && imax <= cs;
+    }
+
+    function classificar(v, f) {
         const ci = Number(f.limite_critico_inferior);
         const imin = Number(f.ideal_minimo);
         const imax = Number(f.ideal_maximo);
         const cs = Number(f.limite_critico_superior);
 
-        return [ci, imin, imax, cs].every(Number.isFinite) &&
-            ci >= 0 &&
-            ci <= imin &&
-            imin <= imax &&
-            imax <= cs;
+        if (v < ci) return 0;
+        if (v < imin) return 1;
+        if (v <= imax) return 2;
+        if (v <= cs) return 3;
+        return 4;
     }
 
-    function classificar(valor, f) {
-        const ci = Number(f.limite_critico_inferior);
-        const imin = Number(f.ideal_minimo);
-        const imax = Number(f.ideal_maximo);
-        const cs = Number(f.limite_critico_superior);
+    const nomesFaixas = [
+        'Crítico inferior',
+        'Atenção inferior',
+        'Ideal',
+        'Atenção superior',
+        'Crítico superior'
+    ];
 
-        if (valor < ci) return 'Crítico inferior';
-        if (valor < imin) return 'Atenção inferior';
-        if (valor <= imax) return 'Ideal';
-        if (valor <= cs) return 'Atenção superior';
-        return 'Crítico superior';
-    }
+    const classesFaixas = [
+        'critico',
+        'atencao',
+        'ideal',
+        'atencao',
+        'critico'
+    ];
 
-    function posicaoMarcador(valor, f) {
-        const ci = Number(f.limite_critico_inferior);
-        const imin = Number(f.ideal_minimo);
-        const imax = Number(f.ideal_maximo);
-        const cs = Number(f.limite_critico_superior);
-
-        const amplitude = Math.max(cs - ci, 0.000001);
-        const extensao = amplitude * 0.5;
-
-        let p;
-
-        if (valor < ci) {
-            p = 20 * Math.max(0, 1 - (ci - valor) / extensao);
-        } else if (valor < imin) {
-            p = 20 * (valor - ci) / Math.max(imin - ci, 0.000001) + 20;
-        } else if (valor <= imax) {
-            p = 20 * (valor - imin) / Math.max(imax - imin, 0.000001) + 40;
-        } else if (valor <= cs) {
-            p = 20 * (valor - imax) / Math.max(cs - imax, 0.000001) + 60;
-        } else {
-            p = 80 + 20 * Math.min(1, (valor - cs) / extensao);
-        }
-
-        return Math.max(1, Math.min(99, p));
-    }
-
-    function graficoIndicador(ind, valor, faixa) {
-        if (valor === null) {
-            return '<div class="empty">Sem dados para este indicador.</div>';
-        }
-
-        if (!faixa) {
-            return '<div class="status warn">Faixa ainda não configurada pelo cliente.</div>';
-        }
-
-        if (!limitesValidos(faixa)) {
-            return '<div class="status warn">Os limites deste indicador precisam ser revisados na configuração de faixas.</div>';
-        }
-
-        const classificacao = classificar(valor, faixa);
-        const pos = posicaoMarcador(valor, faixa);
-
-        let corStatus = '#fca5a5';
-
-        if (classificacao === 'Ideal') corStatus = '#86efac';
-        if (classificacao.includes('Atenção')) corStatus = '#fcd34d';
-
-        const cores = [
-            '#d94848',
-            '#e9a23b',
-            '#35a66f',
-            '#e9a23b',
-            '#d94848'
-        ];
-
-        return `
-            <div class="indicador-grafico">
-
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px">
-                    <strong>${ind.nome}</strong>
-                    <strong style="font-size:1.15rem">${fmt(valor, 2)} ${ind.unidade}</strong>
-                </div>
-
-                <div style="position:relative;padding-top:21px">
-
-                    <div style="
-                        position:absolute;
-                        left:${pos}%;
-                        top:0;
-                        transform:translateX(-50%);
-                        white-space:nowrap;
-                        font-size:12px;
-                        font-weight:800;
-                        color:var(--text, #fff);
-                    ">▼ ${fmt(valor, 2)}</div>
-
-                    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;height:18px">
-                        ${cores.map((cor, i) => `
-                            <div style="
-                                background:${cor};
-                                border-radius:${i === 0 ? '6px 0 0 6px' : i === 4 ? '0 6px 6px 0' : '2px'};
-                            "></div>
-                        `).join('')}
-                    </div>
-
-                    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;text-align:center;margin-top:7px">
-                        <span style="font-size:10px;color:#fca5a5">Crítico</span>
-                        <span style="font-size:10px;color:#fcd34d">Atenção</span>
-                        <span style="font-size:10px;color:#86efac;font-weight:800">Ideal</span>
-                        <span style="font-size:10px;color:#fcd34d">Atenção</span>
-                        <span style="font-size:10px;color:#fca5a5">Crítico</span>
-                    </div>
-                </div>
-
-                <div style="margin-top:13px;font-size:11px;line-height:1.7;color:var(--muted,#a8c2b2)">
-                    Crítico inferior: ${fmt(faixa.limite_critico_inferior, 2)}<br>
-                    Ideal: ${fmt(faixa.ideal_minimo, 2)} a ${fmt(faixa.ideal_maximo, 2)}<br>
-                    Crítico superior: ${fmt(faixa.limite_critico_superior, 2)}
-                </div>
-
-                <div style="margin-top:9px;font-size:13px;font-weight:800;color:${corStatus}">
-                    Classificação: ${classificacao}
-                </div>
-
-            </div>
-        `;
-    }
-
-    const grupos = {};
+    const gruposTalhao = {};
+    const gruposFazenda = {};
 
     registros.forEach(x => {
-        const chave = x.talhao_id || (x.codigo_bloco + '-' + x.codigo_talhao);
-        (grupos[chave] ||= []).push(x);
+        const talhaoInfo = talhao(x.talhao_id);
+        const fazenda = x.nome_fazenda || talhaoInfo?.nome_fazenda || 'Fazenda não identificada';
+        const chaveTalhao = x.talhao_id || (x.codigo_bloco + '-' + x.codigo_talhao);
+
+        (gruposTalhao[chaveTalhao] ||= []).push(x);
+        (gruposFazenda[fazenda] ||= []).push(x);
     });
 
-    let html = `
-        <section id="graficos-classificacao" style="margin:0 0 22px">
+    const fazendasIdentificadas = new Set(
+        registros
+            .map(x => x.nome_fazenda || talhao(x.talhao_id)?.nome_fazenda)
+            .filter(Boolean)
+    );
 
-            <div style="margin-bottom:16px">
-                <h2 style="margin:0 0 6px">Classificação da qualidade do plantio</h2>
-                <p class="sub" style="margin:0">
-                    Cinco gráficos individuais por talhão, com médias comparadas às faixas configuradas pelo cliente.
-                </p>
+    const talhoesIdentificados = new Set(
+        registros.map(x => x.talhao_id || [x.codigo_bloco, x.codigo_talhao].join('-'))
+    );
+
+    const totalPendentes = registros.filter(x => x.__pending).length;
+
+    let html = `
+        <div class="painel-cabecalho">
+            <div>
+                <h2>Visão geral do plantio</h2>
+                <p>Consolidado de todas as fazendas e talhões vinculados a este cliente.</p>
             </div>
+            <span class="painel-atualizado">${registros.length} avaliações consideradas</span>
+        </div>
+
+        <div class="kpis-gerais">
+            <article class="kpi-geral">
+                <span>Fazendas avaliadas</span>
+                <strong>${fazendasIdentificadas.size}</strong>
+            </article>
+            <article class="kpi-geral">
+                <span>Talhões avaliados</span>
+                <strong>${talhoesIdentificados.size}</strong>
+            </article>
+            <article class="kpi-geral">
+                <span>Total de avaliações</span>
+                <strong>${registros.length}</strong>
+            </article>
+            <article class="kpi-geral">
+                <span>Pendentes de sincronização</span>
+                <strong>${totalPendentes}</strong>
+            </article>
+        </div>
+
+        <div class="titulo-graficos">
+            <h2>Distribuição dos indicadores de qualidade</h2>
+            <p>
+                Cada avaliação válida é classificada individualmente conforme os limites
+                configurados pelo cliente. O percentual é calculado sobre as avaliações
+                válidas daquele indicador.
+            </p>
+        </div>
     `;
 
     if (erroFaixas) {
-        html += `
-            <div class="status warn" style="margin-bottom:14px">
-                Não foi possível carregar as faixas configuradas: ${esc(erroFaixas.message)}
-            </div>
-        `;
+        html += `<div class="status warn">Erro ao carregar as faixas configuradas: ${esc(erroFaixas.message)}</div>`;
     }
 
-    const listaGrupos = Object.values(grupos);
+    html += '<div class="graficos-gerais">';
 
-    if (!listaGrupos.length) {
-        html += '<div class="empty">Nenhuma avaliação encontrada para os filtros selecionados.</div>';
-    }
+    indicadores.forEach(ind => {
+        const faixa = configuracoes[ind.id];
+        const valores = registros
+            .map(x => valorIndicador(x, ind.id))
+            .filter(v => v !== null);
 
-    listaGrupos.forEach(a => {
-        const primeiro = a[0];
+        const mediaIndicador = media(valores);
 
-        const nomeFazenda = primeiro.nome_fazenda ||
-            ctx.talhoes?.find(t => t.id === primeiro.talhao_id)?.nome_fazenda ||
-            '';
-
-        html += `
-            <article style="
-                background:rgba(255,255,255,.035);
-                border:1px solid var(--line, rgba(255,255,255,.12));
-                border-radius:15px;
-                padding:17px;
-                margin-bottom:16px;
-                break-inside:avoid;
-            ">
-
-                <div style="
-                    display:flex;
-                    justify-content:space-between;
-                    align-items:center;
-                    gap:10px;
-                    flex-wrap:wrap;
-                    border-bottom:1px solid var(--line, rgba(255,255,255,.12));
-                    padding-bottom:12px;
-                ">
-
-                    <div>
-                        <strong style="font-size:1.05rem">
-                            Bloco ${esc(primeiro.codigo_bloco)} / Talhão ${esc(primeiro.codigo_talhao)}
-                        </strong>
-
-                        ${nomeFazenda ? `<div class="sub" style="font-size:12px;margin-top:4px">${esc(nomeFazenda)}</div>` : ''}
-
-                        <div class="sub" style="font-size:12px;margin-top:4px">
-                            Média calculada a partir de ${a.length} avaliação(ões)
+        if (!faixa || !limitesValidos(faixa)) {
+            html += `
+                <article class="indicador-card">
+                    <div class="indicador-topo">
+                        <div>
+                            <h3>${ind.nome}</h3>
+                            <p>${valores.length} avaliação(ões) com valor válido</p>
                         </div>
+                        <strong>${fmt(mediaIndicador, ind.casas)} ${ind.unidade}</strong>
                     </div>
+                    <div class="sem-configuracao">
+                        ${!faixa
+                            ? 'Faixa ainda não configurada para este indicador.'
+                            : 'Os limites configurados precisam ser revisados.'}
+                    </div>
+                </article>
+            `;
+            return;
+        }
 
-                    <span class="pill">${a.length} pontos</span>
+        const contagem = [0, 0, 0, 0, 0];
 
+        valores.forEach(v => {
+            contagem[classificar(v, faixa)]++;
+        });
+
+        const totalValidos = valores.length;
+
+        const segmentos = contagem.map((qtd, i) => {
+            const percentual = totalValidos ? qtd / totalValidos * 100 : 0;
+
+            return `
+                <div class="segmento ${classesFaixas[i]}"
+                     style="width:${percentual}%"
+                     title="${nomesFaixas[i]}: ${qtd} (${fmt(percentual, 1)}%)">
+                </div>
+            `;
+        }).join('');
+
+        const legenda = contagem.map((qtd, i) => {
+            const percentual = totalValidos ? qtd / totalValidos * 100 : 0;
+
+            return `
+                <div class="faixa-item">
+                    <span class="faixa-cor ${classesFaixas[i]}"></span>
+                    <div class="faixa-texto">
+                        <span>${nomesFaixas[i]}</span>
+                        <strong>${qtd} <small>(${fmt(percentual, 1)}%)</small></strong>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        html += `
+            <article class="indicador-card">
+                <div class="indicador-topo">
+                    <div>
+                        <h3>${ind.nome}</h3>
+                        <p>${totalValidos} avaliação(ões) válidas</p>
+                    </div>
+                    <div class="media-indicador">
+                        <strong>${fmt(mediaIndicador, ind.casas)}</strong>
+                        <small>${ind.unidade} · média</small>
+                    </div>
                 </div>
 
-                <div style="
-                    display:grid;
-                    grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));
-                    gap:14px;
-                    margin-top:14px;
-                ">
-
-                    ${indicadores.map(ind => {
-                        const valor = media(a.map(ind.valor));
-
-                        return `
-                            <div style="
-                                padding:14px;
-                                background:rgba(0,0,0,.13);
-                                border:1px solid var(--line, rgba(255,255,255,.12));
-                                border-radius:12px;
-                            ">
-                                ${graficoIndicador(ind, valor, configuracoes[ind.id])}
-                            </div>
-                        `;
-                    }).join('')}
-
+                <div class="barra-distribuicao">
+                    ${totalValidos ? segmentos : '<div class="sem-amostras">Sem amostras válidas</div>'}
                 </div>
 
+                <div class="legenda-faixas">
+                    ${legenda}
+                </div>
+
+                <div class="limites-indicador">
+                    <span>Crítico inferior: ${fmt(faixa.limite_critico_inferior, ind.casas)}</span>
+                    <span>Ideal: ${fmt(faixa.ideal_minimo, ind.casas)} a ${fmt(faixa.ideal_maximo, ind.casas)}</span>
+                    <span>Crítico superior: ${fmt(faixa.limite_critico_superior, ind.casas)}</span>
+                </div>
             </article>
         `;
     });
 
-    html += '</section>';
+    html += '</div>';
 
-    let area = document.getElementById('graficos-classificacao');
+    // RESUMO POR FAZENDA
+    html += `
+        <div class="titulo-graficos">
+            <h2>Resumo por fazenda</h2>
+            <p>Quantidade de avaliações e talhões avaliados em cada fazenda.</p>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fazenda</th>
+                        <th>Talhões avaliados</th>
+                        <th>Avaliações</th>
+                        <th>Gemas viáveis (média)</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
 
-    if (!area) {
-        const tabela = document.querySelector('.table-wrap');
+    const fazendasOrdenadas = Object.entries(gruposFazenda).sort((a, b) =>
+        a[0].localeCompare(b[0], 'pt-BR')
+    );
 
-        if (tabela) {
-            tabela.insertAdjacentHTML('beforebegin', html);
-        }
-    } else {
-        area.outerHTML = html;
+    fazendasOrdenadas.forEach(([nome, itens]) => {
+        const talhoes = new Set(itens.map(x => x.talhao_id || x.codigo_talhao));
+
+        html += `
+            <tr>
+                <td>${esc(nome)}</td>
+                <td>${talhoes.size}</td>
+                <td>${itens.length}</td>
+                <td>${fmt(media(itens.map(valorGemasViaveis)), 0)}</td>
+            </tr>
+        `;
+    });
+
+    if (!fazendasOrdenadas.length) {
+        html += '<tr><td colspan="4" class="empty">Nenhuma avaliação encontrada.</td></tr>';
     }
 
-    let e = document.getElementById('relatorio-linhas');
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
 
-    if (e) {
-        e.innerHTML = registros.map(x =>
+    // RESUMO POR TALHÃO
+    html += `
+        <div class="titulo-graficos">
+            <h2>Resumo por talhão</h2>
+            <p>Médias calculadas a partir das avaliações de cada talhão.</p>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fazenda</th>
+                        <th>Bloco</th>
+                        <th>Talhão</th>
+                        <th>Avaliações</th>
+                        <th>Gemas viáveis</th>
+                        <th>Espaçamento</th>
+                        <th>Cobrição</th>
+                        <th>Profundidade</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+
+    Object.values(gruposTalhao).forEach(itens => {
+        const primeiro = itens[0];
+        const fazenda = primeiro.nome_fazenda ||
+            talhao(primeiro.talhao_id)?.nome_fazenda || '—';
+
+        html += `
+            <tr>
+                <td>${esc(fazenda)}</td>
+                <td>${esc(primeiro.codigo_bloco)}</td>
+                <td>${esc(primeiro.codigo_talhao)}</td>
+                <td>${itens.length}</td>
+                <td>${fmt(media(itens.map(valorGemasViaveis)), 0)}</td>
+                <td>${fmt(media(itens.map(x => x.espacamento_m)), 3)}</td>
+                <td>${fmt(media(itens.map(x => x.cobricao_cm)))}</td>
+                <td>${fmt(media(itens.map(x => x.profundidade_sulco_cm)))}</td>
+            </tr>
+        `;
+    });
+
+    if (!Object.keys(gruposTalhao).length) {
+        html += '<tr><td colspan="8" class="empty">Nenhum talhão avaliado.</td></tr>';
+    }
+
+    html += '</tbody></table></div>';
+
+    area.innerHTML = html;
+
+    // TABELA DETALHADA
+    const tabela = document.getElementById('relatorio-linhas');
+
+    if (tabela) {
+        tabela.innerHTML = registros.map(x =>
             '<tr>' +
             '<td>' + esc(x.data_avaliacao) + '</td>' +
             '<td>' + esc(x.codigo_bloco) + ' / ' + esc(x.codigo_talhao) + '</td>' +
@@ -916,10 +956,10 @@ async function report(r) {
             '<td>' + fmt(x.profundidade_sulco_cm) + '</td>' +
             '<td>' + fmt(x.espacamento_m, 3) + '</td>' +
             '<td>' + fmt(x.cobricao_cm) + '</td>' +
-            '<td>' + (x.gemas_totais ?? '') + '</td>' +
-            '<td>' + (x.gemas_danos_mecanicos ?? '') + '</td>' +
-            '<td>' + (x.gemas_danos_broca ?? '') + '</td>' +
-            '<td>' + valorGemasViaveis(x) + '</td>' +
+            '<td>' + fmt(x.gemas_totais, 0) + '</td>' +
+            '<td>' + fmt(x.gemas_danos_mecanicos, 0) + '</td>' +
+            '<td>' + fmt(x.gemas_danos_broca, 0) + '</td>' +
+            '<td>' + fmt(valorGemasViaveis(x), 0) + '</td>' +
             '<td>' + fmt(x.peso_kg) + '</td>' +
             '</tr>'
         ).join('') ||
@@ -932,50 +972,51 @@ async function report(r) {
 // =====================================================
 
 function heat(r) {
-    let e = document.getElementById('heatmap');
+    const e = document.getElementById('heatmap');
     if (!e) return;
 
-    let p = r.filter(x =>
-        Number.isFinite(+x.latitude) &&
-        Number.isFinite(+x.longitude)
+    const pontos = r.filter(x =>
+        numero(x.latitude) !== null &&
+        numero(x.longitude) !== null
     );
 
-    let c = document.getElementById('pontos-mapa');
-    if (c) c.textContent = p.length + ' pontos georreferenciados';
+    const contador = document.getElementById('pontos-mapa');
+    if (contador) contador.textContent = pontos.length + ' pontos georreferenciados';
 
-    if (!p.length) {
+    if (!pontos.length) {
         e.innerHTML = '<div class="empty">Sem avaliações georreferenciadas.</div>';
         return;
     }
 
-    let la = p.map(x => +x.latitude);
-    let lo = p.map(x => +x.longitude);
+    const latitudes = pontos.map(x => Number(x.latitude));
+    const longitudes = pontos.map(x => Number(x.longitude));
 
-    let a = Math.min(...la);
-    let b = Math.max(...la);
-    let c1 = Math.min(...lo);
-    let d = Math.max(...lo);
+    const minLat = Math.min(...latitudes);
+    const maxLat = Math.max(...latitudes);
+    const minLon = Math.min(...longitudes);
+    const maxLon = Math.max(...longitudes);
 
-    let dy = b - a || .00001;
-    let dx = d - c1 || .00001;
+    const dy = maxLat - minLat || 0.00001;
+    const dx = maxLon - minLon || 0.00001;
 
-    let dots = p.map(x => {
-        let xx = 30 + (+x.longitude - c1) / dx * 940;
-        let yy = 30 + (b - +x.latitude) / dy * 440;
+    const dots = pontos.map(x => {
+        const xx = 30 + (Number(x.longitude) - minLon) / dx * 940;
+        const yy = 30 + (maxLat - Number(x.latitude)) / dy * 440;
 
-        let v = valorGemasViaveis(x);
-        let pct = x.gemas_totais ? v / x.gemas_totais : 0;
+        const viaveis = valorGemasViaveis(x);
+        const total = numero(x.gemas_totais);
+        const percentual = total && viaveis !== null ? viaveis / total : 0;
 
-        let col = pct >= .8
+        const cor = percentual >= .8
             ? '#4ade80'
-            : pct >= .6
+            : percentual >= .6
                 ? '#facc15'
                 : '#f87171';
 
         return (
-            '<circle cx="' + xx + '" cy="' + yy + '" r="19" fill="' + col + '" opacity=".25"/>' +
-            '<circle cx="' + xx + '" cy="' + yy + '" r="7" fill="' + col + '">' +
-            '<title>' + esc(x.codigo_talhao) + ' | viáveis: ' + v + '</title></circle>'
+            '<circle cx="' + xx + '" cy="' + yy + '" r="19" fill="' + cor + '" opacity=".25"/>' +
+            '<circle cx="' + xx + '" cy="' + yy + '" r="7" fill="' + cor + '">' +
+            '<title>' + esc(x.codigo_talhao) + ' | viáveis: ' + fmt(viaveis, 0) + '</title></circle>'
         );
     }).join('');
 
@@ -994,9 +1035,9 @@ function heat(r) {
 // =====================================================
 
 async function csv() {
-    let r = await rows();
+    const r = await rows();
 
-    let keys = [
+    const keys = [
         'data_avaliacao',
         'codigo_bloco',
         'codigo_talhao',
@@ -1013,7 +1054,7 @@ async function csv() {
         'longitude'
     ];
 
-    let h = [
+    const cabecalhos = [
         'Data',
         'Bloco',
         'Talhão',
@@ -1030,13 +1071,16 @@ async function csv() {
         'Longitude'
     ];
 
-    let conteudo = [h, ...r.map(x =>
-        keys.map(k => k === 'gemas_viaveis' ? valorGemasViaveis(x) : (x[k] ?? ''))
+    const conteudo = [cabecalhos, ...r.map(x =>
+        keys.map(k => k === 'gemas_viaveis'
+            ? (valorGemasViaveis(x) ?? '')
+            : (x[k] ?? '')
+        )
     )].map(a =>
         a.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')
     ).join('\r\n');
 
-    let a = document.createElement('a');
+    const a = document.createElement('a');
 
     a.href = URL.createObjectURL(
         new Blob(['\ufeff' + conteudo], {
@@ -1051,7 +1095,7 @@ async function csv() {
 }
 
 // =====================================================
-// FUNÇÕES DISPONÍVEIS PARA AS TELAS
+// FUNÇÕES DISPONÍVEIS
 // =====================================================
 
 window.PlantioAI = {
@@ -1065,21 +1109,13 @@ window.PlantioAI = {
 // =====================================================
 
 document.addEventListener('DOMContentLoaded', () => {
-    let f = document.getElementById('form-avaliacao');
+    const f = document.getElementById('form-avaliacao');
 
-    if (f) {
-        f.addEventListener('submit', submit);
-    }
+    if (f) f.addEventListener('submit', submit);
 
-    let d = document.getElementById('data_avaliacao');
+    const d = document.getElementById('data_avaliacao');
 
-    if (d) {
-        d.value = new Date().toISOString().slice(0, 10);
-    }
-
-    document
-        .getElementById('filtro-talhao')
-        ?.addEventListener('change', refresh);
+    if (d) d.value = new Date().toISOString().slice(0, 10);
 
     init().catch(e => {
         console.error('Erro ao iniciar Plantio:', e);
