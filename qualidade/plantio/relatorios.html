@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -124,7 +123,7 @@
             font-weight:700;
         }
 
-        /* RESUMO DO PLANTIO - CARDS */
+        /* CARDS DO RESUMO DO PLANTIO */
 
         .resumo-plantio {
             margin:18px 0 28px;
@@ -161,13 +160,16 @@
             justify-content:space-between;
             gap:15px;
             min-width:0;
-            min-height:112px;
+            min-height:128px;
             padding:17px 18px;
             overflow:hidden;
             border:1px solid rgba(134,239,172,.18);
             border-radius:15px;
-            background:
-                linear-gradient(145deg,rgba(28,75,47,.78),rgba(11,34,21,.94));
+            background:linear-gradient(
+                145deg,
+                rgba(28,75,47,.78),
+                rgba(11,34,21,.94)
+            );
             box-shadow:0 7px 20px rgba(0,0,0,.13);
             transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
         }
@@ -188,22 +190,32 @@
             box-shadow:0 10px 24px rgba(0,0,0,.22);
         }
 
-        .resumo-card span {
+        /* Somente o rótulo recebe este estilo. */
+        .resumo-card > span {
             display:block;
             color:#b7d2c0;
-            font-size:.81rem;
+            font-size:.95rem;
             font-weight:650;
             line-height:1.4;
         }
 
+        /* Números maiores e com destaque. */
         .resumo-card strong {
             display:block;
             color:#f0fdf4;
-            font-size:clamp(1.45rem,2.2vw,1.9rem);
+            font-size:clamp(2rem,3vw,2.5rem);
             font-weight:800;
             line-height:1.15;
             letter-spacing:-.035em;
             overflow-wrap:anywhere;
+        }
+
+        .resumo-card strong .resumo-valor-numero {
+            display:inline;
+            color:inherit;
+            font-size:inherit;
+            font-weight:inherit;
+            line-height:inherit;
         }
 
         .resumo-card .resumo-unidade {
@@ -242,12 +254,12 @@
                 border-radius:12px;
             }
 
-            .resumo-card span {
-                font-size:.74rem;
+            .resumo-card > span {
+                font-size:.86rem;
             }
 
             .resumo-card strong {
-                font-size:1.4rem;
+                font-size:1.85rem;
             }
 
             .resumo-card .resumo-unidade {
@@ -268,7 +280,7 @@
                 break-inside:avoid;
             }
 
-            .resumo-card span {
+            .resumo-card > span {
                 color:#475569 !important;
             }
 
@@ -424,13 +436,73 @@
 
 <script>
     /*
-     * Ajusta somente a apresentação do resumo.
-     * Os cálculos originais do plantio e dos gráficos são preservados.
+     * Ajustes visuais do resumo.
+     * Não altera os dados gravados nem os gráficos.
      */
     (function () {
         const area = document.getElementById('painel-geral');
 
         if (!area) return;
+
+        function lerNumero(texto) {
+            const correspondencia = String(texto || '').match(/-?[\d.]+(?:,\d+)?/);
+
+            if (!correspondencia) return null;
+
+            const numero = Number(
+                correspondencia[0]
+                    .replace(/\./g, '')
+                    .replace(',', '.')
+            );
+
+            return Number.isFinite(numero) ? numero : null;
+        }
+
+        function aplicarPercentuais(grade) {
+            const cards = Array.from(
+                grade.querySelectorAll('.resumo-item')
+            );
+
+            const localizar = nome => cards.find(card =>
+                card.querySelector('span')?.textContent.trim() === nome
+            );
+
+            const cardTotal = localizar('Gemas totais');
+            const valorTotal = cardTotal?.querySelector('strong');
+            const total = valorTotal
+                ? lerNumero(valorTotal.textContent)
+                : null;
+
+            if (total === null || total <= 0) return;
+
+            [
+                'Gemas viáveis',
+                'Danos mecânicos',
+                'Danos por broca'
+            ].forEach(nome => {
+                const card = localizar(nome);
+                const valor = card?.querySelector('strong');
+
+                if (
+                    !card ||
+                    !valor ||
+                    card.dataset.percentFormatted === 'true'
+                ) {
+                    return;
+                }
+
+                const quantidadeMedia = lerNumero(valor.textContent);
+
+                if (quantidadeMedia === null) return;
+
+                const percentual = (quantidadeMedia / total) * 100;
+
+                valor.textContent =
+                    Math.round(percentual).toLocaleString('pt-BR') + ' %';
+
+                card.dataset.percentFormatted = 'true';
+            });
+        }
 
         function arredondarGemas(card) {
             if (card.dataset.rounded === 'true') return;
@@ -442,52 +514,38 @@
 
             const nome = rotulo.textContent.trim();
 
-            const indicadoresInteiros = [
+            const indicadoresPercentuais = [
                 'Gemas viáveis',
                 'Danos mecânicos',
                 'Danos por broca'
             ];
 
-            if (!indicadoresInteiros.includes(nome)) return;
+            if (!indicadoresPercentuais.includes(nome)) return;
 
-            const texto = valor.textContent.trim();
-            const correspondencia = texto.match(/^(-?[\d.]+(?:,\d+)?)(.*)$/);
+            const numero = lerNumero(valor.textContent);
 
-            if (!correspondencia) {
-                card.dataset.rounded = 'true';
-                return;
-            }
-
-            const numero = Number(
-                correspondencia[1]
-                    .replace(/\./g, '')
-                    .replace(',', '.')
-            );
-
-            if (!Number.isFinite(numero)) return;
+            if (numero === null) return;
 
             valor.textContent =
-                Math.round(numero).toLocaleString('pt-BR') +
-                correspondencia[2];
+                Math.round(numero).toLocaleString('pt-BR') + ' %';
 
             card.dataset.rounded = 'true';
         }
 
         function ajustarResumo() {
-            /* Remove a explicação da fórmula de TMH. */
             area.querySelectorAll('.resumo-nota').forEach(elemento => {
                 elemento.remove();
             });
 
-            /* Remove toda a seção de composição percentual. */
             area.querySelectorAll('.resumo-percentuais').forEach(elemento => {
                 elemento.remove();
             });
 
-            /* Transforma cada resultado em um card independente. */
             const grade = area.querySelector('.resumo-grade');
 
             if (!grade) return;
+
+            aplicarPercentuais(grade);
 
             grade.classList.add('resumo-grade-cards');
 
@@ -498,7 +556,10 @@
 
                 if (valor && !valor.dataset.unitFormatted) {
                     const texto = valor.textContent.trim();
-                    const correspondencia = texto.match(/^(.*?)(\s+)(m|cm|t\/ha|gemas)$/);
+
+                    const correspondencia = texto.match(
+                        /^(.*?)(\s+)(m|cm|t\/ha|gemas)$/
+                    );
 
                     if (correspondencia) {
                         valor.innerHTML =
@@ -517,10 +578,6 @@
             });
         }
 
-        /*
-         * O relatório é montado dinamicamente pelo plantio.js.
-         * O observador reaplica o layout sempre que os dados são atualizados.
-         */
         const observador = new MutationObserver(ajustarResumo);
 
         observador.observe(area, {
