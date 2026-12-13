@@ -1,41 +1,272 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="plantio/plantio.css"><title>Qualidade Agrícola | Agro Intelligence</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<link rel="stylesheet" href="plantio/plantio.css">
+
+<title>Qualidade Agrícola | Agro Intelligence</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-.frente{margin:22px 0}.frente h2{margin:8px 0}.frente+.frente{border-top:1px solid #31563d;padding-top:24px}
-</style></head><body>
-<header><a class="brand" href="../dashboard.html">AGRO <span>INTELLIGENCE</span></a><a class="btn ghost" href="../dashboard.html">Voltar ao painel</a></header>
-<main class="wrap"><div class="heading"><div><div class="eyebrow">Módulo agronômico</div><h1>Qualidade Agrícola</h1><p class="sub">Acompanhamento das operações de plantio e colheita.</p></div></div>
-<section class="panel frente"><div class="eyebrow">Frente de Plantio</div><h2>Avaliações georreferenciadas</h2><p class="muted">Lançamento offline, GPS, médias por talhão, relatórios, parâmetros e mapa de calor.</p>
-<div class="navcards" style="margin-top:18px">
-<a class="navcard" href="plantio/lancamentos.html"><b>📍 Lançamento de avaliações</b><p>Coleta no campo com GPS e armazenamento offline.</p></a>
-<a class="navcard" href="plantio/resumo.html"><b>📊 Resumo por talhão</b><p>Médias de todos os pontos avaliados.</p></a>
-<a class="navcard" href="plantio/relatorios.html"><b>📑 Relatórios</b><p>Gráficos, consulta, impressão e exportação CSV.</p></a>
-<a class="navcard" href="plantio/configurar_faixas.html"><b>⚙️ Configurar faixas de qualidade</b><p>Limites de qualidade dos indicadores do Plantio.</p></a>
-<a class="navcard" href="plantio/mapa_calor.html"><b>🗺️ Mapa de calor</b><p>Distribuição espacial das avaliações.</p></a></div></section>
-<section class="panel frente"><div class="eyebrow">Frente de Colheita</div><h2>Avaliações georreferenciadas</h2><p class="muted">Amostra de 10 m², pesagem de materiais, pisoteio em 10 ruas, GPS, operação offline e relatórios.</p>
-<div class="navcards" style="margin-top:18px">
-<a class="navcard" href="colheita/lancamentos.html"><b>📍 Lançamento de avaliações</b><p>Pesagens, contagem de ruas pisadas e GPS.</p></a>
-<a class="navcard" href="colheita/resumo.html"><b>📊 Resumo por fazenda, bloco e talhão</b><p>Consolidação das médias de colheita.</p></a>
-<a class="navcard" href="colheita/relatorios.html"><b>📑 Relatórios</b><p>Indicadores em t/ha, pisoteio, gráficos e CSV.</p></a>
-<a class="navcard" href="colheita/configurar_faixas.html"><b>⚙️ Configurar faixas de qualidade</b><p>Parâmetros por cliente, compartilhados entre fazendas.</p></a>
-<a class="navcard" href="colheita/mapa_calor.html"><b>🗺️ Mapa de avaliações</b><p>Distribuição geográfica dos pontos coletados.</p></a>
-</div></section><div id="status" class="status">Validando acesso...</div></main>
+.frente {
+    margin: 22px 0;
+}
+
+.frente h2 {
+    margin: 8px 0;
+}
+
+.frente + .frente {
+    border-top: 1px solid #31563d;
+    padding-top: 24px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a class="brand" href="../dashboard.html">
+        AGRO <span>INTELLIGENCE</span>
+    </a>
+
+    <a class="btn ghost" href="../dashboard.html">
+        Voltar ao painel
+    </a>
+</header>
+
+<main class="wrap">
+
+    <div class="heading">
+        <div>
+            <div class="eyebrow">Módulo agronômico</div>
+            <h1>Qualidade Agrícola</h1>
+            <p class="sub">
+                Acompanhamento das operações de plantio e colheita.
+            </p>
+        </div>
+    </div>
+
+    <!-- FRENTE DE PLANTIO -->
+
+    <section class="panel frente">
+
+        <div class="eyebrow">Frente de Plantio</div>
+
+        <h2>Avaliações georreferenciadas</h2>
+
+        <p class="muted">
+            Lançamento offline, GPS, médias por talhão,
+            relatórios, parâmetros e mapa de calor.
+        </p>
+
+        <div class="navcards" style="margin-top:18px">
+
+            <a class="navcard" href="plantio/lancamentos.html">
+                <b>📍 Lançamento de avaliações</b>
+                <p>Coleta no campo com GPS e armazenamento offline.</p>
+            </a>
+
+            <a class="navcard" href="plantio/resumo.html">
+                <b>📊 Resumo por talhão</b>
+                <p>Médias de todos os pontos avaliados.</p>
+            </a>
+
+            <a class="navcard" href="plantio/relatorios.html">
+                <b>📑 Relatórios</b>
+                <p>Gráficos, consulta, impressão e exportação CSV.</p>
+            </a>
+
+            <a class="navcard" href="plantio/configurar_faixas.html">
+                <b>⚙️ Configurar faixas de qualidade</b>
+                <p>Limites de qualidade dos indicadores do Plantio.</p>
+            </a>
+
+            <a class="navcard" href="plantio/mapa_calor.html">
+                <b>🗺️ Mapa de calor</b>
+                <p>Distribuição espacial das avaliações.</p>
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- FRENTE DE COLHEITA -->
+
+    <section class="panel frente">
+
+        <div class="eyebrow">Frente de Colheita</div>
+
+        <h2>Avaliações georreferenciadas</h2>
+
+        <p class="muted">
+            Amostra de 10 m², pesagem de materiais,
+            pisoteio em 10 ruas, GPS, operação offline e relatórios.
+        </p>
+
+        <div class="navcards" style="margin-top:18px">
+
+            <a class="navcard" href="colheita/lancamentos.html">
+                <b>📍 Lançamento de avaliações</b>
+                <p>Pesagens, contagem de ruas pisadas e GPS.</p>
+            </a>
+
+            <a class="navcard" href="colheita/resumo.html">
+                <b>📊 Resumo por fazenda, bloco e talhão</b>
+                <p>Consolidação das médias de colheita.</p>
+            </a>
+
+            <a class="navcard" href="colheita/relatorios.html">
+                <b>📑 Relatórios</b>
+                <p>Indicadores em t/ha, pisoteio, gráficos e CSV.</p>
+            </a>
+
+            <a class="navcard" href="colheita/configurar_faixas.html">
+                <b>⚙️ Configurar faixas de qualidade</b>
+                <p>Parâmetros por cliente, compartilhados entre fazendas.</p>
+            </a>
+
+            <a class="navcard" href="colheita/mapa_calor.html">
+                <b>🗺️ Mapa de avaliações</b>
+                <p>Distribuição geográfica dos pontos coletados.</p>
+            </a>
+
+        </div>
+
+    </section>
+
+    <div id="status" class="status">
+        Validando acesso...
+    </div>
+
+</main>
+
 <script>
-(async function(){
-const status=document.getElementById('status');
-function bloquear(m){status.textContent=m;status.className='status error';document.querySelectorAll('.navcard').forEach(a=>{a.style.pointerEvents='none';a.style.opacity='.45';});}
-try{
-const sb=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJrZWl5ZGRneW91bnRzdXpqeWJzbmciLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc4MjU4NjUxOSwiZXhwIjoyMDk4MTYyNTE5fQ.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
-const {data:{session},error:se}=await sb.auth.getSession();if(se)throw se;if(!session){location.href='../index.html';return;}
-const whatsapp=(session.user.email||'').replace(/@app\.ndvi$/i,'').trim();if(!whatsapp)throw Error('Não foi possível identificar o usuário.');
-const {data:u,error:ue}=await sb.from('usuarios').select('cliente_id').eq('whatsapp',whatsapp).maybeSingle();if(ue)throw ue;let clienteId=u?.cliente_id;
-if(!clienteId){const {data:c,error:ce}=await sb.from('clientes').select('id').eq('whatsapp',whatsapp).maybeSingle();if(ce)throw ce;if(!c)throw Error('Cliente vinculado ao usuário não encontrado.');clienteId=c.id;}
-const {data:cliente,error:pe}=await sb.from('clientes').select('id,mod_qualidade').eq('id',clienteId).single();if(pe)throw pe;if(cliente.mod_qualidade!==true){bloquear('Módulo não habilitado para este cliente.');return;}
-status.textContent='Acesso autorizado.';status.className='status ok';
-}catch(e){console.error(e);bloquear(e.message||'Falha ao validar acesso.');}
+(async function () {
+
+    const status = document.getElementById('status');
+
+    function bloquear(mensagem) {
+
+        status.textContent = mensagem;
+        status.className = 'status error';
+
+        document.querySelectorAll('.navcard').forEach(link => {
+            link.style.pointerEvents = 'none';
+            link.style.opacity = '.45';
+        });
+
+    }
+
+    try {
+
+        const SUPABASE_URL =
+            'https://keiydgyountsuzjybsng.supabase.co';
+
+        const SUPABASE_KEY =
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
+
+        const sb = supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
+
+        const {
+            data: { session },
+            error: erroSessao
+        } = await sb.auth.getSession();
+
+        if (erroSessao) throw erroSessao;
+
+        if (!session) {
+            location.href = '../index.html';
+            return;
+        }
+
+        const whatsapp = (session.user.email || '')
+            .replace(/@app\.ndvi$/i, '')
+            .trim();
+
+        if (!whatsapp) {
+            throw Error('Não foi possível identificar o usuário.');
+        }
+
+        const {
+            data: usuario,
+            error: erroUsuario
+        } = await sb
+            .from('usuarios')
+            .select('cliente_id')
+            .eq('whatsapp', whatsapp)
+            .maybeSingle();
+
+        if (erroUsuario) throw erroUsuario;
+
+        let clienteId = usuario?.cliente_id;
+
+        if (!clienteId) {
+
+            const {
+                data: clienteDireto,
+                error: erroCliente
+            } = await sb
+                .from('clientes')
+                .select('id')
+                .eq('whatsapp', whatsapp)
+                .maybeSingle();
+
+            if (erroCliente) throw erroCliente;
+
+            if (!clienteDireto) {
+                throw Error(
+                    'Cliente vinculado ao usuário não encontrado.'
+                );
+            }
+
+            clienteId = clienteDireto.id;
+
+        }
+
+        const {
+            data: cliente,
+            error: erroPermissao
+        } = await sb
+            .from('clientes')
+            .select('id,mod_qualidade')
+            .eq('id', clienteId)
+            .single();
+
+        if (erroPermissao) throw erroPermissao;
+
+        if (cliente.mod_qualidade !== true) {
+
+            bloquear(
+                'Módulo não habilitado para este cliente.'
+            );
+
+            return;
+
+        }
+
+        status.textContent = 'Acesso autorizado.';
+        status.className = 'status ok';
+
+    } catch (erro) {
+
+        console.error('Erro ao validar acesso:', erro);
+
+        bloquear(
+            erro.message || 'Falha ao validar acesso.'
+        );
+
+    }
+
 })();
-</script></body></html>
+</script>
+
+</body>
+</html>
