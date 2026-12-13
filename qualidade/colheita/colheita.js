@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const SB_URL='https://keiydgyountsuzjybsng.supabase.co';
-const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJrZWl5ZGRneW91bnRzdXpqeWJzbmciLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc4MjU4NjUxOSwiZXhwIjoyMDk4MTYyNTE5fQ.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
 const DB='agro_colheita_offline',STORE='dados';
 const IND=[['ponteiro','Ponteiro','t/ha'],['soqueira','Soqueira','t/ha'],['inteira','Inteira','t/ha'],['tolete','Tolete','t/ha'],['pedaco','Pedaço','t/ha'],['estilhaco','Estilhaço','t/ha'],['pisoteio','Pisoteio','%']];
 let sb=null,ctx=null,registros=[],faixas=[];
