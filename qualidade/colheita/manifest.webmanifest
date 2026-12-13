@@ -1,0 +1,9 @@
+{
+  "name": "Agro Intelligence - Qualidade da Colheita",
+  "short_name": "Colheita",
+  "start_url": "./lancamentos.html",
+  "display": "standalone",
+  "background_color": "#07130d",
+  "theme_color": "#10251a",
+  "lang": "pt-BR"
+}
