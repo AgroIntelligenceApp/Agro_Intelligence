@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'agro-plantio-v3';
+const CACHE_NAME = 'agro-plantio-v4';
 
 const ASSETS = [
     './lancamentos.html',
@@ -25,7 +25,7 @@ self.addEventListener('activate', event => {
         caches.keys()
             .then(keys => Promise.all(
                 keys
-                    .filter(key => key !== CACHE_NAME)
+                    .filter(key => key.startsWith('agro-plantio-') && key !== CACHE_NAME)
                     .map(key => caches.delete(key))
             ))
             .then(() => self.clients.claim())
