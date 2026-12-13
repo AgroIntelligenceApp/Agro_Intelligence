@@ -1,3 +1,4 @@
+
 (function () {
 'use strict';
 
@@ -588,12 +589,10 @@ async function refresh() {
         }
     }
 
-    // A tela de resumo por talhão não recebe gráficos.
     if (page === 'resumo') {
         summary(r);
     }
 
-    // Os cinco gráficos consolidados são exclusivos desta página.
     if (page === 'relatorios') {
         try {
             await report(r);
@@ -673,36 +672,11 @@ async function report(registros) {
     if (!area) return;
 
     const indicadores = [
-        {
-            id: 'gemas_totais',
-            nome: 'Gemas totais',
-            unidade: 'gemas',
-            casas: 0
-        },
-        {
-            id: 'gemas_viaveis',
-            nome: 'Gemas viáveis',
-            unidade: 'gemas',
-            casas: 0
-        },
-        {
-            id: 'espacamento',
-            nome: 'Espaçamento',
-            unidade: 'm',
-            casas: 3
-        },
-        {
-            id: 'cobricao',
-            nome: 'Cobrição',
-            unidade: 'cm',
-            casas: 2
-        },
-        {
-            id: 'profundidade_sulco',
-            nome: 'Profundidade do sulco',
-            unidade: 'cm',
-            casas: 2
-        }
+        { id: 'gemas_totais', nome: 'Gemas totais', unidade: 'gemas', casas: 0 },
+        { id: 'gemas_viaveis', nome: 'Gemas viáveis', unidade: 'gemas', casas: 0 },
+        { id: 'espacamento', nome: 'Espaçamento', unidade: 'm', casas: 3 },
+        { id: 'cobricao', nome: 'Cobrição', unidade: 'cm', casas: 2 },
+        { id: 'profundidade_sulco', nome: 'Profundidade do sulco', unidade: 'cm', casas: 2 }
     ];
 
     let faixas = [];
@@ -711,9 +685,7 @@ async function report(registros) {
     if (sb && navigator.onLine) {
         const resposta = await sb
             .from('qualidade_faixas')
-            .select(
-                'indicador, limite_critico_inferior, ideal_minimo, ideal_maximo, limite_critico_superior, ativo'
-            )
+            .select('indicador, limite_critico_inferior, ideal_minimo, ideal_maximo, limite_critico_superior, ativo')
             .eq('cliente_id', ctx.cliente_id)
             .eq('modulo', 'plantio')
             .eq('ativo', true);
@@ -737,9 +709,7 @@ async function report(registros) {
         const cs = numero(f.limite_critico_superior);
 
         return [ci, imin, imax, cs].every(v => v !== null) &&
-            ci <= imin &&
-            imin <= imax &&
-            imax <= cs;
+            ci <= imin && imin <= imax && imax <= cs;
     }
 
     function classificar(v, f) {
@@ -793,17 +763,13 @@ async function report(registros) {
 
     const fazendasIdentificadas = new Set(
         registros
-            .map(x =>
-                x.nome_fazenda ||
-                talhao(x.talhao_id)?.nome_fazenda
-            )
+            .map(x => x.nome_fazenda || talhao(x.talhao_id)?.nome_fazenda)
             .filter(Boolean)
     );
 
     const talhoesIdentificados = new Set(
         registros.map(x =>
-            x.talhao_id ||
-            [x.codigo_bloco, x.codigo_talhao].join('-')
+            x.talhao_id || [x.codigo_bloco, x.codigo_talhao].join('-')
         )
     );
 
@@ -848,12 +814,9 @@ async function report(registros) {
 
         <div class="titulo-graficos">
             <h2>Distribuição dos indicadores de qualidade</h2>
-
             <p>
-                Cada avaliação válida é classificada individualmente
-                conforme os limites configurados pelo cliente.
-                O percentual é calculado sobre as avaliações válidas
-                daquele indicador.
+                Cada barra representa a distribuição percentual das avaliações
+                válidas do indicador. Os percentuais aparecem dentro das cores.
             </p>
         </div>
     `;
@@ -881,14 +844,10 @@ async function report(registros) {
         if (!faixa || !limitesValidos(faixa)) {
             html += `
                 <article class="indicador-card">
-
                     <div class="indicador-topo">
                         <div>
                             <h3>${ind.nome}</h3>
-                            <p>
-                                ${valores.length}
-                                avaliação(ões) com valor válido
-                            </p>
+                            <p>${valores.length} avaliação(ões) com valor válido</p>
                         </div>
 
                         <strong>
@@ -904,7 +863,6 @@ async function report(registros) {
                                 : 'Os limites configurados precisam ser revisados.'
                         }
                     </div>
-
                 </article>
             `;
 
@@ -919,42 +877,56 @@ async function report(registros) {
 
         const totalValidos = valores.length;
 
+        // Percentuais dentro das barras.
+        // O texto só aparece quando o segmento tem espaço suficiente.
         const segmentos = contagem.map((qtd, i) => {
             const percentual = totalValidos
                 ? qtd / totalValidos * 100
                 : 0;
 
+            const rotulo = percentual >= 8
+                ? fmt(percentual, 1) + '%'
+                : '';
+
             return `
                 <div
                     class="segmento ${classesFaixas[i]}"
-                    style="width:${percentual}%"
-                    title="${nomesFaixas[i]}: ${qtd} (${fmt(percentual, 1)}%)">
+                    style="
+                        width:${percentual}%;
+                        display:flex;
+                        align-items:center;
+                        justify-content:center;
+                        overflow:hidden;
+                    "
+                    title="${nomesFaixas[i]}: ${qtd} (${fmt(percentual, 1)}%)"
+                    aria-label="${nomesFaixas[i]}: ${qtd} avaliações, ${fmt(percentual, 1)} por cento">
+
+                    ${
+                        rotulo
+                            ? `<span style="
+                                color:#ffffff;
+                                font-size:12px;
+                                line-height:1;
+                                font-weight:800;
+                                white-space:nowrap;
+                                text-shadow:0 1px 3px rgba(0,0,0,.8);
+                                padding:0 3px;
+                            ">${rotulo}</span>`
+                            : ''
+                    }
                 </div>
             `;
         }).join('');
 
-        const legenda = contagem.map((qtd, i) => {
-            const percentual = totalValidos
-                ? qtd / totalValidos * 100
-                : 0;
-
-            return `
-                <div class="faixa-item">
-
-                    <span class="faixa-cor ${classesFaixas[i]}"></span>
-
-                    <div class="faixa-texto">
-                        <span>${nomesFaixas[i]}</span>
-
-                        <strong>
-                            ${qtd}
-                            <small>(${fmt(percentual, 1)}%)</small>
-                        </strong>
-                    </div>
-
+        // Legenda simplificada: somente identificação das cores.
+        const legenda = nomesFaixas.map((nome, i) => `
+            <div class="faixa-item">
+                <span class="faixa-cor ${classesFaixas[i]}"></span>
+                <div class="faixa-texto">
+                    <span>${nome}</span>
                 </div>
-            `;
-        }).join('');
+            </div>
+        `).join('');
 
         html += `
             <article class="indicador-card">
@@ -962,17 +934,11 @@ async function report(registros) {
                 <div class="indicador-topo">
                     <div>
                         <h3>${ind.nome}</h3>
-                        <p>
-                            ${totalValidos}
-                            avaliação(ões) válidas
-                        </p>
+                        <p>${totalValidos} avaliação(ões) válidas</p>
                     </div>
 
                     <div class="media-indicador">
-                        <strong>
-                            ${fmt(mediaIndicador, ind.casas)}
-                        </strong>
-
+                        <strong>${fmt(mediaIndicador, ind.casas)}</strong>
                         <small>${ind.unidade} · média</small>
                     </div>
                 </div>
@@ -1021,7 +987,6 @@ async function report(registros) {
     html += `
         <div class="titulo-graficos">
             <h2>Resumo por fazenda</h2>
-
             <p>
                 Quantidade de avaliações e talhões avaliados
                 em cada fazenda.
@@ -1038,7 +1003,6 @@ async function report(registros) {
                         <th>Gemas viáveis (média)</th>
                     </tr>
                 </thead>
-
                 <tbody>
     `;
 
@@ -1084,7 +1048,6 @@ async function report(registros) {
     html += `
         <div class="titulo-graficos">
             <h2>Resumo por talhão</h2>
-
             <p>
                 Médias calculadas a partir das avaliações
                 de cada talhão.
@@ -1105,7 +1068,6 @@ async function report(registros) {
                         <th>Profundidade</th>
                     </tr>
                 </thead>
-
                 <tbody>
     `;
 
