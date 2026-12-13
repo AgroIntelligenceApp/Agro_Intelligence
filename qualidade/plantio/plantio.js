@@ -226,20 +226,34 @@ async function init() {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    await sync();
+    // CORREÇÃO:
+    // Primeiro apresenta os dados disponíveis.
+    // A sincronização não bloqueia a abertura do relatório.
     await refresh();
+    status('Avaliações e painel carregados.', 'ok');
+
+    // Sincroniza em segundo plano e atualiza a tela quando terminar.
+    sync()
+        .then(async () => {
+            await refresh();
+            status('Avaliações e painel atualizados.', 'ok');
+        })
+        .catch(e => {
+            console.error('Erro na sincronização em segundo plano:', e);
+            status('Painel carregado. Sincronização pendente: ' + (e.message || String(e)), 'warn');
+        });
 
     window.addEventListener('online', async () => {
+        status('Conexão restabelecida. Sincronizando dados…');
         try {
             await sync();
             await refresh();
             status('Conexão restabelecida. Dados atualizados.', 'ok');
         } catch (e) {
-            status(e.message, 'error');
+            console.error('Erro ao sincronizar após reconexão:', e);
+            status('Não foi possível concluir a sincronização: ' + (e.message || String(e)), 'warn');
         }
     });
-
-    status('Cliente identificado. Dados carregados.', 'ok');
 }
 
 function talhao(id) {
