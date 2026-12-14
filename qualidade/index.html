@@ -51,7 +51,10 @@
 }
 
 .ai-option {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 180px;
     padding: 28px;
     border-radius: 18px;
     border: 1px solid rgba(120,150,130,.28);
@@ -67,17 +70,12 @@
 }
 
 .ai-option h2 {
-    margin: 0 0 12px;
-}
-
-.ai-option p {
-    line-height: 1.6;
-    opacity: .8;
+    margin: 0;
 }
 
 .ai-arrow {
     display: inline-block;
-    margin-top: 18px;
+    margin-top: 22px;
     color: #48d18a;
     font-weight: bold;
 }
@@ -88,6 +86,25 @@
     text-decoration: none;
     color: inherit;
     opacity: .8;
+}
+
+@media (max-width: 600px) {
+    .ai-home {
+        padding: 20px 15px;
+    }
+
+    .ai-head {
+        margin: 20px 0 30px;
+    }
+
+    .ai-brand strong {
+        font-size: 1.2rem;
+    }
+
+    .ai-option {
+        min-height: 150px;
+        padding: 24px;
+    }
 }
 </style>
 </head>
@@ -118,15 +135,11 @@
 
     <section class="ai-options">
 
+        <!-- MÓDULO QUALIDADE DO PLANTIO -->
         <a class="ai-option"
            href="modulo_qualidade_plantio.html">
 
             <h2>Qualidade do Plantio</h2>
-
-            <p>
-                Acompanhamento dos indicadores e avaliações
-                de qualidade do plantio.
-            </p>
 
             <span class="ai-arrow">
                 Acessar Plantio →
@@ -134,15 +147,11 @@
 
         </a>
 
+        <!-- MÓDULO QUALIDADE DA COLHEITA -->
         <a class="ai-option"
            href="modulo_qualidade_colheita.html">
 
             <h2>Qualidade da Colheita</h2>
-
-            <p>
-                Acompanhamento dos indicadores e avaliações
-                de qualidade da colheita.
-            </p>
 
             <span class="ai-arrow">
                 Acessar Colheita →
