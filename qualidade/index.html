@@ -10,15 +10,22 @@
 
 <style>
 .ai-home {
+    width: 100%;
     max-width: 1050px;
+    min-height: 100vh;
+    min-height: 100svh;
     margin: 0 auto;
     padding: 32px 20px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
-/* CABEÇALHO CENTRALIZADO */
+/* CABEÇALHO */
 .ai-head {
     text-align: center;
-    margin: 15px 0 40px;
+    margin: 0 0 40px;
 }
 
 .ai-brand {
@@ -96,6 +103,7 @@
     text-decoration: none;
     color: inherit;
     opacity: .8;
+    text-align: center;
 }
 
 .ai-back:hover {
@@ -105,13 +113,12 @@
 
 /* CELULAR */
 @media (max-width: 600px) {
-
     .ai-home {
-        padding: 20px 15px;
+        padding: 24px 15px;
     }
 
     .ai-head {
-        margin: 15px 0 30px;
+        margin-bottom: 30px;
     }
 
     .ai-brand img {
@@ -127,7 +134,6 @@
         min-height: 150px;
         padding: 24px;
     }
-
 }
 </style>
 </head>
@@ -136,57 +142,31 @@
 
 <main class="ai-home">
 
-    <!-- CABEÇALHO DA EMPRESA -->
     <header class="ai-head">
-
         <a class="ai-brand" href="../dashboard.html">
-
-            <img
-                src="../logo.png"
-                alt="Agro Intelligence"
-                onerror="this.style.display='none'"
-            >
-
+            <img src="../logo.png" alt="Agro Intelligence">
             <strong>AGRO INTELLIGENCE</strong>
-
         </a>
 
         <div class="ai-subtitle">
             Qualidade Agrícola
         </div>
-
     </header>
 
-    <!-- SELEÇÃO DOS MÓDULOS -->
     <section class="ai-options">
 
-        <!-- PLANTIO -->
-        <a class="ai-option"
-           href="modulo_qualidade_plantio.html">
-
+        <a class="ai-option" href="modulo_qualidade_plantio.html">
             <h2>Qualidade do Plantio</h2>
-
-            <span class="ai-arrow">
-                Acessar Plantio →
-            </span>
-
+            <span class="ai-arrow">Acessar Plantio →</span>
         </a>
 
-        <!-- COLHEITA -->
-        <a class="ai-option"
-           href="modulo_qualidade_colheita.html">
-
+        <a class="ai-option" href="modulo_qualidade_colheita.html">
             <h2>Qualidade da Colheita</h2>
-
-            <span class="ai-arrow">
-                Acessar Colheita →
-            </span>
-
+            <span class="ai-arrow">Acessar Colheita →</span>
         </a>
 
     </section>
 
-    <!-- RETORNO AO DASHBOARD -->
     <a class="ai-back" href="../dashboard.html">
         ← Voltar ao painel principal
     </a>
