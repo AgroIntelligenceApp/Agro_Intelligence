@@ -1,12 +1,128 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agro Intelligence | Resumo por fazenda, bloco e talhão</title><link rel="stylesheet" href="colheita.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
-<body data-page="resumo">
-<header class="topbar"><a class="brand" href="../modulo_qualidade.html"><img src="../../logo.png" alt=""><span>AGRO INTELLIGENCE</span></a>
-<div class="top-actions"><span id="sync-count" class="pill">Verificando…</span><a class="btn secondary" href="../modulo_qualidade.html">Voltar à Qualidade</a></div></header>
-<main class="wrap"><div class="heading"><div><div class="eyebrow">Qualidade Agrícola / Colheita</div><h1>Resumo por fazenda, bloco e talhão</h1><p class="sub">Cliente: <strong id="cliente-nome">—</strong></p></div></div>
-<div id="status" class="status">Inicializando módulo…</div>
 
-<section class="panel"><h2>Consolidado da Colheita</h2><p class="muted">Médias calculadas a partir das avaliações disponíveis para o cliente autenticado. Os seis materiais são apresentados separadamente em t/ha.</p><div id="painel-resumo"><div class="empty">Carregando consolidação…</div></div></section>
-</main><script src="colheita.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Agro Intelligence | Resumo por fazenda, bloco e talhão</title>
+
+<link rel="stylesheet" href="colheita.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body > header.topbar {
+    position: relative;
+    min-height: 82px;
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body > header.topbar .brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+body > header.topbar .brand img {
+    display: block;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+
+body > header.topbar .top-actions {
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+@media(max-width:650px) {
+    body > header.topbar {
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    body > header.topbar .top-actions {
+        position: static;
+        transform: none;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    body > header.topbar .brand img {
+        width: 42px;
+        height: 42px;
+    }
+
+    body > header.topbar .brand {
+        font-size: 1.1rem;
+    }
+}
+</style>
+</head>
+
+<body data-page="resumo">
+
+<header class="topbar">
+
+    <a class="brand" href="../modulo_qualidade_colheita.html">
+        <img src="../../logo.png" alt="Agro Intelligence">
+        <span>AGRO INTELLIGENCE</span>
+    </a>
+
+    <div class="top-actions">
+        <span id="sync-count" class="pill">Verificando…</span>
+        <a class="btn secondary" href="../modulo_qualidade_colheita.html">
+            Voltar à Qualidade
+        </a>
+    </div>
+
+</header>
+
+<main class="wrap">
+
+    <div class="heading">
+        <div>
+            <div class="eyebrow">Qualidade Agrícola / Colheita</div>
+            <h1>Resumo por fazenda, bloco e talhão</h1>
+            <p class="sub">
+                Cliente: <strong id="cliente-nome">—</strong>
+            </p>
+        </div>
+    </div>
+
+    <div id="status" class="status">Inicializando módulo…</div>
+
+    <section class="panel">
+        <h2>Consolidado da Colheita</h2>
+
+        <p class="muted">
+            Médias calculadas a partir das avaliações disponíveis para o
+            cliente autenticado. Os seis materiais são apresentados
+            separadamente em t/ha.
+        </p>
+
+        <div id="painel-resumo">
+            <div class="empty">Carregando consolidação…</div>
+        </div>
+    </section>
+
+</main>
+
+<script src="colheita.js"></script>
+
+</body>
+</html>
