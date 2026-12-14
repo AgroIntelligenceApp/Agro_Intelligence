@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -174,7 +175,7 @@
             <button type="button" id="menu-dev" class="mi locked" onclick="checkLock('agronomico')"><span data-i="sprout"></span><span class="tx">Desenvolvimento da Cultura</span><i class="bd">Pro</i></button>
             <button type="button" id="menu-pragas" class="mi locked" onclick="checkLock('pragas')"><span data-i="bug"></span><span class="tx">Pragas & Doenças</span><i class="bd">Pro</i></button>
             <button type="button" id="menu-solo" class="mi locked" onclick="checkLock('solo')"><span data-i="flask"></span><span class="tx">Solo & Fertilidade</span><i class="bd">Pro</i></button>
-            <button type="button" id="menu-qualidade" class="mi locked" onclick="checkLock('qualidade')"><span data-i="trend"></span><span class="tx">Colheita & Qualidade</span><i class="bd">Pro</i></button>
+            <button type="button" id="menu-qualidade" class="mi locked" onclick="checkLock('qualidade')"><span data-i="trend"></span><span class="tx">Qualidade Agrícola</span><i class="bd">Pro</i></button>
             <a href="clima/chuvas.html" class="mi"><span data-i="rain"></span><span class="tx">Clima</span></a>
 
             <div class="cat">Gestão de resultados</div>
@@ -272,86 +273,197 @@
             report: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
             more: '<circle cx="5" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="19" cy="12" r="1.500"/>'
         };
+
         function injetarIcones(raiz) {
             (raiz || document).querySelectorAll('[data-i]').forEach(el => {
                 el.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[el.dataset.i] || ''}</svg>`;
                 el.style.display = 'inline-flex';
             });
         }
+
         injetarIcones();
 
-        function calcArea(geojson) { let a=0;const c=geojson.coordinates[0];const R=6378137;for(let i=0;i<c.length;i++){const[l1,w1]=c[i];const[l2,w2]=c[(i+1)%c.length];a+=((l2-l1)*Math.PI/180)*(2+Math.sin(w1*Math.PI/180)+Math.sin(w2*Math.PI/180));}return Math.abs(a*R*R/2)/10000;}
-        function formatBR(num, dec = 2) { return num.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+        function calcArea(geojson) {
+            let a = 0;
+            const c = geojson.coordinates[0];
+            const R = 6378137;
+
+            for (let i = 0; i < c.length; i++) {
+                const [l1, w1] = c[i];
+                const [l2, w2] = c[(i + 1) % c.length];
+
+                a += ((l2 - l1) * Math.PI / 180) *
+                    (2 + Math.sin(w1 * Math.PI / 180) +
+                    Math.sin(w2 * Math.PI / 180));
+            }
+
+            return Math.abs(a * R * R / 2) / 10000;
+        }
+
+        function formatBR(num, dec = 2) {
+            return num.toLocaleString('pt-BR', {
+                minimumFractionDigits: dec,
+                maximumFractionDigits: dec
+            });
+        }
 
         // animação de contagem nos números principais
         function contar(id, alvo, dec, suf) {
             const el = document.getElementById(id);
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.innerText = formatBR(alvo, dec) + suf; return; }
+
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                el.innerText = formatBR(alvo, dec) + suf;
+                return;
+            }
+
             const t0 = performance.now();
+
             (function f(t) {
-                const p = Math.min((t - t0) / 900, 1), e = 1 - Math.pow(1 - p, 3);
+                const p = Math.min((t - t0) / 900, 1);
+                const e = 1 - Math.pow(1 - p, 3);
+
                 el.innerText = formatBR(alvo * e, dec) + suf;
+
                 if (p < 1) requestAnimationFrame(f);
             })(t0);
         }
 
         window.onload = async () => {
+
             const { data: { session } } = await supabaseClient.auth.getSession();
-            if (!session) { window.location.href = 'index.html'; return; }
+
+            if (!session) {
+                window.location.href = 'index.html';
+                return;
+            }
+
             const whatsapp = session.user.email.replace('@app.ndvi', '');
 
             let clienteId = null;
             let nomeUsuario = "Cliente";
-            let { data: usuario } = await supabaseClient.from('usuarios').select('cliente_id, nome').eq('whatsapp', whatsapp).maybeSingle();
+
+            let { data: usuario } = await supabaseClient
+                .from('usuarios')
+                .select('cliente_id, nome')
+                .eq('whatsapp', whatsapp)
+                .maybeSingle();
 
             if (usuario) {
+
                 clienteId = usuario.cliente_id;
                 nomeUsuario = usuario.nome || "Cliente";
+
             } else {
-                let { data: cli } = await supabaseClient.from('clientes').select('id, nome').eq('whatsapp', whatsapp).maybeSingle();
-                if (cli) { clienteId = cli.id; nomeUsuario = cli.nome || "Cliente"; }
+
+                let { data: cli } = await supabaseClient
+                    .from('clientes')
+                    .select('id, nome')
+                    .eq('whatsapp', whatsapp)
+                    .maybeSingle();
+
+                if (cli) {
+                    clienteId = cli.id;
+                    nomeUsuario = cli.nome || "Cliente";
+                }
+
             }
 
-            if (!clienteId) { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; return; }
+            if (!clienteId) {
+                await supabaseClient.auth.signOut();
+                window.location.href = 'index.html';
+                return;
+            }
 
-            const { data: cli } = await supabaseClient.from('clientes').select('id, nome, mod_qualidade, mod_pragas, mod_agronomico, mod_solo').eq('id', clienteId).single();
+            const { data: cli } = await supabaseClient
+                .from('clientes')
+                .select('id, nome, mod_qualidade, mod_pragas, mod_agronomico, mod_solo')
+                .eq('id', clienteId)
+                .single();
 
             if (cli) {
+
                 const hora = new Date().getHours();
-                let saud = "Bom dia"; if (hora >= 12 && hora < 18) saud = "Boa tarde"; else if (hora >= 18) saud = "Boa noite";
+
+                let saud = "Bom dia";
+
+                if (hora >= 12 && hora < 18) saud = "Boa tarde";
+                else if (hora >= 18) saud = "Boa noite";
 
                 const pNome = nomeUsuario.split(" ")[0];
+
                 document.getElementById('saudacao').innerText = saud;
                 document.getElementById('nome-saudacao').innerText = pNome;
                 document.getElementById('user-avatar').title = nomeUsuario;
-                const nc = (cli.nome || '').trim().toLowerCase(), nu = nomeUsuario.trim().toLowerCase();
-                if (nc && !nc.includes(nu) && !nu.includes(nc)) { const h = document.getElementById('nome-cliente'); h.innerText = cli.nome; h.style.display = 'block'; }
-                document.getElementById('user-avatar').innerText = pNome.charAt(0).toUpperCase();
+
+                const nc = (cli.nome || '').trim().toLowerCase();
+                const nu = nomeUsuario.trim().toLowerCase();
+
+                if (nc && !nc.includes(nu) && !nu.includes(nc)) {
+                    const h = document.getElementById('nome-cliente');
+                    h.innerText = cli.nome;
+                    h.style.display = 'block';
+                }
+
+                document.getElementById('user-avatar').innerText =
+                    pNome.charAt(0).toUpperCase();
 
                 permissoes = cli;
                 atualizarMenuPermissoes();
 
-                const { data: talhoes } = await supabaseClient.from('talhoes').select('codigo_talhao, codigo_bloco, geom, area_hectares, tipo_plantio, ndvi_medio, ndvi_medio_anterior').eq('cliente_id', clienteId);
+                const { data: talhoes } = await supabaseClient
+                    .from('talhoes')
+                    .select('codigo_talhao, codigo_bloco, geom, area_hectares, tipo_plantio, ndvi_medio, ndvi_medio_anterior')
+                    .eq('cliente_id', clienteId);
+
                 if (talhoes) {
+
                     dadosTalhoesDashboard = talhoes;
-                    let tg=0, tp=0, ts=0;
+
+                    let tg = 0;
+                    let tp = 0;
+                    let ts = 0;
+
                     let alertas = [];
 
                     talhoes.forEach(t => {
-                        let area = t.area_hectares || (t.geom ? calcArea(typeof t.geom === 'string' ? JSON.parse(t.geom) : t.geom) : 0);
+
+                        let area = t.area_hectares ||
+                            (t.geom
+                                ? calcArea(typeof t.geom === 'string'
+                                    ? JSON.parse(t.geom)
+                                    : t.geom)
+                                : 0);
+
                         if (area) {
-                            tg += area; if (t.tipo_plantio === 'Plantio') tp += area; else ts += area;
+                            tg += area;
+
+                            if (t.tipo_plantio === 'Plantio') tp += area;
+                            else ts += area;
                         }
 
                         let ndvi = parseFloat(t.ndvi_medio || 0);
                         let ant = parseFloat(t.ndvi_medio_anterior || 0);
+
                         if (ant > 0) {
+
                             let queda = (ant - ndvi) / ant;
+
                             if (queda >= 0.20) {
-                                let nomeT = t.codigo_bloco ? `${t.codigo_bloco}-${t.codigo_talhao}` : t.codigo_talhao;
-                                alertas.push({ nome: nomeT, ant: ant, atual: ndvi, queda: (queda * 100).toFixed(0) });
+
+                                let nomeT = t.codigo_bloco
+                                    ? `${t.codigo_bloco}-${t.codigo_talhao}`
+                                    : t.codigo_talhao;
+
+                                alertas.push({
+                                    nome: nomeT,
+                                    ant: ant,
+                                    atual: ndvi,
+                                    queda: (queda * 100).toFixed(0)
+                                });
+
                             }
                         }
+
                     });
 
                     contar('card-area', tg, 2, ' ha');
@@ -359,16 +471,24 @@
                     contar('card-soca', ts, 2, ' ha');
                     contar('card-talhoes', talhoes.length, 0, '');
 
-                    const pP = tg > 0 ? (tp / tg) * 100 : 0, pS = tg > 0 ? (ts / tg) * 100 : 0;
-                    document.getElementById('pct-plantio').innerText = `${formatBR(pP, 1)}% da área total`;
-                    document.getElementById('pct-soca').innerText = `${formatBR(pS, 1)}% da área total`;
+                    const pP = tg > 0 ? (tp / tg) * 100 : 0;
+                    const pS = tg > 0 ? (ts / tg) * 100 : 0;
+
+                    document.getElementById('pct-plantio').innerText =
+                        `${formatBR(pP, 1)}% da área total`;
+
+                    document.getElementById('pct-soca').innerText =
+                        `${formatBR(pS, 1)}% da área total`;
+
                     setTimeout(() => {
                         document.getElementById('bar-plantio').style.width = pP + '%';
                         document.getElementById('bar-soca').style.width = pS + '%';
                     }, 50);
 
                     const varCont = document.getElementById('variacoes-container');
+
                     if (alertas.length > 0) {
+
                         varCont.innerHTML = alertas.map(a => `
                             <div class="al r">
                                 <span data-i="alert"></span>
@@ -378,7 +498,9 @@
                                 </div>
                             </div>
                         `).join('');
+
                     } else {
+
                         varCont.innerHTML = `
                             <div class="al v">
                                 <span data-i="check"></span>
@@ -388,221 +510,495 @@
                                 </div>
                             </div>
                         `;
+
                     }
+
                     injetarIcones(varCont);
+
                 }
+
             }
+
         };
 
+        // ===== MENU DE PERMISSÕES E DESTINOS DOS MÓDULOS =====
         function atualizarMenuPermissoes() {
-            // URL por módulo: 'pragas' e 'qualidade' apontam para novas telas em subpastas; demais usam modulo.html?tipo=
+
             const mapaModulos = {
-                'qualidade':   { col: 'mod_qualidade',   url: 'qualidade/modulo_qualidade.html' },
-                'pragas':      { col: 'mod_pragas',      url: 'pragas/modulo_pragas.html' },
-                'agronomico':  { col: 'mod_agronomico',  url: 'modulo.html?tipo=agronomico' },
-                'solo':        { col: 'mod_solo',        url: 'modulo.html?tipo=solo' }
+
+                'qualidade': {
+                    col: 'mod_qualidade',
+                    url: 'qualidade/index.html'
+                },
+
+                'pragas': {
+                    col: 'mod_pragas',
+                    url: 'pragas/modulo_pragas.html'
+                },
+
+                'agronomico': {
+                    col: 'mod_agronomico',
+                    url: 'modulo.html?tipo=agronomico'
+                },
+
+                'solo': {
+                    col: 'mod_solo',
+                    url: 'modulo.html?tipo=solo'
+                }
+
             };
+
             for (const key in mapaModulos) {
+
                 const dbCol = mapaModulos[key].col;
                 const url = mapaModulos[key].url;
+
                 const menuItem = document.getElementById('menu-' + key);
+
                 if (menuItem && permissoes[dbCol] === true) {
+
                     menuItem.classList.remove('locked');
+
                     const sel = menuItem.querySelector('.bd');
-                    if (sel) { sel.innerText = 'Ativo'; sel.classList.add('ok'); }
-                    menuItem.onclick = () => window.location.href = url;
+
+                    if (sel) {
+                        sel.innerText = 'Ativo';
+                        sel.classList.add('ok');
+                    }
+
+                    menuItem.onclick = () => {
+                        window.location.href = url;
+                    };
+
                 }
+
             }
+
         }
-        function checkLock(modulo) { alert('Módulo Bloqueado! Contate o suporte para liberar.'); }
+
+        function checkLock(modulo) {
+            alert('Módulo Bloqueado! Contate o suporte para liberar.');
+        }
+
         document.querySelectorAll('#sidebar a[href^="#"]').forEach(link => {
+
             link.addEventListener('click', () => {
+
                 if (window.innerWidth <= 860) {
                     document.getElementById('sidebar').classList.remove('open');
                     document.getElementById('overlay').classList.remove('open');
                 }
+
             });
+
         });
+
         function toggleSidebar() {
+
             if (window.innerWidth <= 860) {
+
                 document.getElementById('sidebar').classList.toggle('open');
                 document.getElementById('overlay').classList.toggle('open');
+
             } else {
+
                 document.body.classList.toggle('mini');
+
             }
+
         }
-        async function deslogar() { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; }
+
+        async function deslogar() {
+            await supabaseClient.auth.signOut();
+            window.location.href = 'index.html';
+        }
 
         // ====== CLIMA EM TEMPO REAL (Open-Meteo - API gratuita, sem chave) ======
+
         const TONS = {
-            sol: 'rgba(251,191,36,.22)', nuvem: 'rgba(148,163,184,.2)', neblina: 'rgba(148,163,184,.18)',
-            chuva: 'rgba(96,165,250,.24)', tempestade: 'rgba(129,140,248,.3)', neve: 'rgba(226,232,240,.18)', noite: 'rgba(99,102,241,.24)'
+            sol: 'rgba(251,191,36,.22)',
+            nuvem: 'rgba(148,163,184,.2)',
+            neblina: 'rgba(148,163,184,.18)',
+            chuva: 'rgba(96,165,250,.24)',
+            tempestade: 'rgba(129,140,248,.3)',
+            neve: 'rgba(226,232,240,.18)',
+            noite: 'rgba(99,102,241,.24)'
         };
+
         const WMO_CODE_PT = {
-            0: ['Céu limpo', 'sol'], 1: ['Predom. limpo', 'parcial'], 2: ['Parc. nublado', 'parcial'], 3: ['Nublado', 'nuvem'],
-            45: ['Névoa', 'neblina'], 48: ['Névoa com geada', 'neblina'],
-            51: ['Garoa leve', 'chuva'], 53: ['Garoa moderada', 'chuva'], 55: ['Garoa intensa', 'chuva'],
-            61: ['Chuva fraca', 'chuva'], 63: ['Chuva moderada', 'chuva'], 65: ['Chuva forte', 'chuva'],
-            66: ['Chuva congelante', 'chuva'], 67: ['Chuva congelante forte', 'chuva'],
-            71: ['Neve fraca', 'neve'], 73: ['Neve moderada', 'neve'], 75: ['Neve intensa', 'neve'], 77: ['Grãos de neve', 'neve'],
-            80: ['Pancadas leves', 'chuva'], 81: ['Pancadas moderadas', 'chuva'], 82: ['Pancadas violentas', 'tempestade'],
-            85: ['Neve fraca', 'neve'], 86: ['Neve forte', 'neve'],
-            95: ['Tempestade', 'tempestade'], 96: ['Tempestade c/ granizo', 'tempestade'], 99: ['Tempestade severa', 'tempestade']
+            0: ['Céu limpo', 'sol'],
+            1: ['Predom. limpo', 'parcial'],
+            2: ['Parc. nublado', 'parcial'],
+            3: ['Nublado', 'nuvem'],
+            45: ['Névoa', 'neblina'],
+            48: ['Névoa com geada', 'neblina'],
+            51: ['Garoa leve', 'chuva'],
+            53: ['Garoa moderada', 'chuva'],
+            55: ['Garoa intensa', 'chuva'],
+            61: ['Chuva fraca', 'chuva'],
+            63: ['Chuva moderada', 'chuva'],
+            65: ['Chuva forte', 'chuva'],
+            66: ['Chuva congelante', 'chuva'],
+            67: ['Chuva congelante forte', 'chuva'],
+            71: ['Neve fraca', 'neve'],
+            73: ['Neve moderada', 'neve'],
+            75: ['Neve intensa', 'neve'],
+            77: ['Grãos de neve', 'neve'],
+            80: ['Pancadas leves', 'chuva'],
+            81: ['Pancadas moderadas', 'chuva'],
+            82: ['Pancadas violentas', 'tempestade'],
+            85: ['Neve fraca', 'neve'],
+            86: ['Neve forte', 'neve'],
+            95: ['Tempestade', 'tempestade'],
+            96: ['Tempestade c/ granizo', 'tempestade'],
+            99: ['Tempestade severa', 'tempestade']
         };
 
         function iconeClima(tipo, noite) {
-            const nuv = (f = '#cbd5e1') => `<path d="M20 46a9 9 0 0 1-1-18 13 13 0 0 1 25 3 8 8 0 0 1-1 15z" fill="${f}"/>`;
+
+            const nuv = (f = '#cbd5e1') =>
+                `<path d="M20 46a9 9 0 0 1-1-18 13 13 0 0 1 25 3 8 8 0 0 1-1 15z" fill="${f}"/>`;
+
             const sol = '<circle cx="32" cy="32" r="11" fill="#fbbf24"/><path d="M32 9v6M32 49v6M9 32h6M49 32h6M16 16l4 4M44 44l4 4M48 16l-4 4M20 44l-4 4" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>';
+
             const lua = '<path d="M40 12a20 20 0 1 0 14 30A16 16 0 0 1 40 12z" fill="#e2e8f0"/>';
+
             let s;
+
             switch (tipo) {
-                case 'sol': s = noite ? lua : sol; break;
-                case 'parcial': s = `<g transform="translate(2,-4) scale(.7)">${noite ? lua : sol}</g>` + nuv(); break;
-                case 'neblina': s = nuv() + '<path d="M16 54h32M20 59h24" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>'; break;
-                case 'chuva': s = nuv() + '<path d="M24 52l-2 6M34 52l-2 6M44 52l-2 6" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>'; break;
-                case 'tempestade': s = nuv('#94a3b8') + '<path d="M34 42l-8 12h7l-3 9 11-14h-7z" fill="#fbbf24"/>'; break;
-                case 'neve': s = nuv() + '<g fill="#fff"><circle cx="24" cy="54" r="2.500"/><circle cx="34" cy="58" r="2.500"/><circle cx="44" cy="54" r="2.500"/></g>'; break;
-                default: s = nuv();
+
+                case 'sol':
+                    s = noite ? lua : sol;
+                    break;
+
+                case 'parcial':
+                    s = `<g transform="translate(2,-4) scale(.7)">${noite ? lua : sol}</g>` + nuv();
+                    break;
+
+                case 'neblina':
+                    s = nuv() + '<path d="M16 54h32M20 59h24" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>';
+                    break;
+
+                case 'chuva':
+                    s = nuv() + '<path d="M24 52l-2 6M34 52l-2 6M44 52l-2 6" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>';
+                    break;
+
+                case 'tempestade':
+                    s = nuv('#94a3b8') + '<path d="M34 42l-8 12h7l-3 9 11-14h-7z" fill="#fbbf24"/>';
+                    break;
+
+                case 'neve':
+                    s = nuv() + '<g fill="#fff"><circle cx="24" cy="54" r="2.500"/><circle cx="34" cy="58" r="2.500"/><circle cx="44" cy="54" r="2.500"/></g>';
+                    break;
+
+                default:
+                    s = nuv();
+
             }
+
             return `<svg viewBox="0 0 64 64" width="96" height="96" role="img" aria-label="Condição do tempo">${s}</svg>`;
+
         }
 
         function classificarUV(uv) {
+
             if (uv <= 2) return { label: 'Baixo', color: '#4ade80' };
             if (uv <= 5) return { label: 'Moderado', color: '#facc15' };
             if (uv <= 7) return { label: 'Alto', color: '#fb923c' };
             if (uv <= 10) return { label: 'Muito alto', color: '#f87171' };
+
             return { label: 'Extremo', color: '#c4b5fd' };
+
         }
 
         // Mesmas regras de antes, agora com nível: 0 favorável, 1 atenção, 2 alerta
         function gerarDicaAgro(c, probChuva, vento, uv) {
-            const itens = []; let nivel = 0; let chuvaForte = false;
-            const add = (n, t) => { itens.push(t); if (n > nivel) nivel = n; };
+
+            const itens = [];
+            let nivel = 0;
+            let chuvaForte = false;
+
+            const add = (n, t) => {
+                itens.push(t);
+                if (n > nivel) nivel = n;
+            };
+
             // Chuva
             if (c.precipitation >= 5 || probChuva >= 70) {
+
                 chuvaForte = true;
+
                 add(2, 'Chuva intensa ou provável — evite aplicações de defensivos e tratos culturais nas próximas horas (risco de lavagem).');
+
             } else if (probChuva >= 40) {
+
                 add(1, 'Risco de chuva moderada — agende pulverizações com cautela e confira a previsão horária.');
+
             } else if (c.precipitation < 0.1 && probChuva < 20) {
+
                 add(0, 'Sem chuva prevista — janela boa para pulverização e colheita. Monitore a irrigação em talhões críticos.');
+
             }
+
             // Umidade
             if (c.relative_humidity_2m < 40) {
+
                 add(1, 'Umidade baixa — maior evaporação, revise a lâmina de irrigação e atenção à ocorrência de incêndios.');
+
             } else if (c.relative_humidity_2m > 85) {
+
                 add(1, 'Umidade elevada — favorece doenças fúngicas (ferrugem, míldio). Mantenha o monitoramento de pragas.');
+
             }
+
             // Vento
             let ventoForte = false;
+
             if (vento > 25) {
+
                 ventoForte = true;
+
                 add(2, 'Vento forte — NÃO pulverizar (deriva elevada). Direcione as operações para áreas protegidas.');
+
             } else if (vento > 10) {
+
                 add(0, 'Vento moderado — pulverização permitida, mas use gotas maiores para reduzir a deriva.');
+
             }
+
             // UV
             if (uv >= 8) {
                 add(1, 'UV elevado — reforce o EPI e a hidratação dos colaboradores em campo.');
             }
-            if (!itens.length) itens.push('Condições estáveis — dia propício às operações de campo. Aproveite a janela para manutenções e rondas.');
+
+            if (!itens.length) {
+                itens.push('Condições estáveis — dia propício às operações de campo. Aproveite a janela para manutenções e rondas.');
+            }
+
             let titulo = 'Condições favoráveis';
-            if (nivel === 2) titulo = (ventoForte && !chuvaForte) ? 'Não pulverize: vento forte' : 'Evite pulverizar hoje';
-            else if (nivel === 1) titulo = 'Atenção às condições de campo';
+
+            if (nivel === 2) {
+                titulo = (ventoForte && !chuvaForte)
+                    ? 'Não pulverize: vento forte'
+                    : 'Evite pulverizar hoje';
+            } else if (nivel === 1) {
+                titulo = 'Atenção às condições de campo';
+            }
+
             return { nivel, titulo, itens };
+
         }
 
         async function buscarClima(lat, lon, nomeLocal) {
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+
+            const url =
+                `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
                 `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure` +
                 `&hourly=precipitation_probability,uv_index` +
                 `&timezone=auto&forecast_days=1`;
+
             try {
+
                 const resp = await fetch(url);
                 const data = await resp.json();
                 const c = data.current;
+
                 // Hora atual para prob. chuva e UV
                 const horaAtual = new Date().getHours();
-                const idx = data.hourly.time.findIndex(t => new Date(t).getHours() === horaAtual && new Date(t).getDate() === new Date().getDate());
-                const probChuva = idx >= 0 ? (data.hourly.precipitation_probability[idx] ?? 0) : 0;
-                const uv = idx >= 0 ? (data.hourly.uv_index[idx] ?? 0) : 0;
+
+                const idx = data.hourly.time.findIndex(t =>
+                    new Date(t).getHours() === horaAtual &&
+                    new Date(t).getDate() === new Date().getDate()
+                );
+
+                const probChuva = idx >= 0
+                    ? (data.hourly.precipitation_probability[idx] ?? 0)
+                    : 0;
+
+                const uv = idx >= 0
+                    ? (data.hourly.uv_index[idx] ?? 0)
+                    : 0;
+
                 const wmo = WMO_CODE_PT[c.weather_code] || ['—', 'nuvem'];
                 const noite = !c.is_day;
 
                 // Fundo do card muda conforme o tempo
-                const tom = noite ? TONS.noite : (TONS[wmo[1]] || TONS.nuvem);
-                document.getElementById('card-clima').style.background = `linear-gradient(135deg, ${tom}, rgba(8,28,18,.7))`;
+                const tom = noite
+                    ? TONS.noite
+                    : (TONS[wmo[1]] || TONS.nuvem);
+
+                document.getElementById('card-clima').style.background =
+                    `linear-gradient(135deg, ${tom}, rgba(8,28,18,.7))`;
 
                 // Preenche elementos
-                document.getElementById('clima-icone').innerHTML = iconeClima(wmo[1], noite);
-                document.getElementById('clima-temp').innerText = `${Math.round(c.temperature_2m)}°C`;
+                document.getElementById('clima-icone').innerHTML =
+                    iconeClima(wmo[1], noite);
+
+                document.getElementById('clima-temp').innerText =
+                    `${Math.round(c.temperature_2m)}°C`;
+
                 document.getElementById('clima-condicao').innerText = wmo[0];
-                document.getElementById('clima-sensacao').innerText = `${Math.round(c.apparent_temperature)}°C`;
-                document.getElementById('clima-umidade').innerText = `${c.relative_humidity_2m}%`;
-                document.getElementById('clima-precip').innerText = `${(c.precipitation ?? 0).toFixed(1)} mm`;
-                document.getElementById('clima-prob').innerText = `${probChuva}%`;
-                document.getElementById('clima-vento').innerText = `${Math.round(c.wind_speed_10m)} km/h`;
+
+                document.getElementById('clima-sensacao').innerText =
+                    `${Math.round(c.apparent_temperature)}°C`;
+
+                document.getElementById('clima-umidade').innerText =
+                    `${c.relative_humidity_2m}%`;
+
+                document.getElementById('clima-precip').innerText =
+                    `${(c.precipitation ?? 0).toFixed(1)} mm`;
+
+                document.getElementById('clima-prob').innerText =
+                    `${probChuva}%`;
+
+                document.getElementById('clima-vento').innerText =
+                    `${Math.round(c.wind_speed_10m)} km/h`;
+
                 const uvCls = classificarUV(uv);
                 const uvEl = document.getElementById('clima-uv');
+
                 uvEl.innerText = `${uv.toFixed(1)} (${uvCls.label})`;
                 uvEl.style.color = uvCls.color;
-                document.getElementById('clima-pressao').innerText = `${Math.round(c.surface_pressure ?? 0)} hPa`;
+
+                document.getElementById('clima-pressao').innerText =
+                    `${Math.round(c.surface_pressure ?? 0)} hPa`;
 
                 // Localização e horário
-                document.getElementById('clima-local').innerText = nomeLocal || `Lat ${lat.toFixed(3)}, Lon ${lon.toFixed(3)}`;
-                document.getElementById('clima-atualizado').innerText = `Atualizado: ${new Date().toLocaleTimeString('pt-BR')}`;
+                document.getElementById('clima-local').innerText =
+                    nomeLocal || `Lat ${lat.toFixed(3)}, Lon ${lon.toFixed(3)}`;
 
-                // Dica agronômica (cartão de ação)
-                const dica = gerarDicaAgro(c, probChuva, c.wind_speed_10m, uv);
-                document.getElementById('clima-aviso').className = 'n' + dica.nivel;
-                document.getElementById('aviso-badge').innerText = ['Favorável', 'Atenção', 'Alerta'][dica.nivel];
-                document.getElementById('aviso-titulo').innerText = dica.titulo;
+                document.getElementById('clima-atualizado').innerText =
+                    `Atualizado: ${new Date().toLocaleTimeString('pt-BR')}`;
+
+                // Dica agronômica
+                const dica = gerarDicaAgro(
+                    c,
+                    probChuva,
+                    c.wind_speed_10m,
+                    uv
+                );
+
+                document.getElementById('clima-aviso').className =
+                    'n' + dica.nivel;
+
+                document.getElementById('aviso-badge').innerText =
+                    ['Favorável', 'Atenção', 'Alerta'][dica.nivel];
+
+                document.getElementById('aviso-titulo').innerText =
+                    dica.titulo;
+
                 const tx = document.getElementById('clima-aviso-texto');
+
                 tx.innerHTML = '';
-                dica.itens.forEach(t => { const d = document.createElement('div'); d.textContent = t; tx.appendChild(d); });
+
+                dica.itens.forEach(t => {
+                    const d = document.createElement('div');
+                    d.textContent = t;
+                    tx.appendChild(d);
+                });
+
             } catch (e) {
+
                 console.error('Erro ao buscar clima:', e);
-                document.getElementById('clima-condicao').innerText = 'Não foi possível carregar o clima.';
-                document.getElementById('aviso-titulo').innerText = 'Clima indisponível';
-                document.getElementById('clima-aviso-texto').innerText = 'Verifique sua conexão ou recarregue a página.';
+
+                document.getElementById('clima-condicao').innerText =
+                    'Não foi possível carregar o clima.';
+
+                document.getElementById('aviso-titulo').innerText =
+                    'Clima indisponível';
+
+                document.getElementById('clima-aviso-texto').innerText =
+                    'Verifique sua conexão ou recarregue a página.';
+
             }
+
         }
 
         async function iniciarClima() {
-            // Tenta geolocalização do navegador; se falhar/for negada, usa fallback centro do Brasil (Goiás ~ -15.78, -47.92)
-            const latPadrao = -15.7817, lonPadrao = -47.9217;
+
+            // Tenta geolocalização do navegador; se falhar/for negada,
+            // usa fallback centro do Brasil.
+            const latPadrao = -15.7817;
+            const lonPadrao = -47.9217;
+
             if (navigator.geolocation) {
+
                 navigator.geolocation.getCurrentPosition(
+
                     async (pos) => {
-                        const lat = pos.coords.latitude, lon = pos.coords.longitude;
-                        let nomeLocal = `Lat ${lat.toFixed(3)}, Lon ${lon.toFixed(3)}`;
+
+                        const lat = pos.coords.latitude;
+                        const lon = pos.coords.longitude;
+
+                        let nomeLocal =
+                            `Lat ${lat.toFixed(3)}, Lon ${lon.toFixed(3)}`;
+
                         try {
-                            // Reverse geocoding gratuito via Open-Meteo (sem chave)
-                            const r = await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat}&longitude=${lon}&language=pt&count=1`);
+
+                            const r = await fetch(
+                                `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat}&longitude=${lon}&language=pt&count=1`
+                            );
+
                             const j = await r.json();
+
                             if (j.results && j.results[0]) {
+
                                 const loc = j.results[0];
-                                nomeLocal = [loc.name, loc.admin1, loc.country].filter(Boolean).join(' - ');
+
+                                nomeLocal = [
+                                    loc.name,
+                                    loc.admin1,
+                                    loc.country
+                                ].filter(Boolean).join(' - ');
+
                             }
+
                         } catch (_) {}
+
                         buscarClima(lat, lon, nomeLocal);
+
                     },
+
                     (err) => {
-                        console.warn('Geolocalização negada/indisponível, usando localização padrão (Centro do Brasil).', err);
-                        buscarClima(latPadrao, lonPadrao, 'Centro do Brasil (localização padrão)');
+
+                        console.warn(
+                            'Geolocalização negada/indisponível, usando localização padrão (Centro do Brasil).',
+                            err
+                        );
+
+                        buscarClima(
+                            latPadrao,
+                            lonPadrao,
+                            'Centro do Brasil (localização padrão)'
+                        );
+
                     },
-                    { timeout: 8000, enableHighAccuracy: false }
+
+                    {
+                        timeout: 8000,
+                        enableHighAccuracy: false
+                    }
+
                 );
+
             } else {
-                buscarClima(latPadrao, lonPadrao, 'Centro do Brasil (localização padrão)');
+
+                buscarClima(
+                    latPadrao,
+                    lonPadrao,
+                    'Centro do Brasil (localização padrão)'
+                );
+
             }
+
         }
 
-        // Inicia clima imediatamente ao carregar a página (independente do login)
+        // Inicia clima imediatamente ao carregar a página
         iniciarClima();
+
         // Atualiza a cada 10 minutos
         setInterval(iniciarClima, 10 * 60 * 1000);
+
     </script>
 </body>
 </html>
