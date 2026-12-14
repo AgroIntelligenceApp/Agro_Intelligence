@@ -10,141 +10,347 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
 <style>
-:root{--bg:#07130c;--panel:#102219;--text:#e8f5ec;--muted:#a9c2b1;--green:#4ade80;--border:#294536;--red:#f87171;--yellow:#facc15}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{padding:16px 20px;background:#09180f;border-bottom:1px solid var(--border);display:flex;gap:14px;align-items:center}
-header a{color:var(--green);font-size:24px;text-decoration:none}
-main{max-width:1100px;margin:auto;padding:24px 16px 60px}
-h1{font-size:25px;margin:0 0 8px}
-h2{font-size:18px;margin:0 0 12px}
-h3{font-size:15px;margin:0 0 12px}
-p{color:var(--muted);line-height:1.5}
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-top:18px}
-button,.btn{display:inline-block;padding:11px 16px;border:0;border-radius:8px;background:#17653b;color:white;font-weight:bold;cursor:pointer;text-decoration:none;font-size:14px}
-button:hover,.btn:hover{background:#21834d}
-button:disabled{opacity:.5;cursor:not-allowed}
-.btn-sec{background:#263d30}
-input{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:#07130c;color:white;font-size:14px}
-label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.indicador{padding:17px 0;border-bottom:1px solid var(--border)}
-.indicador:last-child{border:0}
-.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.msg{padding:12px;border-radius:8px;margin-top:12px;line-height:1.5;font-size:14px}
-.ok{background:#14532d;color:#bbf7d0}
-.erro{background:#7f1d1d;color:#fecaca}
-.info{background:#1e3a5f;color:#bfdbfe}
-.aviso{background:#713f12;color:#fef3c7}
-.legenda{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
-.legenda span{font-size:11px;padding:5px 9px;border-radius:20px;color:#07130c;font-weight:bold}
-.vermelho{background:var(--red)}
-.amarelo{background:var(--yellow)}
-.verde{background:var(--green)}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:10px;border-bottom:1px solid var(--border)}
-th{color:var(--muted)}
-.table-wrap{overflow-x:auto;margin-top:12px}
-[hidden]{display:none!important}
-@media(max-width:650px){main{padding:18px 10px}.panel{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+:root {
+    --bg:#07130c;
+    --panel:#102219;
+    --text:#e8f5ec;
+    --muted:#a9c2b1;
+    --green:#4ade80;
+    --border:#294536;
+    --red:#f87171;
+    --yellow:#facc15;
+}
+
+* { box-sizing:border-box; }
+
+body {
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:Arial,sans-serif;
+}
+
+/* CABEÇALHO PADRONIZADO */
+.top-header {
+    position:relative;
+    min-height:82px;
+    padding:14px 22px;
+    background:#09180f;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.brand {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    color:var(--text);
+    text-decoration:none;
+}
+
+.brand img {
+    display:block;
+    width:48px;
+    height:48px;
+    object-fit:contain;
+}
+
+.brand strong {
+    font-size:1.25rem;
+    font-weight:800;
+}
+
+.back-link {
+    position:absolute;
+    left:22px;
+    top:50%;
+    transform:translateY(-50%);
+    color:var(--green);
+    text-decoration:none;
+    font-size:14px;
+}
+
+main {
+    max-width:1100px;
+    margin:auto;
+    padding:24px 16px 60px;
+}
+
+h1 { font-size:25px; margin:0 0 8px; }
+h2 { font-size:18px; margin:0 0 12px; }
+h3 { font-size:15px; margin:0 0 12px; }
+
+p {
+    color:var(--muted);
+    line-height:1.5;
+}
+
+.panel {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px;
+    margin-top:18px;
+}
+
+button,.btn {
+    display:inline-block;
+    padding:11px 16px;
+    border:0;
+    border-radius:8px;
+    background:#17653b;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    text-decoration:none;
+    font-size:14px;
+}
+
+button:hover,.btn:hover { background:#21834d; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.btn-sec { background:#263d30; }
+
+input {
+    width:100%;
+    padding:10px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:#07130c;
+    color:white;
+    font-size:14px;
+}
+
+label {
+    display:block;
+    color:var(--muted);
+    font-size:12px;
+    margin:10px 0 5px;
+}
+
+.grid {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:10px;
+}
+
+.indicador {
+    padding:17px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.indicador:last-child { border:0; }
+
+.acoes {
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:16px;
+}
+
+.msg {
+    padding:12px;
+    border-radius:8px;
+    margin-top:12px;
+    line-height:1.5;
+    font-size:14px;
+}
+
+.ok { background:#14532d; color:#bbf7d0; }
+.erro { background:#7f1d1d; color:#fecaca; }
+.info { background:#1e3a5f; color:#bfdbfe; }
+.aviso { background:#713f12; color:#fef3c7; }
+
+.legenda {
+    display:flex;
+    gap:7px;
+    flex-wrap:wrap;
+    margin:12px 0;
+}
+
+.legenda span {
+    font-size:11px;
+    padding:5px 9px;
+    border-radius:20px;
+    color:#07130c;
+    font-weight:bold;
+}
+
+.vermelho { background:var(--red); }
+.amarelo { background:var(--yellow); }
+.verde { background:var(--green); }
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+}
+
+th,td {
+    text-align:left;
+    padding:10px;
+    border-bottom:1px solid var(--border);
+}
+
+th { color:var(--muted); }
+
+.table-wrap {
+    overflow-x:auto;
+    margin-top:12px;
+}
+
+[hidden] { display:none!important; }
+
+@media(max-width:650px) {
+    .top-header {
+        flex-direction:column;
+        gap:10px;
+        padding:14px 10px;
+    }
+
+    .back-link {
+        position:static;
+        transform:none;
+        align-self:flex-start;
+    }
+
+    .brand img {
+        width:42px;
+        height:42px;
+    }
+
+    .brand strong { font-size:1.1rem; }
+
+    main { padding:18px 10px; }
+    .panel { padding:14px; }
+    .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 </style>
 </head>
 
 <body>
-<header>
-<a href="../modulo_qualidade.html">‹</a>
-<strong>Agro Intelligence | Configuração do Plantio</strong>
+
+<header class="top-header">
+
+    <a class="back-link" href="../modulo_qualidade_plantio.html">
+        ← Voltar ao módulo Plantio
+    </a>
+
+    <a class="brand" href="../modulo_qualidade_plantio.html">
+        <img src="../../logo.png" alt="Agro Intelligence">
+        <strong>AGRO INTELLIGENCE</strong>
+    </a>
+
 </header>
 
 <main>
+
 <h1>Faixas de qualidade do Plantio</h1>
 <p id="identificacao">Carregando usuário...</p>
 <div id="mensagem"></div>
 
 <section class="panel" id="painel-admin" hidden>
-<h2>Selecionar cliente</h2>
-<label for="whatsapp">WhatsApp cadastrado do cliente (com DDD)</label>
-<input id="whatsapp" type="tel" placeholder="17999999999">
-<div class="acoes">
-<button id="buscar-cliente">Carregar cliente</button>
-</div>
-<div id="resultado-cliente"></div>
+    <h2>Selecionar cliente</h2>
+    <label for="whatsapp">WhatsApp cadastrado do cliente (com DDD)</label>
+    <input id="whatsapp" type="tel" placeholder="17999999999">
+    <div class="acoes">
+        <button id="buscar-cliente">Carregar cliente</button>
+    </div>
+    <div id="resultado-cliente"></div>
 </section>
 
 <section class="panel">
-<h2>1. Preenchimento das faixas</h2>
-<p>Informe os limites utilizados pela empresa. Os valores serão compartilhados por todas as fazendas do cliente.</p>
+    <h2>1. Preenchimento das faixas</h2>
+    <p>Informe os limites utilizados pela empresa. Os valores serão compartilhados por todas as fazendas do cliente.</p>
 
-<div class="legenda">
-<span class="vermelho">Crítico inferior</span>
-<span class="amarelo">Atenção inferior</span>
-<span class="verde">Ideal</span>
-<span class="amarelo">Atenção superior</span>
-<span class="vermelho">Crítico superior</span>
-</div>
+    <div class="legenda">
+        <span class="vermelho">Crítico inferior</span>
+        <span class="amarelo">Atenção inferior</span>
+        <span class="verde">Ideal</span>
+        <span class="amarelo">Atenção superior</span>
+        <span class="vermelho">Crítico superior</span>
+    </div>
 
-<div id="campos-faixas">
-<div class="indicador" data-ind="gemas_totais">
-<h3>Gemas totais (unidades)</h3><div class="grid"></div>
-</div>
-<div class="indicador" data-ind="gemas_viaveis">
-<h3>Gemas viáveis (unidades)</h3><div class="grid"></div>
-</div>
-<div class="indicador" data-ind="espacamento">
-<h3>Espaçamento (m)</h3><div class="grid"></div>
-</div>
-<div class="indicador" data-ind="cobricao">
-<h3>Cobrição (cm)</h3><div class="grid"></div>
-</div>
-<div class="indicador" data-ind="profundidade_sulco">
-<h3>Profundidade do sulco (cm)</h3><div class="grid"></div>
-</div>
-</div>
+    <div id="campos-faixas">
+        <div class="indicador" data-ind="gemas_totais">
+            <h3>Gemas totais (unidades)</h3><div class="grid"></div>
+        </div>
+        <div class="indicador" data-ind="gemas_viaveis">
+            <h3>Gemas viáveis (unidades)</h3><div class="grid"></div>
+        </div>
+        <div class="indicador" data-ind="espacamento">
+            <h3>Espaçamento (m)</h3><div class="grid"></div>
+        </div>
+        <div class="indicador" data-ind="cobricao">
+            <h3>Cobrição (cm)</h3><div class="grid"></div>
+        </div>
+        <div class="indicador" data-ind="profundidade_sulco">
+            <h3>Profundidade do sulco (cm)</h3><div class="grid"></div>
+        </div>
+    </div>
 </section>
 
 <section class="panel">
-<h2>2. Importar ou baixar modelo Excel</h2>
-<p>Você pode baixar o modelo, preencher no Excel e importar novamente. A planilha importada preencherá os campos acima.</p>
+    <h2>2. Importar ou baixar modelo Excel</h2>
+    <p>Você pode baixar o modelo, preencher no Excel e importar novamente. A planilha importada preencherá os campos acima.</p>
 
-<div class="acoes">
-<button type="button" id="baixar-modelo">Baixar modelo Excel</button>
-</div>
+    <div class="acoes">
+        <button type="button" id="baixar-modelo">Baixar modelo Excel</button>
+    </div>
 
-<label for="arquivo">Selecionar planilha preenchida (.xlsx ou .xls)</label>
-<input type="file" id="arquivo" accept=".xlsx,.xls">
-<div id="mensagem-importacao"></div>
+    <label for="arquivo">Selecionar planilha preenchida (.xlsx ou .xls)</label>
+    <input type="file" id="arquivo" accept=".xlsx,.xls">
+    <div id="mensagem-importacao"></div>
 
-<div id="previa" hidden>
-<h3>Pré-visualização da planilha</h3>
-<div class="table-wrap">
-<table>
-<thead><tr><th>Indicador</th><th>Crítico inferior</th><th>Ideal mínimo</th><th>Ideal máximo</th><th>Crítico superior</th></tr></thead>
-<tbody id="tabela-previa"></tbody>
-</table>
-</div>
-</div>
+    <div id="previa" hidden>
+        <h3>Pré-visualização da planilha</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Indicador</th>
+                        <th>Crítico inferior</th>
+                        <th>Ideal mínimo</th>
+                        <th>Ideal máximo</th>
+                        <th>Crítico superior</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-previa"></tbody>
+            </table>
+        </div>
+    </div>
 </section>
 
 <section class="panel">
-<h2>3. Salvar configurações</h2>
-<p>Confira os valores preenchidos ou importados antes de salvar.</p>
-<div class="acoes">
-<button id="salvar">Salvar configurações</button>
-<button class="btn-sec" id="recarregar">Recarregar faixas salvas</button>
-</div>
-<div id="mensagem-salvar"></div>
+    <h2>3. Salvar configurações</h2>
+    <p>Confira os valores preenchidos ou importados antes de salvar.</p>
+    <div class="acoes">
+        <button id="salvar">Salvar configurações</button>
+        <button class="btn-sec" id="recarregar">Recarregar faixas salvas</button>
+    </div>
+    <div id="mensagem-salvar"></div>
 </section>
 
 <section class="panel" id="painel-status" hidden>
-<h2>Acompanhamento dos clientes</h2>
-<button class="btn-sec" id="atualizar-status">Atualizar lista</button>
-<div class="table-wrap">
-<table>
-<thead><tr><th>Cliente</th><th>WhatsApp</th><th>Indicadores</th><th>Atualização</th></tr></thead>
-<tbody id="lista-clientes"></tbody>
-</table>
-</div>
+    <h2>Acompanhamento dos clientes</h2>
+    <button class="btn-sec" id="atualizar-status">Atualizar lista</button>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>WhatsApp</th>
+                    <th>Indicadores</th>
+                    <th>Atualização</th>
+                </tr>
+            </thead>
+            <tbody id="lista-clientes"></tbody>
+        </table>
+    </div>
 </section>
+
 </main>
 
 <script>
@@ -158,18 +364,18 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 
 const IND=[
-{id:'gemas_totais',nome:'Gemas totais',unidade:'unidades'},
-{id:'gemas_viaveis',nome:'Gemas viáveis',unidade:'unidades'},
-{id:'espacamento',nome:'Espaçamento',unidade:'m'},
-{id:'cobricao',nome:'Cobrição',unidade:'cm'},
-{id:'profundidade_sulco',nome:'Profundidade do sulco',unidade:'cm'}
+    {id:'gemas_totais',nome:'Gemas totais',unidade:'unidades'},
+    {id:'gemas_viaveis',nome:'Gemas viáveis',unidade:'unidades'},
+    {id:'espacamento',nome:'Espaçamento',unidade:'m'},
+    {id:'cobricao',nome:'Cobrição',unidade:'cm'},
+    {id:'profundidade_sulco',nome:'Profundidade do sulco',unidade:'cm'}
 ];
 
 const CAMPOS=[
-{id:'limite_critico_inferior',nome:'Crítico inferior'},
-{id:'ideal_minimo',nome:'Ideal mínimo'},
-{id:'ideal_maximo',nome:'Ideal máximo'},
-{id:'limite_critico_superior',nome:'Crítico superior'}
+    {id:'limite_critico_inferior',nome:'Crítico inferior'},
+    {id:'ideal_minimo',nome:'Ideal mínimo'},
+    {id:'ideal_maximo',nome:'Ideal máximo'},
+    {id:'limite_critico_superior',nome:'Crítico superior'}
 ];
 
 let clienteId=null;
@@ -179,398 +385,400 @@ let clienteAtual=null;
 let listaAdmin=[];
 
 function mensagem(id,texto,tipo='info'){
-  $(id).innerHTML=texto?`<div class="msg ${tipo}">${texto}</div>`:'';
+    $(id).innerHTML=texto?`<div class="msg ${tipo}">${texto}</div>`:'';
 }
 
-function digitos(v){return String(v||'').replace(/\D/g,'');}
+function digitos(v){
+    return String(v||'').replace(/\D/g,'');
+}
 
 function criarFormulario(){
-  IND.forEach(ind=>{
-    const area=document.querySelector(`[data-ind="${ind.id}"] .grid`);
-    area.innerHTML=CAMPOS.map(c=>`
-      <div>
-        <label for="${ind.id}_${c.id}">${c.nome}</label>
-        <input type="number" min="0" step="any"
-          id="${ind.id}_${c.id}" placeholder="Digite o valor">
-      </div>
-    `).join('');
-  });
+    IND.forEach(ind=>{
+        const area=document.querySelector(`[data-ind="${ind.id}"] .grid`);
+        area.innerHTML=CAMPOS.map(c=>`
+            <div>
+                <label for="${ind.id}_${c.id}">${c.nome}</label>
+                <input type="number" min="0" step="any"
+                    id="${ind.id}_${c.id}" placeholder="Digite o valor">
+            </div>
+        `).join('');
+    });
 }
 
 function limparFormulario(){
-  document.querySelectorAll('#campos-faixas input').forEach(x=>x.value='');
+    document.querySelectorAll('#campos-faixas input').forEach(x=>x.value='');
 }
 
 function preencherFormulario(registros){
-  limparFormulario();
-  (registros||[]).forEach(r=>{
-    CAMPOS.forEach(c=>{
-      const campo=$(`${r.indicador}_${c.id}`);
-      if(campo)campo.value=r[c.id]??'';
+    limparFormulario();
+    (registros||[]).forEach(r=>{
+        CAMPOS.forEach(c=>{
+            const campo=$(`${r.indicador}_${c.id}`);
+            if(campo)campo.value=r[c.id]??'';
+        });
     });
-  });
 }
 
 function coletarDados(){
-  const itens=[];
-  const erros=[];
+    const itens=[];
+    const erros=[];
 
-  IND.forEach(ind=>{
-    const obj={indicador:ind.id,unidade:ind.unidade};
-    const valores=[];
+    IND.forEach(ind=>{
+        const obj={indicador:ind.id,unidade:ind.unidade};
+        const valores=[];
 
-    CAMPOS.forEach(c=>{
-      const campo=$(`${ind.id}_${c.id}`);
-      const valor=campo.value.trim();
+        CAMPOS.forEach(c=>{
+            const campo=$(`${ind.id}_${c.id}`);
+            const valor=campo.value.trim();
 
-      if(valor===''){
-        erros.push(`${ind.nome}: campo "${c.nome}" não preenchido.`);
-        return;
-      }
+            if(valor===''){
+                erros.push(`${ind.nome}: campo "${c.nome}" não preenchido.`);
+                return;
+            }
 
-      const n=Number(valor);
-      if(!Number.isFinite(n)||n<0){
-        erros.push(`${ind.nome}: valor inválido em "${c.nome}".`);
-        return;
-      }
+            const n=Number(valor);
+            if(!Number.isFinite(n)||n<0){
+                erros.push(`${ind.nome}: valor inválido em "${c.nome}".`);
+                return;
+            }
 
-      obj[c.id]=n;
-      valores.push(n);
+            obj[c.id]=n;
+            valores.push(n);
+        });
+
+        if(valores.length===4){
+            if(!(valores[0]<=valores[1]&&valores[1]<=valores[2]&&valores[2]<=valores[3])){
+                erros.push(`${ind.nome}: os quatro limites precisam estar em ordem crescente.`);
+            }else{
+                itens.push(obj);
+            }
+        }
     });
 
-    if(valores.length===4){
-      if(!(valores[0]<=valores[1]&&valores[1]<=valores[2]&&valores[2]<=valores[3])){
-        erros.push(`${ind.nome}: os quatro limites precisam estar em ordem crescente.`);
-      }else{
-        itens.push(obj);
-      }
-    }
-  });
-
-  return {itens,erros};
+    return {itens,erros};
 }
 
-// MODELO EXCEL GERADO DIRETAMENTE NA PÁGINA
+// MODELO EXCEL
 function baixarModelo(){
-  if(typeof XLSX==='undefined'){
-    mensagem('mensagem-importacao','Biblioteca Excel indisponível. Atualize a página e tente novamente.','erro');
-    return;
-  }
+    if(typeof XLSX==='undefined'){
+        mensagem('mensagem-importacao','Biblioteca Excel indisponível. Atualize a página e tente novamente.','erro');
+        return;
+    }
 
-  const linhas=[
-    ['Cliente / Empresa',''],
-    ['Unidade / Fazenda',''],
-    ['Responsável',''],
-    ['WhatsApp de acesso (login)',''],
-    [],
-    ['Indicador','Crítico inferior','Ideal mínimo','Ideal máximo','Crítico superior'],
-    ['Gemas totais','','','',''],
-    ['Gemas viaveis','','','',''],
-    ['Espacamento','','','',''],
-    ['Cobricao','','','',''],
-    ['Profundidade do sulco','','','','']
-  ];
+    const linhas=[
+        ['Cliente / Empresa',''],
+        ['Unidade / Fazenda',''],
+        ['Responsável',''],
+        ['WhatsApp de acesso (login)',''],
+        [],
+        ['Indicador','Crítico inferior','Ideal mínimo','Ideal máximo','Crítico superior'],
+        ['Gemas totais','','','',''],
+        ['Gemas viaveis','','','',''],
+        ['Espacamento','','','',''],
+        ['Cobricao','','','',''],
+        ['Profundidade do sulco','','','','']
+    ];
 
-  const ws=XLSX.utils.aoa_to_sheet(linhas);
-  ws['!cols']=[
-    {wch:30},{wch:20},{wch:20},{wch:20},{wch:20}
-  ];
+    const ws=XLSX.utils.aoa_to_sheet(linhas);
+    ws['!cols']=[
+        {wch:30},{wch:20},{wch:20},{wch:20},{wch:20}
+    ];
 
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,'Faixas de Plantio');
-  XLSX.writeFile(wb,'modelo_faixas_plantio.xlsx');
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'Faixas de Plantio');
+    XLSX.writeFile(wb,'modelo_faixas_plantio.xlsx');
 
-  mensagem('mensagem-importacao','Modelo Excel gerado. Preencha os quatro limites de cada indicador e importe o arquivo.','ok');
+    mensagem('mensagem-importacao','Modelo Excel gerado. Preencha os quatro limites de cada indicador e importe o arquivo.','ok');
 }
 
 // IMPORTAR EXCEL
 function normalizar(s){
-  return String(s||'').normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'')
-    .toLowerCase().trim().replace(/\s+/g,' ');
+    return String(s||'').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g,'')
+        .toLowerCase().trim().replace(/\s+/g,' ');
 }
 
 const MAPA_IND={
-'gemas totais':'gemas_totais',
-'gemas viaveis':'gemas_viaveis',
-'espacamento':'espacamento',
-'cobricao':'cobricao',
-'profundidade do sulco':'profundidade_sulco'
+    'gemas totais':'gemas_totais',
+    'gemas viaveis':'gemas_viaveis',
+    'espacamento':'espacamento',
+    'cobricao':'cobricao',
+    'profundidade do sulco':'profundidade_sulco'
 };
 
 async function importarExcel(){
-  const arquivo=$('arquivo').files[0];
-  $('previa').hidden=true;
+    const arquivo=$('arquivo').files[0];
+    $('previa').hidden=true;
 
-  if(!arquivo)return;
+    if(!arquivo)return;
 
-  try{
-    if(typeof XLSX==='undefined')throw new Error('Biblioteca Excel não carregada.');
+    try{
+        if(typeof XLSX==='undefined')throw new Error('Biblioteca Excel não carregada.');
 
-    const wb=XLSX.read(await arquivo.arrayBuffer(),{type:'array'});
-    const nomeAba=wb.SheetNames.find(n=>normalizar(n)==='faixas de plantio');
+        const wb=XLSX.read(await arquivo.arrayBuffer(),{type:'array'});
+        const nomeAba=wb.SheetNames.find(n=>normalizar(n)==='faixas de plantio');
 
-    if(!nomeAba)throw new Error('A planilha precisa ter uma aba chamada "Faixas de Plantio".');
+        if(!nomeAba)throw new Error('A planilha precisa ter uma aba chamada "Faixas de Plantio".');
 
-    const linhas=XLSX.utils.sheet_to_json(wb.Sheets[nomeAba],{
-      header:1,raw:true,defval:''
-    });
+        const linhas=XLSX.utils.sheet_to_json(wb.Sheets[nomeAba],{
+            header:1,raw:true,defval:''
+        });
 
-    const cab=linhas.findIndex(r=>normalizar(r[0])==='indicador');
-    if(cab<0)throw new Error('Cabeçalho dos indicadores não encontrado.');
+        const cab=linhas.findIndex(r=>normalizar(r[0])==='indicador');
+        if(cab<0)throw new Error('Cabeçalho dos indicadores não encontrado.');
 
-    const cabecalhos=linhas[cab].map(normalizar);
-    const colunas={
-      ci:cabecalhos.findIndex(x=>x==='critico inferior'),
-      imin:cabecalhos.findIndex(x=>x==='ideal minimo'),
-      imax:cabecalhos.findIndex(x=>x==='ideal maximo'),
-      cs:cabecalhos.findIndex(x=>x==='critico superior')
-    };
+        const cabecalhos=linhas[cab].map(normalizar);
+        const colunas={
+            ci:cabecalhos.findIndex(x=>x==='critico inferior'),
+            imin:cabecalhos.findIndex(x=>x==='ideal minimo'),
+            imax:cabecalhos.findIndex(x=>x==='ideal maximo'),
+            cs:cabecalhos.findIndex(x=>x==='critico superior')
+        };
 
-    if(Object.values(colunas).some(x=>x<0)){
-      throw new Error('A planilha não contém os quatro cabeçalhos de limites esperados.');
+        if(Object.values(colunas).some(x=>x<0)){
+            throw new Error('A planilha não contém os quatro cabeçalhos de limites esperados.');
+        }
+
+        const importados=[];
+        const erros=[];
+        const encontrados=new Set();
+
+        linhas.slice(cab+1).forEach(r=>{
+            const chave=MAPA_IND[normalizar(r[0])];
+            if(!chave)return;
+
+            if(encontrados.has(chave)){
+                erros.push('Indicador repetido: '+chave);
+                return;
+            }
+            encontrados.add(chave);
+
+            const valores=[
+                r[colunas.ci],r[colunas.imin],
+                r[colunas.imax],r[colunas.cs]
+            ].map(v=>v===''||v===null?null:Number(v));
+
+            if(valores.every(v=>v===null))return;
+            if(valores.some(v=>v===null||!Number.isFinite(v)||v<0)){
+                erros.push(chave+': preencha os quatro limites com números válidos.');
+                return;
+            }
+
+            if(!(valores[0]<=valores[1]&&valores[1]<=valores[2]&&valores[2]<=valores[3])){
+                erros.push(chave+': limites fora de ordem crescente.');
+                return;
+            }
+
+            const ind=IND.find(x=>x.id===chave);
+            importados.push({
+                indicador:chave,
+                unidade:ind.unidade,
+                limite_critico_inferior:valores[0],
+                ideal_minimo:valores[1],
+                ideal_maximo:valores[2],
+                limite_critico_superior:valores[3]
+            });
+        });
+
+        if(erros.length)throw new Error(erros.join('<br>'));
+        if(importados.length!==5)throw new Error('A planilha deve conter os cinco indicadores preenchidos.');
+
+        preencherFormulario(importados);
+
+        $('tabela-previa').innerHTML=importados.map(r=>{
+            const ind=IND.find(x=>x.id===r.indicador);
+            return `<tr>
+                <td>${ind.nome}</td>
+                <td>${r.limite_critico_inferior}</td>
+                <td>${r.ideal_minimo}</td>
+                <td>${r.ideal_maximo}</td>
+                <td>${r.limite_critico_superior}</td>
+            </tr>`;
+        }).join('');
+
+        $('previa').hidden=false;
+        mensagem('mensagem-importacao','Planilha importada e campos preenchidos. Confira os valores antes de salvar.','ok');
+
+    }catch(e){
+        mensagem('mensagem-importacao','Erro na importação: '+e.message,'erro');
+        console.error(e);
     }
-
-    const importados=[];
-    const erros=[];
-    const encontrados=new Set();
-
-    linhas.slice(cab+1).forEach(r=>{
-      const chave=MAPA_IND[normalizar(r[0])];
-      if(!chave)return;
-
-      if(encontrados.has(chave)){
-        erros.push('Indicador repetido: '+chave);
-        return;
-      }
-      encontrados.add(chave);
-
-      const valores=[
-        r[colunas.ci],r[colunas.imin],
-        r[colunas.imax],r[colunas.cs]
-      ].map(v=>v===''||v===null?null:Number(v));
-
-      if(valores.every(v=>v===null))return;
-      if(valores.some(v=>v===null||!Number.isFinite(v)||v<0)){
-        erros.push(chave+': preencha os quatro limites com números válidos.');
-        return;
-      }
-
-      if(!(valores[0]<=valores[1]&&valores[1]<=valores[2]&&valores[2]<=valores[3])){
-        erros.push(chave+': limites fora de ordem crescente.');
-        return;
-      }
-
-      const ind=IND.find(x=>x.id===chave);
-      importados.push({
-        indicador:chave,
-        unidade:ind.unidade,
-        limite_critico_inferior:valores[0],
-        ideal_minimo:valores[1],
-        ideal_maximo:valores[2],
-        limite_critico_superior:valores[3]
-      });
-    });
-
-    if(erros.length)throw new Error(erros.join('<br>'));
-    if(importados.length!==5)throw new Error('A planilha deve conter os cinco indicadores preenchidos.');
-
-    preencherFormulario(importados);
-
-    $('tabela-previa').innerHTML=importados.map(r=>{
-      const ind=IND.find(x=>x.id===r.indicador);
-      return `<tr>
-        <td>${ind.nome}</td>
-        <td>${r.limite_critico_inferior}</td>
-        <td>${r.ideal_minimo}</td>
-        <td>${r.ideal_maximo}</td>
-        <td>${r.limite_critico_superior}</td>
-      </tr>`;
-    }).join('');
-
-    $('previa').hidden=false;
-    mensagem('mensagem-importacao','Planilha importada e campos preenchidos. Confira os valores antes de salvar.','ok');
-
-  }catch(e){
-    mensagem('mensagem-importacao','Erro na importação: '+e.message,'erro');
-    console.error(e);
-  }
 }
 
 // CARREGAR FAIXAS SALVAS
 async function carregarFaixas(){
-  if(!clienteId){
-    mensagem('mensagem-salvar','Selecione um cliente primeiro.','aviso');
-    return;
-  }
+    if(!clienteId){
+        mensagem('mensagem-salvar','Selecione um cliente primeiro.','aviso');
+        return;
+    }
 
-  const {data,error}=await sb.from('qualidade_faixas')
-    .select('*')
-    .eq('cliente_id',clienteId)
-    .eq('modulo','plantio');
+    const {data,error}=await sb.from('qualidade_faixas')
+        .select('*')
+        .eq('cliente_id',clienteId)
+        .eq('modulo','plantio');
 
-  if(error){
-    mensagem('mensagem-salvar','Erro ao consultar: '+error.message,'erro');
-    return;
-  }
+    if(error){
+        mensagem('mensagem-salvar','Erro ao consultar: '+error.message,'erro');
+        return;
+    }
 
-  preencherFormulario((data||[]).filter(x=>x.ativo));
+    preencherFormulario((data||[]).filter(x=>x.ativo));
 
-  mensagem('mensagem-salvar',
-    (data||[]).some(x=>x.ativo)
-      ?'Faixas salvas carregadas. Você pode alterá-las.'
-      :'Ainda não existem faixas salvas para este cliente.',
-    'info'
-  );
+    mensagem('mensagem-salvar',
+        (data||[]).some(x=>x.ativo)
+            ?'Faixas salvas carregadas. Você pode alterá-las.'
+            :'Ainda não existem faixas salvas para este cliente.',
+        'info'
+    );
 }
 
 // SALVAR
 async function salvar(){
-  if(!clienteId){
-    mensagem('mensagem-salvar','Nenhum cliente selecionado.','erro');
-    return;
-  }
+    if(!clienteId){
+        mensagem('mensagem-salvar','Nenhum cliente selecionado.','erro');
+        return;
+    }
 
-  if(ehAdmin&&!destinoWhats){
-    mensagem('mensagem-salvar','Selecione o cliente pelo WhatsApp antes de salvar.','erro');
-    return;
-  }
+    if(ehAdmin&&!destinoWhats){
+        mensagem('mensagem-salvar','Selecione o cliente pelo WhatsApp antes de salvar.','erro');
+        return;
+    }
 
-  const {itens,erros}=coletarDados();
+    const {itens,erros}=coletarDados();
 
-  if(erros.length){
-    mensagem('mensagem-salvar','Corrija os campos:<br>'+erros.join('<br>'),'erro');
-    return;
-  }
+    if(erros.length){
+        mensagem('mensagem-salvar','Corrija os campos:<br>'+erros.join('<br>'),'erro');
+        return;
+    }
 
-  if(!confirm('Confirma a gravação das cinco configurações de qualidade do Plantio?'))return;
+    if(!confirm('Confirma a gravação das cinco configurações de qualidade do Plantio?'))return;
 
-  const botao=$('salvar');
-  botao.disabled=true;
-  botao.textContent='Salvando...';
+    const botao=$('salvar');
+    botao.disabled=true;
+    botao.textContent='Salvando...';
 
-  try{
-    const {data,error}=await sb.rpc('qualidade_importar_faixas',{
-      p_modulo:'plantio',
-      p_itens:itens,
-      p_whatsapp:ehAdmin?destinoWhats:null
-    });
+    try{
+        const {data,error}=await sb.rpc('qualidade_importar_faixas',{
+            p_modulo:'plantio',
+            p_itens:itens,
+            p_whatsapp:ehAdmin?destinoWhats:null
+        });
 
-    if(error)throw error;
-    if(!data||data.ok!==true)throw new Error('O Supabase não confirmou a gravação.');
+        if(error)throw error;
+        if(!data||data.ok!==true)throw new Error('O Supabase não confirmou a gravação.');
 
-    clienteId=String(data.cliente_id);
+        clienteId=String(data.cliente_id);
 
-    mensagem('mensagem-salvar',
-      `Configurações salvas! ${data.gravados} indicadores gravados.`,
-      'ok'
-    );
+        mensagem('mensagem-salvar',
+            `Configurações salvas! ${data.gravados} indicadores gravados.`,
+            'ok'
+        );
 
-    await carregarFaixas();
-    if(ehAdmin)await carregarStatus();
+        await carregarFaixas();
+        if(ehAdmin)await carregarStatus();
 
-  }catch(e){
-    mensagem('mensagem-salvar','Falha ao salvar: '+e.message,'erro');
-    console.error(e);
-  }finally{
-    botao.disabled=false;
-    botao.textContent='Salvar configurações';
-  }
+    }catch(e){
+        mensagem('mensagem-salvar','Falha ao salvar: '+e.message,'erro');
+        console.error(e);
+    }finally{
+        botao.disabled=false;
+        botao.textContent='Salvar configurações';
+    }
 }
 
 // ADMINISTRADOR
 async function carregarStatus(){
-  const {data,error}=await sb.rpc('qualidade_faixas_status',{
-    p_modulo:'plantio'
-  });
+    const {data,error}=await sb.rpc('qualidade_faixas_status',{
+        p_modulo:'plantio'
+    });
 
-  if(error){
-    mensagem('mensagem','Erro ao carregar clientes: '+error.message,'erro');
-    return;
-  }
+    if(error){
+        mensagem('mensagem','Erro ao carregar clientes: '+error.message,'erro');
+        return;
+    }
 
-  listaAdmin=data||[];
+    listaAdmin=data||[];
 
-  $('lista-clientes').innerHTML=listaAdmin.map(c=>`
-    <tr>
-      <td>${c.nome||'—'}</td>
-      <td>${c.whatsapp||'—'}</td>
-      <td>${c.configurados||0} de 5</td>
-      <td>${c.ultima_atualizacao?new Date(c.ultima_atualizacao).toLocaleString('pt-BR'):'Nunca'}</td>
-    </tr>
-  `).join('')||'<tr><td colspan="4">Nenhum cliente cadastrado.</td></tr>';
+    $('lista-clientes').innerHTML=listaAdmin.map(c=>`
+        <tr>
+            <td>${c.nome||'—'}</td>
+            <td>${c.whatsapp||'—'}</td>
+            <td>${c.configurados||0} de 5</td>
+            <td>${c.ultima_atualizacao?new Date(c.ultima_atualizacao).toLocaleString('pt-BR'):'Nunca'}</td>
+        </tr>
+    `).join('')||'<tr><td colspan="4">Nenhum cliente cadastrado.</td></tr>';
 }
 
 async function buscarCliente(){
-  const whatsapp=digitos($('whatsapp').value);
+    const whatsapp=digitos($('whatsapp').value);
 
-  if(whatsapp.length!==11){
-    mensagem('resultado-cliente','Informe o WhatsApp com DDD e 11 dígitos.','erro');
-    return;
-  }
+    if(whatsapp.length!==11){
+        mensagem('resultado-cliente','Informe o WhatsApp com DDD e 11 dígitos.','erro');
+        return;
+    }
 
-  const registro=listaAdmin.find(c=>digitos(c.whatsapp)===whatsapp);
+    const registro=listaAdmin.find(c=>digitos(c.whatsapp)===whatsapp);
 
-  if(!registro){
-    mensagem('resultado-cliente','Cliente não encontrado. Confira o WhatsApp cadastrado.','erro');
-    return;
-  }
+    if(!registro){
+        mensagem('resultado-cliente','Cliente não encontrado. Confira o WhatsApp cadastrado.','erro');
+        return;
+    }
 
-  clienteId=String(registro.cliente_id);
-  clienteAtual=registro;
-  destinoWhats=whatsapp;
+    clienteId=String(registro.cliente_id);
+    clienteAtual=registro;
+    destinoWhats=whatsapp;
 
-  $('identificacao').textContent='Cliente selecionado: '+registro.nome;
-  mensagem('resultado-cliente','Cliente identificado. As faixas serão compartilhadas pelas fazendas deste cliente.','ok');
+    $('identificacao').textContent='Cliente selecionado: '+registro.nome;
+    mensagem('resultado-cliente','Cliente identificado. As faixas serão compartilhadas pelas fazendas deste cliente.','ok');
 
-  await carregarFaixas();
+    await carregarFaixas();
 }
 
 // INICIALIZAÇÃO
 async function iniciar(){
-  criarFormulario();
+    criarFormulario();
 
-  try{
-    const {data:{session},error}=await sb.auth.getSession();
-    if(error)throw error;
+    try{
+        const {data:{session},error}=await sb.auth.getSession();
+        if(error)throw error;
 
-    if(!session){
-      location.href='../../index.html';
-      return;
+        if(!session){
+            location.href='../../index.html';
+            return;
+        }
+
+        const {data:admin,error:erroAdmin}=await sb.rpc('agro_sou_admin');
+        if(erroAdmin)throw erroAdmin;
+
+        ehAdmin=admin===true;
+
+        if(ehAdmin){
+            $('painel-admin').hidden=false;
+            $('painel-status').hidden=false;
+            $('identificacao').textContent='Administrador: selecione o cliente para configurar as faixas.';
+            await carregarStatus();
+        }else{
+            const {data:id,error:erroCliente}=await sb.rpc('agro_cliente_id');
+            if(erroCliente)throw erroCliente;
+            if(!id)throw new Error('Não foi possível identificar o cliente da conta.');
+
+            clienteId=String(id);
+
+            const {data:cli,error:erroConsulta}=await sb.from('clientes')
+                .select('nome').eq('id',clienteId).maybeSingle();
+
+            if(erroConsulta)throw erroConsulta;
+
+            $('identificacao').textContent='Cliente: '+(cli?.nome||'Cliente identificado');
+            clienteAtual={nome:cli?.nome||'Cliente'};
+
+            await carregarFaixas();
+        }
+
+    }catch(e){
+        mensagem('mensagem','Erro ao iniciar a página: '+e.message,'erro');
+        console.error(e);
     }
-
-    const {data:admin,error:erroAdmin}=await sb.rpc('agro_sou_admin');
-    if(erroAdmin)throw erroAdmin;
-
-    ehAdmin=admin===true;
-
-    if(ehAdmin){
-      $('painel-admin').hidden=false;
-      $('painel-status').hidden=false;
-      $('identificacao').textContent='Administrador: selecione o cliente para configurar as faixas.';
-      await carregarStatus();
-    }else{
-      const {data:id,error:erroCliente}=await sb.rpc('agro_cliente_id');
-      if(erroCliente)throw erroCliente;
-      if(!id)throw new Error('Não foi possível identificar o cliente da conta.');
-
-      clienteId=String(id);
-
-      const {data:cli,error:erroConsulta}=await sb.from('clientes')
-        .select('nome').eq('id',clienteId).maybeSingle();
-
-      if(erroConsulta)throw erroConsulta;
-
-      $('identificacao').textContent='Cliente: '+(cli?.nome||'Cliente identificado');
-      clienteAtual={nome:cli?.nome||'Cliente'};
-
-      await carregarFaixas();
-    }
-
-  }catch(e){
-    mensagem('mensagem','Erro ao iniciar a página: '+e.message,'erro');
-    console.error(e);
-  }
 }
 
 $('baixar-modelo').addEventListener('click',baixarModelo);
@@ -582,5 +790,6 @@ $('atualizar-status').addEventListener('click',carregarStatus);
 
 iniciar();
 </script>
+
 </body>
 </html>
