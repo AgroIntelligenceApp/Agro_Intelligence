@@ -5,10 +5,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agro Intelligence | Qualidade Agrícola</title>
-
 <link rel="stylesheet" href="plantio/plantio.css">
 
 <style>
+* { box-sizing: border-box; }
+
+html, body {
+    min-height: 100%;
+    margin: 0;
+}
+
 .ai-home {
     width: 100%;
     max-width: 1050px;
@@ -18,11 +24,12 @@
     padding: 32px 20px;
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
 }
 
-/* CABEÇALHO */
 .ai-head {
+    width: 100%;
     text-align: center;
     margin: 0 0 40px;
 }
@@ -37,11 +44,10 @@
     transition: opacity .2s;
 }
 
-.ai-brand:hover {
-    opacity: .85;
-}
+.ai-brand:hover { opacity: .85; }
 
 .ai-brand img {
+    display: block;
     width: 48px;
     height: 48px;
     object-fit: contain;
@@ -58,10 +64,10 @@
     opacity: .75;
 }
 
-/* CARTÕES */
 .ai-options {
+    width: 100%;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
 }
 
@@ -84,9 +90,7 @@
     border-color: #36b878;
 }
 
-.ai-option h2 {
-    margin: 0;
-}
+.ai-option h2 { margin: 0; }
 
 .ai-arrow {
     display: inline-block;
@@ -95,7 +99,6 @@
     font-weight: bold;
 }
 
-/* VOLTAR */
 .ai-back {
     display: block;
     margin-top: 30px;
@@ -110,24 +113,18 @@
     color: #48d18a;
 }
 
-/* CELULAR */
 @media (max-width: 600px) {
-    .ai-home {
-        padding: 24px 15px;
-    }
-
-    .ai-head {
-        margin-bottom: 30px;
-    }
+    .ai-home { padding: 24px 15px; }
+    .ai-head { margin-bottom: 30px; }
 
     .ai-brand img {
         width: 42px;
         height: 42px;
     }
 
-    .ai-brand strong {
-        font-size: 1.15rem;
-    }
+    .ai-brand strong { font-size: 1.15rem; }
+
+    .ai-options { grid-template-columns: 1fr; }
 
     .ai-option {
         min-height: 150px;
@@ -138,7 +135,6 @@
 </head>
 
 <body>
-
 <main class="ai-home">
 
     <header class="ai-head">
@@ -146,14 +142,10 @@
             <img src="../logo.png" alt="Agro Intelligence">
             <strong>AGRO INTELLIGENCE</strong>
         </a>
-
-        <div class="ai-subtitle">
-            Qualidade Agrícola
-        </div>
+        <div class="ai-subtitle">Qualidade Agrícola</div>
     </header>
 
     <section class="ai-options">
-
         <a class="ai-option" href="modulo_qualidade_plantio.html">
             <h2>Qualidade do Plantio</h2>
             <span class="ai-arrow">Acessar Plantio →</span>
@@ -163,7 +155,6 @@
             <h2>Qualidade da Colheita</h2>
             <span class="ai-arrow">Acessar Colheita →</span>
         </a>
-
     </section>
 
     <a class="ai-back" href="../dashboard.html">
@@ -171,6 +162,5 @@
     </a>
 
 </main>
-
 </body>
 </html>
