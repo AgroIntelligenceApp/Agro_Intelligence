@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Qualidade Agrícola</title>
+
+<link rel="stylesheet" href="plantio/plantio.css">
+
+<style>
+.ai-home {
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 32px 20px;
+}
+
+.ai-head {
+    text-align: center;
+    margin: 25px 0 40px;
+}
+
+.ai-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ai-brand img {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+}
+
+.ai-brand strong {
+    font-size: 1.5rem;
+}
+
+.ai-subtitle {
+    margin-top: 10px;
+    opacity: .75;
+}
+
+.ai-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.ai-option {
+    display: block;
+    padding: 28px;
+    border-radius: 18px;
+    border: 1px solid rgba(120,150,130,.28);
+    background: rgba(20,35,28,.55);
+    color: inherit;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.ai-option:hover {
+    transform: translateY(-3px);
+    border-color: #36b878;
+}
+
+.ai-option h2 {
+    margin: 0 0 12px;
+}
+
+.ai-option p {
+    line-height: 1.6;
+    opacity: .8;
+}
+
+.ai-arrow {
+    display: inline-block;
+    margin-top: 18px;
+    color: #48d18a;
+    font-weight: bold;
+}
+
+.ai-back {
+    display: block;
+    margin-top: 30px;
+    text-decoration: none;
+    color: inherit;
+    opacity: .8;
+}
+</style>
+</head>
+
+<body>
+
+<main class="ai-home">
+
+    <header class="ai-head">
+
+        <a class="ai-brand" href="../dashboard.html">
+
+            <img
+                src="../assets/logo/logo.png"
+                alt="Agro Intelligence"
+                onerror="this.style.display='none'"
+            >
+
+            <strong>AGRO INTELLIGENCE</strong>
+
+        </a>
+
+        <div class="ai-subtitle">
+            Qualidade Agrícola
+        </div>
+
+    </header>
+
+    <section class="ai-options">
+
+        <a class="ai-option"
+           href="modulo_qualidade_plantio.html">
+
+            <h2>Qualidade do Plantio</h2>
+
+            <p>
+                Acompanhamento dos indicadores e avaliações
+                de qualidade do plantio.
+            </p>
+
+            <span class="ai-arrow">
+                Acessar Plantio →
+            </span>
+
+        </a>
+
+        <a class="ai-option"
+           href="modulo_qualidade_colheita.html">
+
+            <h2>Qualidade da Colheita</h2>
+
+            <p>
+                Acompanhamento dos indicadores e avaliações
+                de qualidade da colheita.
+            </p>
+
+            <span class="ai-arrow">
+                Acessar Colheita →
+            </span>
+
+        </a>
+
+    </section>
+
+    <a class="ai-back" href="../dashboard.html">
+        ← Voltar ao painel principal
+    </a>
+
+</main>
+
+</body>
+</html>
