@@ -15,9 +15,10 @@
     padding: 32px 20px;
 }
 
+/* CABEÇALHO CENTRALIZADO */
 .ai-head {
     text-align: center;
-    margin: 25px 0 40px;
+    margin: 15px 0 40px;
 }
 
 .ai-brand {
@@ -27,16 +28,23 @@
     gap: 12px;
     color: inherit;
     text-decoration: none;
+    transition: opacity .2s;
+}
+
+.ai-brand:hover {
+    opacity: .85;
 }
 
 .ai-brand img {
-    width: 55px;
-    height: 55px;
+    width: 48px;
+    height: 48px;
     object-fit: contain;
 }
 
 .ai-brand strong {
-    font-size: 1.5rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: .02em;
 }
 
 .ai-subtitle {
@@ -44,6 +52,7 @@
     opacity: .75;
 }
 
+/* CARTÕES */
 .ai-options {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -80,6 +89,7 @@
     font-weight: bold;
 }
 
+/* VOLTAR */
 .ai-back {
     display: block;
     margin-top: 30px;
@@ -88,23 +98,36 @@
     opacity: .8;
 }
 
+.ai-back:hover {
+    opacity: 1;
+    color: #48d18a;
+}
+
+/* CELULAR */
 @media (max-width: 600px) {
+
     .ai-home {
         padding: 20px 15px;
     }
 
     .ai-head {
-        margin: 20px 0 30px;
+        margin: 15px 0 30px;
+    }
+
+    .ai-brand img {
+        width: 42px;
+        height: 42px;
     }
 
     .ai-brand strong {
-        font-size: 1.2rem;
+        font-size: 1.15rem;
     }
 
     .ai-option {
         min-height: 150px;
         padding: 24px;
     }
+
 }
 </style>
 </head>
@@ -113,12 +136,13 @@
 
 <main class="ai-home">
 
+    <!-- CABEÇALHO DA EMPRESA -->
     <header class="ai-head">
 
         <a class="ai-brand" href="../dashboard.html">
 
             <img
-                src="../assets/logo/logo.png"
+                src="../logo.png"
                 alt="Agro Intelligence"
                 onerror="this.style.display='none'"
             >
@@ -133,9 +157,10 @@
 
     </header>
 
+    <!-- SELEÇÃO DOS MÓDULOS -->
     <section class="ai-options">
 
-        <!-- MÓDULO QUALIDADE DO PLANTIO -->
+        <!-- PLANTIO -->
         <a class="ai-option"
            href="modulo_qualidade_plantio.html">
 
@@ -147,7 +172,7 @@
 
         </a>
 
-        <!-- MÓDULO QUALIDADE DA COLHEITA -->
+        <!-- COLHEITA -->
         <a class="ai-option"
            href="modulo_qualidade_colheita.html">
 
@@ -161,6 +186,7 @@
 
     </section>
 
+    <!-- RETORNO AO DASHBOARD -->
     <a class="ai-back" href="../dashboard.html">
         ← Voltar ao painel principal
     </a>
