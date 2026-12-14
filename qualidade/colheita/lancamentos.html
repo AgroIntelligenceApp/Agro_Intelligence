@@ -1,27 +1,253 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agro Intelligence | Lançamento de avaliações</title><link rel="stylesheet" href="colheita.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
-<body data-page="lancamentos">
-<header class="topbar"><a class="brand" href="../modulo_qualidade.html"><img src="../../logo.png" alt=""><span>AGRO INTELLIGENCE</span></a>
-<div class="top-actions"><span id="sync-count" class="pill">Verificando…</span><a class="btn secondary" href="../modulo_qualidade.html">Voltar à Qualidade</a></div></header>
-<main class="wrap"><div class="heading"><div><div class="eyebrow">Qualidade Agrícola / Colheita</div><h1>Lançamento de avaliações</h1><p class="sub">Cliente: <strong id="cliente-nome">—</strong></p></div></div>
-<div id="status" class="status">Inicializando módulo…</div>
 
-<section class="panel"><h2>Avaliação de colheita — amostra fixa de 10 m²</h2><p class="muted">Os pesos são registrados em kg. Como a amostra tem 10 m², o mesmo valor numérico será apresentado em t/ha.</p>
-<form id="form-colheita"><div class="grid">
-<div class="field"><label for="data_avaliacao">Data da avaliação</label><input id="data_avaliacao" name="data_avaliacao" type="date" required></div>
-<div class="field"><label for="talhao_id">Fazenda / bloco / talhão</label><select id="talhao_id" name="talhao_id" required><option value="">Carregando talhões…</option></select></div>
-<div class="field"><label>Área avaliada</label><input value="10 m² (fixa)" disabled></div>
-<div class="field"><label>GPS</label><input value="Capturado automaticamente ao salvar" disabled></div>
-<div class="field"><label for="ponteiro_kg">Ponteiro (kg)</label><input id="ponteiro_kg" name="ponteiro_kg" type="number" min="0" step="0.001" value="0" required></div>
-<div class="field"><label for="soqueira_kg">Soqueira (kg)</label><input id="soqueira_kg" name="soqueira_kg" type="number" min="0" step="0.001" value="0" required></div>
-<div class="field"><label for="inteira_kg">Inteira (kg)</label><input id="inteira_kg" name="inteira_kg" type="number" min="0" step="0.001" value="0" required></div>
-<div class="field"><label for="tolete_kg">Tolete (kg)</label><input id="tolete_kg" name="tolete_kg" type="number" min="0" step="0.001" value="0" required></div>
-<div class="field"><label for="pedaco_kg">Pedaço (kg)</label><input id="pedaco_kg" name="pedaco_kg" type="number" min="0" step="0.001" value="0" required></div>
-<div class="field"><label for="estilhaco_kg">Estilhaço (kg)</label><input id="estilhaco_kg" name="estilhaco_kg" type="number" min="0" step="0.001" value="0" required></div>
-<div class="field full"><label for="ruas_pisadas">Ruas pisadas (de 10 ruas avaliadas)</label><input id="ruas_pisadas" name="ruas_pisadas" type="number" min="0" max="10" step="1" value="0" required><small>O percentual é calculado automaticamente: 1 rua = 10%; 10 ruas = 100%.</small></div>
-</div><div class="actions"><button class="btn" type="submit">Salvar avaliação</button><a class="btn secondary" href="relatorios.html">Ver relatórios</a></div></form></section>
-<section class="panel"><h2>Últimas avaliações</h2><div class="table-wrap"><table><thead><tr><th>Data</th><th>Fazenda</th><th>Bloco / Talhão</th><th>Estilhaço (t/ha)</th><th>Pisoteio</th><th>Status</th></tr></thead><tbody id="ultimos"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody></table></div></section>
-<script>document.getElementById('data_avaliacao').value=new Date().toISOString().slice(0,10);</script>
-</main><script src="colheita.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Agro Intelligence | Lançamento de avaliações</title>
+<link rel="stylesheet" href="colheita.css">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+/* CABEÇALHO PADRONIZADO */
+body > header.topbar {
+    position: relative;
+    min-height: 82px;
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body > header.topbar .brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+body > header.topbar .brand img {
+    display: block;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+
+body > header.topbar .top-actions {
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+@media(max-width:650px) {
+    body > header.topbar {
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    body > header.topbar .top-actions {
+        position: static;
+        transform: none;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    body > header.topbar .brand img {
+        width: 42px;
+        height: 42px;
+    }
+
+    body > header.topbar .brand {
+        font-size: 1.1rem;
+    }
+}
+</style>
+</head>
+
+<body data-page="lancamentos">
+
+<header class="topbar">
+
+    <a class="brand" href="../modulo_qualidade_colheita.html">
+        <img src="../../logo.png" alt="Agro Intelligence">
+        <span>AGRO INTELLIGENCE</span>
+    </a>
+
+    <div class="top-actions">
+        <span id="sync-count" class="pill">Verificando…</span>
+        <a class="btn secondary" href="../modulo_qualidade_colheita.html">
+            Voltar à Qualidade
+        </a>
+    </div>
+
+</header>
+
+<main class="wrap">
+
+    <div class="heading">
+        <div>
+            <div class="eyebrow">Qualidade Agrícola / Colheita</div>
+            <h1>Lançamento de avaliações</h1>
+            <p class="sub">
+                Cliente: <strong id="cliente-nome">—</strong>
+            </p>
+        </div>
+    </div>
+
+    <div id="status" class="status">Inicializando módulo…</div>
+
+    <section class="panel">
+
+        <h2>Avaliação de colheita — amostra fixa de 10 m²</h2>
+
+        <p class="muted">
+            Os pesos são registrados em kg. Como a amostra tem 10 m²,
+            o mesmo valor numérico será apresentado em t/ha.
+        </p>
+
+        <form id="form-colheita">
+
+            <div class="grid">
+
+                <div class="field">
+                    <label for="data_avaliacao">Data da avaliação</label>
+                    <input id="data_avaliacao" name="data_avaliacao"
+                           type="date" required>
+                </div>
+
+                <div class="field">
+                    <label for="talhao_id">Fazenda / bloco / talhão</label>
+                    <select id="talhao_id" name="talhao_id" required>
+                        <option value="">Carregando talhões…</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Área avaliada</label>
+                    <input value="10 m² (fixa)" disabled>
+                </div>
+
+                <div class="field">
+                    <label>GPS</label>
+                    <input value="Capturado automaticamente ao salvar" disabled>
+                </div>
+
+                <div class="field">
+                    <label for="ponteiro_kg">Ponteiro (kg)</label>
+                    <input id="ponteiro_kg" name="ponteiro_kg"
+                           type="number" min="0" step="0.001"
+                           value="0" required>
+                </div>
+
+                <div class="field">
+                    <label for="soqueira_kg">Soqueira (kg)</label>
+                    <input id="soqueira_kg" name="soqueira_kg"
+                           type="number" min="0" step="0.001"
+                           value="0" required>
+                </div>
+
+                <div class="field">
+                    <label for="inteira_kg">Inteira (kg)</label>
+                    <input id="inteira_kg" name="inteira_kg"
+                           type="number" min="0" step="0.001"
+                           value="0" required>
+                </div>
+
+                <div class="field">
+                    <label for="tolete_kg">Tolete (kg)</label>
+                    <input id="tolete_kg" name="tolete_kg"
+                           type="number" min="0" step="0.001"
+                           value="0" required>
+                </div>
+
+                <div class="field">
+                    <label for="pedaco_kg">Pedaço (kg)</label>
+                    <input id="pedaco_kg" name="pedaco_kg"
+                           type="number" min="0" step="0.001"
+                           value="0" required>
+                </div>
+
+                <div class="field">
+                    <label for="estilhaco_kg">Estilhaço (kg)</label>
+                    <input id="estilhaco_kg" name="estilhaco_kg"
+                           type="number" min="0" step="0.001"
+                           value="0" required>
+                </div>
+
+                <div class="field full">
+                    <label for="ruas_pisadas">
+                        Ruas pisadas (de 10 ruas avaliadas)
+                    </label>
+
+                    <input id="ruas_pisadas" name="ruas_pisadas"
+                           type="number" min="0" max="10" step="1"
+                           value="0" required>
+
+                    <small>
+                        O percentual é calculado automaticamente:
+                        1 rua = 10%; 10 ruas = 100%.
+                    </small>
+                </div>
+
+            </div>
+
+            <div class="actions">
+                <button class="btn" type="submit">Salvar avaliação</button>
+                <a class="btn secondary" href="relatorios.html">
+                    Ver relatórios
+                </a>
+            </div>
+
+        </form>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Últimas avaliações</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Fazenda</th>
+                        <th>Bloco / Talhão</th>
+                        <th>Estilhaço (t/ha)</th>
+                        <th>Pisoteio</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="ultimos">
+                    <tr>
+                        <td colspan="6" class="empty">Carregando…</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+</main>
+
+<script>
+document.getElementById('data_avaliacao').value =
+    new Date().toISOString().slice(0,10);
+</script>
+
+<script src="colheita.js"></script>
+
+</body>
+</html>
