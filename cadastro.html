@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -323,7 +322,7 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
 'use strict';
 
 const SUPABASE_URL='https://keiydgyountsuzjybsng.supabase.co';
-const SUPABASE_KEY='sb_publishable_VlVmDrL1fusCD8SCmhHMKA_Y37An3Ic';
+const SUPABASE_KEY='COLE_AQUI_SUA_CHAVE_PUBLISHABLE_ATUAL';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 
@@ -438,6 +437,7 @@ async function selecionarCliente(){
     }
     await carregarSafras();
 }
+
 async function carregarSafras(){
     const select=$('safra');
     const {data,error}=await sb.from('safras')
@@ -447,19 +447,23 @@ async function carregarSafras(){
     select.innerHTML='<option value="">Selecione a safra</option>';
     (data||[]).forEach(s=>{
         const op=document.createElement('option');
-        op.value=s.id;op.textContent=s.nome;select.appendChild(op);
+        op.value=s.id;
+        op.textContent=s.nome;
+        select.appendChild(op);
     });
     select.disabled=false;
     if(!data||!data.length){
         mensagem($('global-status'),'Este cliente ainda não possui safras cadastradas. Cadastre uma safra antes de importar.','warning');
     }else limparMensagem($('global-status'));
 }
+
 async function criarSafra(){
     const nome=$('nova-safra').value.trim();
     if(!clienteSelecionado){alert('Selecione um cliente primeiro.');return;}
     if(!nome){alert('Informe o nome da safra.');return;}
     const botao=$('btn-criar-safra');
-    botao.disabled=true;botao.textContent='Criando...';
+    botao.disabled=true;
+    botao.textContent='Criando...';
     try{
         const {data,error}=await sb.from('safras').insert({
             cliente_id:clienteSelecionado,nome,ativa:true
@@ -481,6 +485,7 @@ async function criarSafra(){
         botao.textContent='+ Criar safra';
     }
 }
+
 function selecionarSafra(){
     safraSelecionada=$('safra').value||null;
     $('btn-plantio').disabled=!clienteSelecionado||!safraSelecionada;
@@ -506,6 +511,7 @@ function baixarModelo(){
     XLSX.utils.book_append_sheet(wb,ws,'Avaliações Plantio');
     XLSX.writeFile(wb,'Modelo_Importacao_Plantio.xlsx');
 }
+
 function abrirPlantio(){
     if(!clienteSelecionado||!safraSelecionada){
         alert('Selecione o cliente e a safra antes de continuar.');
@@ -514,6 +520,7 @@ function abrirPlantio(){
     $('area-plantio').style.display='block';
     $('area-plantio').scrollIntoView({behavior:'smooth',block:'start'});
 }
+
 async function carregarTalhoesCliente(){
     const {data,error}=await sb.from('talhoes')
         .select('id,codigo_talhao,codigo_bloco')
@@ -521,6 +528,7 @@ async function carregarTalhoesCliente(){
     if(error)throw error;
     talhoesCliente=data||[];
 }
+
 function localizarTalhao(bloco,codigo){
     const b=normalizarCodigo(bloco),t=normalizarCodigo(codigo);
     const encontrados=talhoesCliente.filter(x=>
@@ -542,13 +550,17 @@ async function analisarPlanilha(){
     const file=$('arquivo-plantio').files[0];
 
     if(!clienteSelecionado||!safraSelecionada){
-        mensagem($('status-plantio'),'Selecione o cliente e a safra antes de analisar.','error');return;
+        mensagem($('status-plantio'),'Selecione o cliente e a safra antes de analisar.','error');
+        return;
     }
     if(!file){
-        mensagem($('status-plantio'),'Selecione uma planilha.','error');return;
+        mensagem($('status-plantio'),'Selecione uma planilha.','error');
+        return;
     }
+
     const botao=$('btn-analisar');
-    botao.disabled=true;botao.textContent='Analisando...';
+    botao.disabled=true;
+    botao.textContent='Analisando...';
 
     try{
         await carregarTalhoesCliente();
@@ -558,6 +570,7 @@ async function analisarPlanilha(){
         const workbook=XLSX.read(buffer,{type:'array',cellDates:true});
         const primeiraAba=workbook.Sheets[workbook.SheetNames[0]];
         if(!primeiraAba)throw new Error('Não foi possível localizar a aba da planilha.');
+
         const matriz=XLSX.utils.sheet_to_json(primeiraAba,{header:1,defval:'',raw:true});
         if(!matriz.length||matriz.length<2)throw new Error('A planilha não contém linhas de avaliações.');
 
@@ -570,6 +583,7 @@ async function analisarPlanilha(){
         const faltantes=obrigatorios.filter(opcoes=>
             !opcoes.some(nome=>cabecalhos.includes(nome))
         ).map(opcoes=>opcoes[0]);
+
         if(faltantes.length)throw new Error('Cabeçalhos não encontrados: '+faltantes.join(', ')+'. Baixe e utilize o modelo oficial.');
 
         for(let i=1;i<matriz.length;i++){
@@ -577,6 +591,7 @@ async function analisarPlanilha(){
             if(!linha||linha.every(v=>v===''))continue;
             const get=(nomes)=>valorPorCabecalho(cabecalhos,linha,nomes);
             const tipo=String(get(['PLANTIO'])??'').trim();
+
             linhasOriginais.push({
                 numero_linha:i+1,
                 data_avaliacao:dataISO(get(['DATA'])),
@@ -594,10 +609,12 @@ async function analisarPlanilha(){
                 peso_kg:numero(get(['PESO']))
             });
         }
+
         if(!linhasOriginais.length)throw new Error('Nenhuma linha de avaliação foi encontrada.');
 
         $('area-previa').classList.remove('hidden');
         planilhaAnalisada=true;
+
         const resultado=revalidarPrevia();
         if(resultado.erros.length===0&&linhasImportacao.length){
             mensagem($('status-plantio'),'Análise concluída. '+linhasImportacao.length+' avaliações prontas para importação.','success');
@@ -607,7 +624,8 @@ async function analisarPlanilha(){
     }catch(e){
         mensagem($('status-plantio'),e.message||'Erro ao analisar planilha.','error');
     }finally{
-        botao.disabled=false;botao.textContent='Analisar planilha';
+        botao.disabled=false;
+        botao.textContent='Analisar planilha';
     }
 }
 
@@ -642,15 +660,18 @@ function revalidarPrevia(){
             ['gemas_danos_broca','Danos por broca inválidos'],
             ['peso_kg','Peso inválido']
         ];
+
         campos.forEach(([campo,erro])=>{
             r[campo]=numero(r[campo]);
             if(r[campo]===null)problemas.push(erro);
         });
 
         r.gemas_viaveis_informadas=numero(r.gemas_viaveis_informadas);
+
         if(campos.some(([campo])=>r[campo]!==null&&r[campo]<0)){
             problemas.push('Não são permitidos valores negativos');
         }
+
         if(['gemas_totais','gemas_danos_mecanicos','gemas_danos_broca'].every(c=>Number.isInteger(r[c]))){
             if(r.gemas_danos_mecanicos+r.gemas_danos_broca>r.gemas_totais){
                 problemas.push('Soma dos danos é maior que o total de gemas');
@@ -662,6 +683,7 @@ function revalidarPrevia(){
         const localizacao=r.codigo_bloco&&r.codigo_talhao
             ?localizarTalhao(r.codigo_bloco,r.codigo_talhao)
             :{erro:'Informe bloco e talhão para localizar o cadastro.'};
+
         r.talhao_id=localizacao.talhao_id||null;
         if(localizacao.erro)problemas.push(localizacao.erro);
 
@@ -671,6 +693,7 @@ function revalidarPrevia(){
 
         r.divergencia=r.gemas_viaveis_informadas!==null&&
             r.gemas_viaveis!==null&&r.gemas_viaveis_informadas!==r.gemas_viaveis;
+
         r.erros=problemas;
         if(r.divergencia)divergencias++;
 
@@ -682,7 +705,7 @@ function revalidarPrevia(){
                 codigo_bloco:r.codigo_bloco,
                 codigo_talhao:r.codigo_talhao,
                 tipo_plantio:r.tipo_plantio,
-                profundidade_sulco_cm:r.prof undidade_sulco_cm,
+                profundidade_sulco_cm:r.profundidade_sulco_cm,
                 espacamento_m:r.espacamento_m,
                 cobricao_cm:r.cobricao_cm,
                 gemas_totais:r.gemas_totais,
@@ -710,6 +733,7 @@ function renderizarPrevia(erros,divergencias){
             :r.divergencia
                 ?'<span class="warning-text">Divergência</span>'
                 :'<span class="good">OK</span>';
+
         return `
         <tr>
             <td>${r.numero_linha}</td>
@@ -744,6 +768,7 @@ function renderizarPrevia(erros,divergencias){
 function abrirEdicao(indice){
     const r=linhasOriginais[indice];
     if(!r)return;
+
     $('edicao-indice').value=indice;
     $('edit-data').value=r.data_avaliacao||'';
     $('edit-bloco').value=r.codigo_bloco??'';
@@ -759,9 +784,11 @@ function abrirEdicao(indice){
     $('edit-peso').value=r.peso_kg??'';
     $('modal-edicao').style.display='flex';
 }
+
 function fecharEdicao(){
     $('modal-edicao').style.display='none';
 }
+
 function salvarEdicao(){
     const indice=Number($('edicao-indice').value);
     const r=linhasOriginais[indice];
@@ -782,6 +809,7 @@ function salvarEdicao(){
     r.peso_kg=$('edit-peso').value;
 
     fecharEdicao();
+
     const resultado=revalidarPrevia();
     if(resultado.erros.length===0){
         mensagem($('status-plantio'),'Linha '+r.numero_linha+' editada e revalidada. A prévia está sem erros.','success');
@@ -789,12 +817,16 @@ function salvarEdicao(){
         mensagem($('status-plantio'),'Linha editada. Ainda existem erros na prévia; confira a lista.','error');
     }
 }
+
 function excluirLinha(indice){
     const r=linhasOriginais[indice];
     if(!r)return;
+
     if(!confirm('Excluir a linha '+r.numero_linha+' somente desta importação?\n\nA planilha original e os dados do banco não serão alterados.'))return;
+
     linhasOriginais.splice(indice,1);
     const resultado=revalidarPrevia();
+
     if(resultado.erros.length===0&&linhasImportacao.length){
         mensagem($('status-plantio'),'Linha removida da prévia. Todas as linhas restantes estão válidas.','success');
     }else{
@@ -804,10 +836,12 @@ function excluirLinha(indice){
 
 async function confirmarImportacao(){
     if(!planilhaAnalisada||!linhasImportacao.length){
-        alert('Analise a planilha antes de importar.');return;
+        alert('Analise a planilha antes de importar.');
+        return;
     }
     if(!clienteSelecionado||!safraSelecionada){
-        alert('Cliente e safra são obrigatórios.');return;
+        alert('Cliente e safra são obrigatórios.');
+        return;
     }
 
     const validacao=revalidarPrevia();
@@ -824,7 +858,8 @@ async function confirmarImportacao(){
     ))return;
 
     const botao=$('btn-confirmar');
-    botao.disabled=true;botao.textContent='Importando...';
+    botao.disabled=true;
+    botao.textContent='Importando...';
 
     try{
         const {data,error}=await sb.rpc('agro_importar_avaliacoes_plantio',{
@@ -832,7 +867,9 @@ async function confirmarImportacao(){
             p_safra_id:safraSelecionada,
             p_linhas:linhasImportacao
         });
+
         if(error)throw error;
+
         const resultado=data||{};
         mensagem($('resultado-importacao'),
             'IMPORTAÇÃO CONCLUÍDA\n\n'+
@@ -841,11 +878,13 @@ async function confirmarImportacao(){
             '\nDuplicadas ignoradas: '+resultado.duplicados,
             'success'
         );
+
         mensagem($('status-plantio'),'Importação concluída. Os dados foram enviados ao banco.','success');
         botao.textContent='Importação concluída';
     }catch(e){
         mensagem($('resultado-importacao'),'A IMPORTAÇÃO NÃO FOI CONCLUÍDA\n\n'+(e.message||'Erro desconhecido'),'error');
-        botao.disabled=false;botao.textContent='Tentar novamente';
+        botao.disabled=false;
+        botao.textContent='Tentar novamente';
     }
 }
 
@@ -866,9 +905,13 @@ function limparImportacao(){
 }
 
 $('cliente').addEventListener('change',async()=>{
-    try{await selecionarCliente();}
-    catch(e){mensagem($('global-status'),e.message,'error');}
+    try{
+        await selecionarCliente();
+    }catch(e){
+        mensagem($('global-status'),e.message,'error');
+    }
 });
+
 $('safra').addEventListener('change',selecionarSafra);
 $('btn-criar-safra').addEventListener('click',criarSafra);
 $('btn-plantio').addEventListener('click',abrirPlantio);
@@ -884,11 +927,14 @@ $('corpo-previa').addEventListener('click',event=>{
     if(editar)abrirEdicao(Number(editar.dataset.editar));
     if(excluir)excluirLinha(Number(excluir.dataset.excluir));
 });
+
 $('btn-cancelar-edicao').addEventListener('click',fecharEdicao);
 $('btn-salvar-edicao').addEventListener('click',salvarEdicao);
+
 $('modal-edicao').addEventListener('click',event=>{
     if(event.target===$('modal-edicao'))fecharEdicao();
 });
+
 $('arquivo-plantio').addEventListener('change',()=>{
     const file=$('arquivo-plantio').files[0];
     $('nome-arquivo').textContent=file?file.name:'Nenhum arquivo selecionado.';
@@ -913,6 +959,7 @@ async function iniciar(){
         $('safra').disabled=true;
     }
 }
+
 iniciar();
 
 })();
