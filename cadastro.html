@@ -12,495 +12,157 @@
 
 <style>
 :root {
-    --bg: #07130c;
-    --panel: #102219;
-    --panel2: #142b1e;
-    --border: #294936;
-    --green: #39a65b;
-    --green2: #237a40;
-    --text: #edf7ef;
-    --muted: #9bb4a2;
-    --red: #e05b5b;
-    --yellow: #e4b84e;
-    --blue: #55a8dc;
-}
-
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    min-height: 100vh;
-    background:
-        radial-gradient(circle at 50% -20%, #1b4930 0, transparent 45%),
-        var(--bg);
-    color: var(--text);
-    font-family: Inter, Arial, sans-serif;
-}
-
-button, input, select {
-    font: inherit;
-}
-
-button {
-    cursor: pointer;
-}
-
-header {
-    min-height: 86px;
-    padding: 16px 5%;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    background: rgba(5, 17, 10, .88);
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: white;
-    text-decoration: none;
-    font-weight: 800;
-    letter-spacing: .5px;
-}
-
-.brand img {
-    width: 45px;
-    height: 45px;
-    object-fit: contain;
-}
-
-.brand span {
-    color: #61cf7d;
-}
-
-.header-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.header-right a {
-    color: var(--muted);
-    text-decoration: none;
-    font-size: 13px;
-}
-
-main {
-    width: min(1180px, 94%);
-    margin: 34px auto 70px;
-}
-
-.heading {
-    margin-bottom: 26px;
-}
-
-.eyebrow {
-    color: #65ce80;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-}
-
-h1 {
-    font-size: clamp(25px, 4vw, 36px);
-    margin: 9px 0;
-}
-
-.heading p {
-    color: var(--muted);
-    margin: 0;
-    line-height: 1.6;
-}
-
-.panel {
-    background: linear-gradient(145deg, #12271b, #0d1d14);
-    border: 1px solid var(--border);
-    border-radius: 17px;
-    padding: 24px;
-    margin-bottom: 22px;
-    box-shadow: 0 14px 40px rgba(0,0,0,.16);
-}
-
-.panel h2 {
-    margin: 0 0 8px;
-    font-size: 19px;
-}
-
-.panel-description {
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.6;
-    margin: 0 0 20px;
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.field label {
-    color: #c9ddce;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-input, select {
-    width: 100%;
-    min-height: 46px;
-    background: #09180f;
-    color: white;
-    border: 1px solid #365540;
-    border-radius: 9px;
-    padding: 11px 13px;
-    outline: none;
-}
-
-input:focus, select:focus {
-    border-color: #58bd72;
-    box-shadow: 0 0 0 2px rgba(57,166,91,.15);
-}
-
-select option {
-    background: #102219;
-}
-
-.btn {
-    border: 0;
-    border-radius: 9px;
-    min-height: 43px;
-    padding: 11px 17px;
-    color: white;
-    font-weight: 800;
-    font-size: 13px;
-    transition: .2s;
-}
-
-.btn:hover {
-    filter: brightness(1.12);
-    transform: translateY(-1px);
-}
-
-.btn-primary {
-    background: linear-gradient(135deg, #36a957, #23743e);
-}
-
-.btn-secondary {
-    background: #263e30;
-    border: 1px solid #45644e;
-}
-
-.btn-blue {
-    background: #17618b;
-}
-
-.btn-warning {
-    background: #765b20;
-}
-
-.btn:disabled {
-    opacity: .45;
-    cursor: not-allowed;
-    transform: none;
-}
-
-.full {
-    width: 100%;
-}
-
-.safra-actions {
-    display: flex;
-    gap: 10px;
-    align-items: end;
-}
-
-.safra-actions .field {
-    flex: 1;
-}
-
-.cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 15px;
-}
-
-.module-card {
-    min-height: 175px;
-    background: linear-gradient(145deg, #183624, #102219);
-    border: 1px solid #315a3e;
-    border-radius: 14px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.module-card.disabled {
-    background: #111d16;
-    border-color: #293b2f;
-    opacity: .76;
-}
-
-.module-icon {
-    font-size: 27px;
-    margin-bottom: 12px;
-}
-
-.module-card h3 {
-    font-size: 16px;
-    margin: 0 0 7px;
-}
-
-.module-card p {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.5;
-    margin: 0;
-}
-
-.module-card .card-status {
-    margin-top: 15px;
-    color: #70d68a;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-}
-
-.module-card.disabled .card-status {
-    color: #d2ae58;
-}
-
-.status {
-    display: none;
-    padding: 13px 15px;
-    border-radius: 9px;
-    margin: 15px 0;
-    font-size: 13px;
-    line-height: 1.5;
-    white-space: pre-wrap;
-}
-
-.status.info {
-    display: block;
-    background: #102c40;
-    border: 1px solid #245779;
-    color: #b8e1fa;
-}
-
-.status.success {
-    display: block;
-    background: #12351e;
-    border: 1px solid #28713d;
-    color: #b8f1c6;
-}
-
-.status.error {
-    display: block;
-    background: #3a1717;
-    border: 1px solid #873c3c;
-    color: #ffc4c4;
-}
-
-.status.warning {
-    display: block;
-    background: #392e14;
-    border: 1px solid #78602b;
-    color: #f5dfa1;
-}
-
-.import-area {
-    display: none;
-    margin-top: 22px;
-}
-
-.dropzone {
-    border: 2px dashed #426c4c;
-    border-radius: 13px;
-    padding: 28px 20px;
-    text-align: center;
-    background: rgba(24, 57, 35, .35);
-}
-
-.dropzone strong {
-    display: block;
-    margin-bottom: 8px;
-}
-
-.dropzone p {
-    color: var(--muted);
-    font-size: 12px;
-    margin: 0 0 15px;
-}
-
-.file-name {
-    color: #75d58c;
-    font-size: 12px;
-    margin-top: 12px;
-    overflow-wrap: anywhere;
-}
-
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 16px;
-}
-
-.summary-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin: 18px 0;
-}
-
-.summary-item {
-    background: #09180f;
-    border: 1px solid #294936;
-    border-radius: 10px;
-    padding: 14px;
-}
-
-.summary-item span {
-    display: block;
-    color: var(--muted);
-    font-size: 11px;
-    margin-bottom: 7px;
-}
-
-.summary-item strong {
-    font-size: 23px;
-}
-
-.table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    margin-top: 15px;
-}
-
-table {
-    width: 100%;
-    min-width: 900px;
-    border-collapse: collapse;
-    font-size: 12px;
-}
-
-th, td {
-    padding: 11px 10px;
-    text-align: left;
-    border-bottom: 1px solid #263d2d;
-    white-space: nowrap;
-}
-
-th {
-    background: #183624;
-    color: #c9e7d0;
-}
-
-td {
-    color: #dce9df;
-}
-
-tr:last-child td {
-    border-bottom: 0;
-}
-
-.bad {
-    color: #ff9292;
-    font-weight: 700;
-}
-
-.good {
-    color: #7be394;
-    font-weight: 700;
-}
-
-.warning-text {
-    color: #f0ca70;
-    font-weight: 700;
-}
-
-.hidden {
-    display: none !important;
-}
-
-.small {
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 1.5;
-}
-
-.section-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-}
-
-.section-title h2 {
-    margin: 0;
-}
-
-footer {
-    text-align: center;
-    color: #67816e;
-    font-size: 11px;
-    padding: 20px;
-}
-
-@media (max-width: 760px) {
-    header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .header-right {
-        width: 100%;
-        justify-content: space-between;
-    }
-
-    .grid, .cards {
-        grid-template-columns: 1fr;
-    }
-
-    .summary-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .safra-actions {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .panel {
-        padding: 18px;
-    }
+    --bg:#07130c;
+    --panel:#102219;
+    --border:#294936;
+    --green:#39a65b;
+    --text:#edf7ef;
+    --muted:#9bb4a2;
+}
+*{box-sizing:border-box}
+body{
+    margin:0;min-height:100vh;
+    background:radial-gradient(circle at 50% -20%,#1b4930 0,transparent 45%),var(--bg);
+    color:var(--text);font-family:Inter,Arial,sans-serif
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{
+    min-height:86px;padding:16px 5%;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;gap:20px;
+    background:rgba(5,17,10,.88)
+}
+.brand{
+    display:flex;align-items:center;gap:12px;color:white;
+    text-decoration:none;font-weight:800;letter-spacing:.5px
+}
+.brand img{width:45px;height:45px;object-fit:contain}
+.brand span{color:#61cf7d}
+.header-right{display:flex;align-items:center;gap:12px}
+.header-right a{color:var(--muted);text-decoration:none;font-size:13px}
+main{width:min(1180px,94%);margin:34px auto 70px}
+.heading{margin-bottom:26px}
+.eyebrow{
+    color:#65ce80;font-size:11px;font-weight:800;
+    text-transform:uppercase;letter-spacing:2px
+}
+h1{font-size:clamp(25px,4vw,36px);margin:9px 0}
+.heading p{color:var(--muted);margin:0;line-height:1.6}
+.panel{
+    background:linear-gradient(145deg,#12271b,#0d1d14);
+    border:1px solid var(--border);border-radius:17px;
+    padding:24px;margin-bottom:22px;box-shadow:0 14px 40px rgba(0,0,0,.16)
+}
+.panel h2{margin:0 0 8px;font-size:19px}
+.panel-description{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{color:#c9ddce;font-size:12px;font-weight:700}
+input,select{
+    width:100%;min-height:46px;background:#09180f;color:white;
+    border:1px solid #365540;border-radius:9px;padding:11px 13px;outline:none
+}
+input:focus,select:focus{border-color:#58bd72;box-shadow:0 0 0 2px rgba(57,166,91,.15)}
+select option{background:#102219}
+.btn{
+    border:0;border-radius:9px;min-height:43px;padding:11px 17px;
+    color:white;font-weight:800;font-size:13px;transition:.2s
+}
+.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,#36a957,#23743e)}
+.btn-secondary{background:#263e30;border:1px solid #45644e}
+.btn-blue{background:#17618b}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.full{width:100%}
+.safra-actions{display:flex;gap:10px;align-items:end}
+.safra-actions .field{flex:1}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.module-card{
+    min-height:175px;background:linear-gradient(145deg,#183624,#102219);
+    border:1px solid #315a3e;border-radius:14px;padding:20px;
+    display:flex;flex-direction:column;justify-content:space-between
+}
+.module-card.disabled{background:#111d16;border-color:#293b2f;opacity:.76}
+.module-icon{font-size:27px;margin-bottom:12px}
+.module-card h3{font-size:16px;margin:0 0 7px}
+.module-card p{color:var(--muted);font-size:12px;line-height:1.5;margin:0}
+.module-card .card-status{
+    margin-top:15px;color:#70d68a;font-size:11px;
+    font-weight:800;text-transform:uppercase
+}
+.module-card.disabled .card-status{color:#d2ae58}
+.status{
+    display:none;padding:13px 15px;border-radius:9px;margin:15px 0;
+    font-size:13px;line-height:1.5;white-space:pre-wrap
+}
+.status.info{display:block;background:#102c40;border:1px solid #245779;color:#b8e1fa}
+.status.success{display:block;background:#12351e;border:1px solid #28713d;color:#b8f1c6}
+.status.error{display:block;background:#3a1717;border:1px solid #873c3c;color:#ffc4c4}
+.status.warning{display:block;background:#392e14;border:1px solid #78602b;color:#f5dfa1}
+.import-area{display:none;margin-top:22px}
+.dropzone{
+    border:2px dashed #426c4c;border-radius:13px;padding:28px 20px;
+    text-align:center;background:rgba(24,57,35,.35)
+}
+.dropzone strong{display:block;margin-bottom:8px}
+.dropzone p{color:var(--muted);font-size:12px;margin:0 0 15px}
+.file-name{color:#75d58c;font-size:12px;margin-top:12px;overflow-wrap:anywhere}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.summary-item{background:#09180f;border:1px solid #294936;border-radius:10px;padding:14px}
+.summary-item span{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}
+.summary-item strong{font-size:23px}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin-top:15px}
+table{width:100%;min-width:1100px;border-collapse:collapse;font-size:12px}
+th,td{padding:11px 10px;text-align:left;border-bottom:1px solid #263d2d;white-space:nowrap}
+th{background:#183624;color:#c9e7d0}
+td{color:#dce9df}
+tr:last-child td{border-bottom:0}
+.bad{color:#ff9292;font-weight:700}
+.good{color:#7be394;font-weight:700}
+.warning-text{color:#f0ca70;font-weight:700}
+.hidden{display:none!important}
+.small{color:var(--muted);font-size:11px;line-height:1.5}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.section-title h2{margin:0}
+.row-actions{display:flex;gap:6px;align-items:center}
+.btn-edit-row,.btn-delete-row{
+    min-height:32px;padding:7px 10px;border-radius:7px;
+    border:1px solid transparent;color:#fff;font-size:11px;font-weight:800
+}
+.btn-edit-row{background:#185d3a;border-color:#347a50}
+.btn-delete-row{background:#642b2b;border-color:#914444}
+.edit-overlay{
+    position:fixed;inset:0;z-index:1000;display:none;
+    align-items:center;justify-content:center;padding:18px;
+    background:rgba(0,0,0,.78)
+}
+.edit-modal{
+    width:min(760px,100%);max-height:92vh;overflow-y:auto;
+    background:#102219;border:1px solid #426b4c;border-radius:15px;
+    padding:22px;box-shadow:0 20px 70px rgba(0,0,0,.5)
+}
+.edit-modal h2{margin:0 0 7px}
+.edit-modal .grid{margin-top:18px}
+.edit-modal-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:20px}
+footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
+@media(max-width:760px){
+    header{flex-direction:column;align-items:flex-start}
+    .header-right{width:100%;justify-content:space-between}
+    .grid,.cards{grid-template-columns:1fr}
+    .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .safra-actions{flex-direction:column;align-items:stretch}
+    .panel{padding:18px}
 }
 </style>
 </head>
 
 <body>
-
 <header>
     <a class="brand" href="dashboard.html">
-        <img src="logo.png" alt="Agro Intelligence"
-             onerror="this.style.display='none'">
+        <img src="logo.png" alt="Agro Intelligence" onerror="this.style.display='none'">
         <div>AGRO <span>INTELLIGENCE</span></div>
     </a>
-
     <div class="header-right">
         <span id="admin-status" class="small">Validando acesso...</span>
         <a href="dashboard.html">← Voltar ao painel</a>
@@ -508,1343 +170,752 @@ footer {
 </header>
 
 <main>
-
     <section class="heading">
         <div class="eyebrow">Gestão de dados agrícolas</div>
         <h1>Central de Importação</h1>
-        <p>
-            Gerencie os dados dos clientes, organize as safras e importe
-            informações para os módulos da plataforma.
-        </p>
+        <p>Gerencie os dados dos clientes, organize as safras e importe informações para os módulos da plataforma.</p>
     </section>
 
     <div id="global-status" class="status"></div>
 
-    <!-- CLIENTE E SAFRA -->
-
     <section class="panel">
         <h2>1. Identificação da importação</h2>
-        <p class="panel-description">
-            Selecione o cliente e a safra que receberão os dados importados.
-            A safra será compartilhada entre os módulos.
-        </p>
-
+        <p class="panel-description">Selecione o cliente e a safra que receberão os dados importados. A safra será compartilhada entre os módulos.</p>
         <div class="grid">
             <div class="field">
                 <label for="cliente">CLIENTE</label>
-                <select id="cliente" disabled>
-                    <option value="">Carregando clientes...</option>
-                </select>
+                <select id="cliente" disabled><option value="">Carregando clientes...</option></select>
             </div>
-
             <div class="field">
                 <label for="safra">SAFRA</label>
-                <select id="safra" disabled>
-                    <option value="">Selecione um cliente primeiro</option>
-                </select>
+                <select id="safra" disabled><option value="">Selecione um cliente primeiro</option></select>
             </div>
         </div>
-
         <div class="safra-actions" style="margin-top:16px">
             <div class="field">
                 <label for="nova-safra">CRIAR NOVA SAFRA</label>
-                <input id="nova-safra" type="text"
-                       placeholder="Ex.: 2026/2027">
+                <input id="nova-safra" type="text" placeholder="Ex.: 2026/2027">
             </div>
-
-            <button id="btn-criar-safra"
-                    class="btn btn-secondary"
-                    type="button" disabled>
-                + Criar safra
-            </button>
+            <button id="btn-criar-safra" class="btn btn-secondary" type="button" disabled>+ Criar safra</button>
         </div>
-
-        <p class="small" style="margin-top:12px">
-            A safra será cadastrada para o cliente selecionado.
-            Uma mesma safra não será duplicada para o mesmo cliente.
-        </p>
+        <p class="small" style="margin-top:12px">A safra será cadastrada para o cliente selecionado. Uma mesma safra não será duplicada para o mesmo cliente.</p>
     </section>
-
-    <!-- MÓDULOS -->
 
     <section class="panel">
         <div class="section-title">
             <div>
                 <h2>2. Selecione o tipo de importação</h2>
-                <p class="panel-description" style="margin:7px 0 0">
-                    Escolha o módulo que receberá os dados.
-                </p>
+                <p class="panel-description" style="margin:7px 0 0">Escolha o módulo que receberá os dados.</p>
             </div>
         </div>
-
         <div class="cards">
-
             <article class="module-card" id="card-plantio">
                 <div>
                     <div class="module-icon">🌱</div>
                     <h3>Qualidade — Plantio</h3>
-                    <p>
-                        Importação de avaliações históricas, indicadores
-                        de gemas, profundidade, espaçamento e cobrição.
-                    </p>
+                    <p>Importação de avaliações históricas, indicadores de gemas, profundidade, espaçamento e cobrição.</p>
                 </div>
                 <div class="card-status">Disponível</div>
-                <button id="btn-plantio" class="btn btn-primary full"
-                        type="button" style="margin-top:13px">
-                    Importar Plantio
-                </button>
+                <button id="btn-plantio" class="btn btn-primary full" type="button" style="margin-top:13px">Importar Plantio</button>
             </article>
-
             <article class="module-card disabled">
-                <div>
-                    <div class="module-icon">🚜</div>
-                    <h3>Qualidade — Colheita</h3>
-                    <p>
-                        Importação de avaliações de colheita,
-                        componentes de amostra e pisoteio.
-                    </p>
-                </div>
+                <div><div class="module-icon">🚜</div><h3>Qualidade — Colheita</h3><p>Importação de avaliações de colheita, componentes de amostra e pisoteio.</p></div>
                 <div class="card-status">Em desenvolvimento</div>
             </article>
-
             <article class="module-card disabled">
-                <div>
-                    <div class="module-icon">🐛</div>
-                    <h3>Monitoramento de Pragas</h3>
-                    <p>
-                        Importação conforme os modelos específicos
-                        de cada praga cadastrada no sistema.
-                    </p>
-                </div>
+                <div><div class="module-icon">🐛</div><h3>Monitoramento de Pragas</h3><p>Importação conforme os modelos específicos de cada praga cadastrada no sistema.</p></div>
                 <div class="card-status">Em desenvolvimento</div>
             </article>
-
             <article class="module-card disabled">
-                <div>
-                    <div class="module-icon">🗺️</div>
-                    <h3>Talhões — KML/KMZ</h3>
-                    <p>
-                        Importação e atualização segura dos polígonos
-                        e informações cadastrais dos talhões.
-                    </p>
-                </div>
+                <div><div class="module-icon">🗺️</div><h3>Talhões — KML/KMZ</h3><p>Importação e atualização segura dos polígonos e informações cadastrais dos talhões.</p></div>
                 <div class="card-status">Em desenvolvimento</div>
             </article>
-
             <article class="module-card disabled">
-                <div>
-                    <div class="module-icon">📅</div>
-                    <h3>Gerenciamento de Safras</h3>
-                    <p>
-                        Consulta e gerenciamento das safras cadastradas
-                        para cada cliente.
-                    </p>
-                </div>
+                <div><div class="module-icon">📅</div><h3>Gerenciamento de Safras</h3><p>Consulta e gerenciamento das safras cadastradas para cada cliente.</p></div>
                 <div class="card-status">Em desenvolvimento</div>
             </article>
-
         </div>
     </section>
 
-    <!-- IMPORTAÇÃO DE PLANTIO -->
-
     <section id="area-plantio" class="panel import-area">
-
         <div class="section-title">
-            <div>
-                <div class="eyebrow">Importação histórica</div>
-                <h2>Qualidade — Plantio</h2>
-            </div>
-            <button id="btn-fechar-plantio"
-                    class="btn btn-secondary" type="button">
-                Fechar
-            </button>
+            <div><div class="eyebrow">Importação histórica</div><h2>Qualidade — Plantio</h2></div>
+            <button id="btn-fechar-plantio" class="btn btn-secondary" type="button">Fechar</button>
         </div>
-
-        <p class="panel-description">
-            Utilize o modelo oficial de 12 colunas. Os dados serão
-            conferidos antes de serem gravados no banco.
-        </p>
-
+        <p class="panel-description">Utilize o modelo oficial de 12 colunas. Os dados serão conferidos antes de serem gravados no banco.</p>
         <div class="toolbar" style="margin-bottom:17px">
-            <button id="btn-modelo" class="btn btn-blue" type="button">
-                ↓ Baixar modelo Excel
-            </button>
+            <button id="btn-modelo" class="btn btn-blue" type="button">↓ Baixar modelo Excel</button>
         </div>
-
         <div class="dropzone">
             <strong>Selecione a planilha de avaliações de Plantio</strong>
-            <p>
-                Formatos aceitos: XLSX, XLS e CSV.
-                A planilha deve conter os cabeçalhos do modelo.
-            </p>
-            <input id="arquivo-plantio" type="file"
-                   accept=".xlsx,.xls,.csv">
-            <div id="nome-arquivo" class="file-name">
-                Nenhum arquivo selecionado.
-            </div>
+            <p>Formatos aceitos: XLSX, XLS e CSV. A planilha deve conter os cabeçalhos do modelo.</p>
+            <input id="arquivo-plantio" type="file" accept=".xlsx,.xls,.csv">
+            <div id="nome-arquivo" class="file-name">Nenhum arquivo selecionado.</div>
         </div>
-
         <div class="toolbar">
-            <button id="btn-analisar" class="btn btn-primary" type="button">
-                Analisar planilha
-            </button>
-            <button id="btn-limpar" class="btn btn-secondary" type="button">
-                Limpar
-            </button>
+            <button id="btn-analisar" class="btn btn-primary" type="button">Analisar planilha</button>
+            <button id="btn-limpar" class="btn btn-secondary" type="button">Limpar</button>
         </div>
-
         <div id="status-plantio" class="status"></div>
 
         <div id="area-previa" class="hidden">
-
-            <div class="section-title" style="margin-top:25px">
-                <h2>Conferência dos dados</h2>
-            </div>
-
+            <div class="section-title" style="margin-top:25px"><h2>Conferência dos dados</h2></div>
             <div class="summary-grid">
-                <div class="summary-item">
-                    <span>Linhas encontradas</span>
-                    <strong id="total-linhas">0</strong>
-                </div>
-                <div class="summary-item">
-                    <span>Registros válidos</span>
-                    <strong id="total-validos" class="good">0</strong>
-                </div>
-                <div class="summary-item">
-                    <span>Com divergência de gemas</span>
-                    <strong id="total-divergencias" class="warning-text">0</strong>
-                </div>
-                <div class="summary-item">
-                    <span>Com erros</span>
-                    <strong id="total-erros" class="bad">0</strong>
-                </div>
+                <div class="summary-item"><span>Linhas encontradas</span><strong id="total-linhas">0</strong></div>
+                <div class="summary-item"><span>Registros válidos</span><strong id="total-validos" class="good">0</strong></div>
+                <div class="summary-item"><span>Com divergência de gemas</span><strong id="total-divergencias" class="warning-text">0</strong></div>
+                <div class="summary-item"><span>Com erros</span><strong id="total-erros" class="bad">0</strong></div>
             </div>
-
-            <p class="small">
-                As gemas viáveis serão recalculadas pela fórmula:
-                gemas totais − danos mecânicos − danos por broca.
-                A coluna informada na planilha será usada apenas para conferência.
-            </p>
-
+            <p class="small">As gemas viáveis serão recalculadas pela fórmula: gemas totais − danos mecânicos − danos por broca. A coluna informada na planilha será usada apenas para conferência.</p>
+            <p class="small">Edite uma linha para corrigir os dados ou exclua somente as linhas que não deseja importar. As alterações não modificam a planilha original.</p>
             <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
-                            <th>Linha</th>
-                            <th>Data</th>
-                            <th>Bloco</th>
-                            <th>Talhão</th>
-                            <th>Plantio</th>
-                            <th>Gemas totais</th>
-                            <th>Danos mec.</th>
-                            <th>Danos broca</th>
-                            <th>Viáveis calculadas</th>
-                            <th>Viáveis planilha</th>
-                            <th>Conferência</th>
+                            <th>Linha</th><th>Data</th><th>Bloco</th><th>Talhão</th><th>Plantio</th>
+                            <th>Gemas totais</th><th>Danos mec.</th><th>Danos broca</th>
+                            <th>Viáveis calculadas</th><th>Viáveis planilha</th><th>Conferência</th><th>Ações</th>
                         </tr>
                     </thead>
                     <tbody id="corpo-previa"></tbody>
                 </table>
             </div>
-
             <div id="lista-erros" class="status"></div>
-
             <div class="toolbar" style="margin-top:20px">
-                <button id="btn-confirmar" class="btn btn-primary" type="button"
-                        disabled>
-                    Confirmar importação
-                </button>
+                <button id="btn-confirmar" class="btn btn-primary" type="button" disabled>Confirmar importação</button>
             </div>
-
-            <p class="small">
-                A importação não apaga avaliações existentes.
-                Registros sem GPS serão gravados com latitude e longitude nulas.
-                Se uma linha apresentar erro, a importação será cancelada
-                integralmente pelo banco.
-            </p>
-
+            <p class="small">A importação não apaga avaliações existentes. Registros sem GPS serão gravados com latitude e longitude nulas. Se uma linha apresentar erro, a importação será cancelada integralmente pelo banco.</p>
         </div>
-
         <div id="resultado-importacao" class="status"></div>
-
     </section>
-
 </main>
 
-<footer>
-    AGRO INTELLIGENCE · Central de Importação
-</footer>
+<div id="modal-edicao" class="edit-overlay">
+    <div class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-edicao">
+        <h2 id="titulo-edicao">Editar avaliação de Plantio</h2>
+        <p class="small">Altere os campos necessários. Ao salvar, a linha será validada novamente.</p>
+        <input type="hidden" id="edicao-indice">
+        <div class="grid">
+            <div class="field"><label for="edit-data">DATA</label><input id="edit-data" type="date"></div>
+            <div class="field"><label for="edit-bloco">BLOCO</label><input id="edit-bloco" type="text"></div>
+            <div class="field"><label for="edit-talhao">TALHÃO</label><input id="edit-talhao" type="text"></div>
+            <div class="field"><label for="edit-tipo">PLANTIO</label><select id="edit-tipo"><option value="">Selecione</option><option value="Manual">Manual</option><option value="Mecanizado">Mecanizado</option></select></div>
+            <div class="field"><label for="edit-profundidade">PROFUNDIDADE DO SULCO (cm)</label><input id="edit-profundidade" type="number" step="any"></div>
+            <div class="field"><label for="edit-espacamento">ESPAÇAMENTO (m)</label><input id="edit-espacamento" type="number" step="any"></div>
+            <div class="field"><label for="edit-cobricao">COBRIÇÃO (cm)</label><input id="edit-cobricao" type="number" step="any"></div>
+            <div class="field"><label for="edit-gemas-totais">GEMAS TOTAIS</label><input id="edit-gemas-totais" type="number" step="1"></div>
+            <div class="field"><label for="edit-danos-mec">GEMAS DANOS MECÂNICOS</label><input id="edit-danos-mec" type="number" step="1"></div>
+            <div class="field"><label for="edit-danos-broca">GEMAS DANOS BROCA</label><input id="edit-danos-broca" type="number" step="1"></div>
+            <div class="field"><label for="edit-gemas-informadas">GEMAS VIÁVEIS DA PLANILHA</label><input id="edit-gemas-informadas" type="number" step="1"></div>
+            <div class="field"><label for="edit-peso">PESO (kg)</label><input id="edit-peso" type="number" step="any"></div>
+        </div>
+        <div class="edit-modal-actions">
+            <button id="btn-cancelar-edicao" class="btn btn-secondary" type="button">Cancelar</button>
+            <button id="btn-salvar-edicao" class="btn btn-primary" type="button">Salvar e revalidar</button>
+        </div>
+    </div>
+</div>
+
+<footer>AGRO INTELLIGENCE · Central de Importação</footer>
 
 <script>
 (() => {
-    'use strict';
+'use strict';
 
-    // =====================================================
-    // CONFIGURAÇÃO
-    // =====================================================
+const SUPABASE_URL='https://keiydgyountsuzjybsng.supabase.co';
+const SUPABASE_KEY='sb_publishable_VlVmDrL1fusCD8SCmhHMKA_Y37An3Ic';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
 
-    const SUPABASE_URL =
-        'https://keiydgyountsuzjybsng.supabase.co';
+let usuarioLogado=null;
+let clienteSelecionado=null;
+let safraSelecionada=null;
+let talhoesCliente=[];
+let linhasImportacao=[];
+let linhasOriginais=[];
+let planilhaAnalisada=false;
 
-    const SUPABASE_KEY =
-        'sb_publishable_VlVmDrL1fusCD8SCmhHMKA_Y37An3Ic';
-
-    // A chave pública deve ser a mesma anon/publishable key
-    // já utilizada nas demais páginas do projeto.
-    // Se a chave acima não corresponder à chave atual do projeto,
-    // substitua pelo valor já utilizado em cadastro.html antes de publicar.
-
-    const sb = window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_KEY
-    );
-
-    const $ = id => document.getElementById(id);
-
-    let usuarioLogado = null;
-    let clienteSelecionado = null;
-    let safraSelecionada = null;
-    let talhoesCliente = [];
-    let linhasImportacao = [];
-    let linhasOriginais = [];
-    let planilhaAnalisada = false;
-
-    // =====================================================
-    // MENSAGENS
-    // =====================================================
-
-    function mensagem(elemento, texto, tipo = 'info') {
-        elemento.textContent = texto;
-        elemento.className = 'status ' + tipo;
+function mensagem(el,texto,tipo='info'){
+    el.textContent=texto;
+    el.className='status '+tipo;
+}
+function limparMensagem(el){
+    el.textContent='';
+    el.className='status';
+}
+function escapar(valor){
+    return String(valor??'').replace(/[&<>"']/g,c=>({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[c]);
+}
+function normalizarCabecalho(valor){
+    return String(valor??'').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g,'').toUpperCase()
+        .replace(/[^A-Z0-9]/g,'');
+}
+function normalizarCodigo(valor){
+    return String(valor??'').trim().replace(/\s+/g,'').toUpperCase();
+}
+function numero(valor){
+    if(valor===null||valor===undefined||valor==='')return null;
+    if(typeof valor==='number')return Number.isFinite(valor)?valor:null;
+    let s=String(valor).trim().replace(/\s/g,'');
+    if(!s)return null;
+    if(s.includes(',')&&s.includes('.')){
+        if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');
+        else s=s.replace(/,/g,'');
+    }else if(s.includes(','))s=s.replace(',','.');
+    const n=Number(s);
+    return Number.isFinite(n)?n:null;
+}
+function dataISO(valor){
+    if(valor===null||valor===undefined||valor==='')return null;
+    if(valor instanceof Date&&!isNaN(valor.getTime()))return valor.toISOString().slice(0,10);
+    if(typeof valor==='number'){
+        const d=XLSX.SSF.parse_date_code(valor);
+        if(!d)return null;
+        return [String(d.y).padStart(4,'0'),String(d.m).padStart(2,'0'),String(d.d).padStart(2,'0')].join('-');
     }
-
-    function limparMensagem(elemento) {
-        elemento.textContent = '';
-        elemento.className = 'status';
+    const s=String(valor).trim();
+    let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if(m)return [m[1],String(m[2]).padStart(2,'0'),String(m[3]).padStart(2,'0')].join('-');
+    m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if(m)return [m[3],String(m[2]).padStart(2,'0'),String(m[1]).padStart(2,'0')].join('-');
+    return null;
+}
+function valorPorCabecalho(cabecalhos,linha,alternativas){
+    for(const nome of alternativas){
+        const indice=cabecalhos.indexOf(normalizarCabecalho(nome));
+        if(indice>=0)return linha[indice];
     }
+    return null;
+}
 
-    function escapar(valor) {
-        return String(valor ?? '').replace(/[&<>"']/g, c => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;'
-        })[c]);
+async function validarAdministrador(){
+    const {data:{session},error}=await sb.auth.getSession();
+    if(error)throw error;
+    if(!session){
+        location.href='index.html';
+        return false;
     }
+    usuarioLogado=session.user;
+    const {data:admin,error:erroAdmin}=await sb.rpc('agro_sou_admin');
+    if(erroAdmin)throw new Error('Não foi possível validar o acesso administrativo: '+erroAdmin.message);
+    if(admin!==true)throw new Error('Acesso restrito. Esta Central é exclusiva do administrador.');
+    $('admin-status').textContent='Acesso administrativo autorizado';
+    await carregarClientes();
+    return true;
+}
 
-    // =====================================================
-    // NORMALIZAÇÃO
-    // =====================================================
+async function carregarClientes(){
+    const select=$('cliente');
+    select.innerHTML='<option value="">Carregando...</option>';
+    const {data,error}=await sb.from('clientes').select('id,nome,whatsapp,ativo').order('nome');
+    if(error)throw error;
+    select.innerHTML='<option value="">Selecione o cliente</option>';
+    (data||[]).forEach(c=>{
+        const op=document.createElement('option');
+        op.value=c.id;
+        op.textContent=c.nome+' — '+c.whatsapp;
+        select.appendChild(op);
+    });
+    select.disabled=false;
+    if(!data||!data.length)mensagem($('global-status'),'Nenhum cliente foi encontrado.','warning');
+}
 
-    function normalizarCabecalho(valor) {
-        return String(valor ?? '')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .toUpperCase()
-            .replace(/[^A-Z0-9]/g, '');
+async function selecionarCliente(){
+    clienteSelecionado=$('cliente').value||null;
+    safraSelecionada=null;
+    talhoesCliente=[];
+    $('safra').innerHTML='<option value="">Carregando safras...</option>';
+    $('safra').disabled=true;
+    $('btn-criar-safra').disabled=!clienteSelecionado;
+    $('area-plantio').style.display='none';
+    limparImportacao();
+    if(!clienteSelecionado){
+        $('safra').innerHTML='<option value="">Selecione um cliente primeiro</option>';
+        return;
     }
-
-    function normalizarCodigo(valor) {
-        return String(valor ?? '')
-            .trim()
-            .replace(/\s+/g, '')
-            .toUpperCase();
-    }
-
-    function numero(valor) {
-        if (valor === null || valor === undefined || valor === '') {
-            return null;
+    await carregarSafras();
+}
+async function carregarSafras(){
+    const select=$('safra');
+    const {data,error}=await sb.from('safras')
+        .select('id,cliente_id,nome,data_inicio,data_fim,ativa')
+        .eq('cliente_id',clienteSelecionado).eq('ativa',true).order('nome');
+    if(error)throw error;
+    select.innerHTML='<option value="">Selecione a safra</option>';
+    (data||[]).forEach(s=>{
+        const op=document.createElement('option');
+        op.value=s.id;op.textContent=s.nome;select.appendChild(op);
+    });
+    select.disabled=false;
+    if(!data||!data.length){
+        mensagem($('global-status'),'Este cliente ainda não possui safras cadastradas. Cadastre uma safra antes de importar.','warning');
+    }else limparMensagem($('global-status'));
+}
+async function criarSafra(){
+    const nome=$('nova-safra').value.trim();
+    if(!clienteSelecionado){alert('Selecione um cliente primeiro.');return;}
+    if(!nome){alert('Informe o nome da safra.');return;}
+    const botao=$('btn-criar-safra');
+    botao.disabled=true;botao.textContent='Criando...';
+    try{
+        const {data,error}=await sb.from('safras').insert({
+            cliente_id:clienteSelecionado,nome,ativa:true
+        }).select('id,nome').single();
+        if(error){
+            if(error.code==='23505')throw new Error('Esta safra já está cadastrada para este cliente.');
+            throw error;
         }
-
-        if (typeof valor === 'number') {
-            return Number.isFinite(valor) ? valor : null;
-        }
-
-        let s = String(valor).trim();
-
-        if (!s) return null;
-
-        s = s.replace(/\s/g, '');
-
-        if (s.includes(',') && s.includes('.')) {
-            if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
-                s = s.replace(/\./g, '').replace(',', '.');
-            } else {
-                s = s.replace(/,/g, '');
-            }
-        } else if (s.includes(',')) {
-            s = s.replace(',', '.');
-        }
-
-        const n = Number(s);
-        return Number.isFinite(n) ? n : null;
-    }
-
-    function dataISO(valor) {
-        if (valor === null || valor === undefined || valor === '') {
-            return null;
-        }
-
-        if (valor instanceof Date && !isNaN(valor.getTime())) {
-            return valor.toISOString().slice(0, 10);
-        }
-
-        if (typeof valor === 'number') {
-            const d = XLSX.SSF.parse_date_code(valor);
-
-            if (!d) return null;
-
-            return [
-                String(d.y).padStart(4, '0'),
-                String(d.m).padStart(2, '0'),
-                String(d.d).padStart(2, '0')
-            ].join('-');
-        }
-
-        const s = String(valor).trim();
-
-        let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-
-        if (m) {
-            return [
-                m[1],
-                String(m[2]).padStart(2, '0'),
-                String(m[3]).padStart(2, '0')
-            ].join('-');
-        }
-
-        m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-
-        if (m) {
-            return [
-                m[3],
-                String(m[2]).padStart(2, '0'),
-                String(m[1]).padStart(2, '0')
-            ].join('-');
-        }
-
-        return null;
-    }
-
-    function valorPorCabecalho(cabecalhos, linha, alternativas) {
-        for (const nome of alternativas) {
-            const chave = normalizarCabecalho(nome);
-            const indice = cabecalhos.indexOf(chave);
-
-            if (indice >= 0) {
-                return linha[indice];
-            }
-        }
-
-        return null;
-    }
-
-    // =====================================================
-    // ACESSO ADMINISTRATIVO
-    // =====================================================
-
-    async function validarAdministrador() {
-        const status = $('admin-status');
-
-        const {
-            data: { session },
-            error
-        } = await sb.auth.getSession();
-
-        if (error) throw error;
-
-        if (!session) {
-            location.href = 'index.html';
-            return false;
-        }
-
-        usuarioLogado = session.user;
-
-        const { data: admin, error: erroAdmin } =
-            await sb.rpc('agro_sou_admin');
-
-        if (erroAdmin) {
-            throw new Error(
-                'Não foi possível validar o acesso administrativo: ' +
-                erroAdmin.message
-            );
-        }
-
-        if (admin !== true) {
-            throw new Error(
-                'Acesso restrito. Esta Central é exclusiva do administrador.'
-            );
-        }
-
-        status.textContent = 'Acesso administrativo autorizado';
-
-        await carregarClientes();
-
-        return true;
-    }
-
-    // =====================================================
-    // CLIENTES
-    // =====================================================
-
-    async function carregarClientes() {
-        const select = $('cliente');
-
-        select.innerHTML = '<option value="">Carregando...</option>';
-
-        const { data, error } = await sb
-            .from('clientes')
-            .select('id,nome,whatsapp,ativo')
-            .order('nome');
-
-        if (error) throw error;
-
-        select.innerHTML = '<option value="">Selecione o cliente</option>';
-
-        (data || []).forEach(cliente => {
-            const option = document.createElement('option');
-            option.value = cliente.id;
-            option.textContent =
-                cliente.nome + ' — ' + cliente.whatsapp;
-
-            select.appendChild(option);
-        });
-
-        select.disabled = false;
-
-        if (!data || data.length === 0) {
-            mensagem(
-                $('global-status'),
-                'Nenhum cliente foi encontrado.',
-                'warning'
-            );
-        }
-    }
-
-    async function selecionarCliente() {
-        clienteSelecionado = $('cliente').value || null;
-        safraSelecionada = null;
-        talhoesCliente = [];
-
-        $('safra').innerHTML =
-            '<option value="">Carregando safras...</option>';
-
-        $('safra').disabled = true;
-        $('btn-criar-safra').disabled = !clienteSelecionado;
-
-        $('area-plantio').style.display = 'none';
-        limparImportacao();
-
-        if (!clienteSelecionado) {
-            $('safra').innerHTML =
-                '<option value="">Selecione um cliente primeiro</option>';
-            return;
-        }
-
+        $('nova-safra').value='';
         await carregarSafras();
+        $('safra').value=data.id;
+        safraSelecionada=data.id;
+        selecionarSafra();
+        mensagem($('global-status'),'Safra "'+data.nome+'" cadastrada com sucesso.','success');
+    }catch(e){
+        mensagem($('global-status'),e.message,'error');
+    }finally{
+        botao.disabled=!clienteSelecionado;
+        botao.textContent='+ Criar safra';
     }
+}
+function selecionarSafra(){
+    safraSelecionada=$('safra').value||null;
+    $('btn-plantio').disabled=!clienteSelecionado||!safraSelecionada;
+    if(!safraSelecionada)$('area-plantio').style.display='none';
+}
 
-    // =====================================================
-    // SAFRAS
-    // =====================================================
+function baixarModelo(){
+    const cabecalhos=[[
+        'DATA','BLOCO','TALHÃO','PLANTIO','PROFUNDIDADE SULCO',
+        'ESPAÇAMENTO','COBRIÇÃO','GEMAS TOTAIS','GEMAS DANOS MEC.',
+        'GEMAS DANOS BROCA','GEMAS VIAVEIS','PESO'
+    ]];
+    const exemplos=[
+        ['15/04/2026','1000','1','Manual',18,1.5,5,18,2,1,15,1.25],
+        ['15/04/2026','1000','2','Mecanizado',20,1.5,4,20,1,2,17,1.30]
+    ];
+    const ws=XLSX.utils.aoa_to_sheet([...cabecalhos,...exemplos]);
+    ws['!cols']=[
+        {wch:14},{wch:12},{wch:12},{wch:16},{wch:22},{wch:16},
+        {wch:14},{wch:16},{wch:20},{wch:21},{wch:17},{wch:12}
+    ];
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'Avaliações Plantio');
+    XLSX.writeFile(wb,'Modelo_Importacao_Plantio.xlsx');
+}
+function abrirPlantio(){
+    if(!clienteSelecionado||!safraSelecionada){
+        alert('Selecione o cliente e a safra antes de continuar.');
+        return;
+    }
+    $('area-plantio').style.display='block';
+    $('area-plantio').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function carregarTalhoesCliente(){
+    const {data,error}=await sb.from('talhoes')
+        .select('id,codigo_talhao,codigo_bloco')
+        .eq('cliente_id',clienteSelecionado);
+    if(error)throw error;
+    talhoesCliente=data||[];
+}
+function localizarTalhao(bloco,codigo){
+    const b=normalizarCodigo(bloco),t=normalizarCodigo(codigo);
+    const encontrados=talhoesCliente.filter(x=>
+        normalizarCodigo(x.codigo_bloco)===b&&normalizarCodigo(x.codigo_talhao)===t
+    );
+    if(!encontrados.length)return {erro:'Talhão não encontrado para este bloco.'};
+    if(encontrados.length>1)return {erro:'Mais de um talhão encontrado com este bloco e código.'};
+    return {talhao_id:encontrados[0].id};
+}
 
-    async function carregarSafras() {
-        const select = $('safra');
+async function analisarPlanilha(){
+    limparMensagem($('status-plantio'));
+    limparMensagem($('resultado-importacao'));
+    limparMensagem($('lista-erros'));
+    $('area-previa').classList.add('hidden');
+    planilhaAnalisada=false;
+    linhasImportacao=[];
+    linhasOriginais=[];
+    const file=$('arquivo-plantio').files[0];
 
-        const { data, error } = await sb
-            .from('safras')
-            .select('id,cliente_id,nome,data_inicio,data_fim,ativa')
-            .eq('cliente_id', clienteSelecionado)
-            .eq('ativa', true)
-            .order('nome');
+    if(!clienteSelecionado||!safraSelecionada){
+        mensagem($('status-plantio'),'Selecione o cliente e a safra antes de analisar.','error');return;
+    }
+    if(!file){
+        mensagem($('status-plantio'),'Selecione uma planilha.','error');return;
+    }
+    const botao=$('btn-analisar');
+    botao.disabled=true;botao.textContent='Analisando...';
 
-        if (error) throw error;
+    try{
+        await carregarTalhoesCliente();
+        if(!talhoesCliente.length)throw new Error('Este cliente não possui talhões cadastrados. Cadastre ou importe os talhões antes das avaliações.');
 
-        select.innerHTML = '<option value="">Selecione a safra</option>';
+        const buffer=await file.arrayBuffer();
+        const workbook=XLSX.read(buffer,{type:'array',cellDates:true});
+        const primeiraAba=workbook.Sheets[workbook.SheetNames[0]];
+        if(!primeiraAba)throw new Error('Não foi possível localizar a aba da planilha.');
+        const matriz=XLSX.utils.sheet_to_json(primeiraAba,{header:1,defval:'',raw:true});
+        if(!matriz.length||matriz.length<2)throw new Error('A planilha não contém linhas de avaliações.');
 
-        (data || []).forEach(safra => {
-            const option = document.createElement('option');
-            option.value = safra.id;
-            option.textContent = safra.nome;
-            select.appendChild(option);
+        const cabecalhos=matriz[0].map(normalizarCabecalho);
+        const obrigatorios=[
+            ['DATA'],['BLOCO'],['TALHAO'],['PLANTIO'],['PROFUNDIDADESULCO'],
+            ['ESPACAMENTO'],['COBRICAO'],['GEMASTOTAIS'],
+            ['GEMASDANOSMEC','GEMASDANOSMECANICOS'],['GEMASDANOSBROCA'],['PESO']
+        ];
+        const faltantes=obrigatorios.filter(opcoes=>
+            !opcoes.some(nome=>cabecalhos.includes(nome))
+        ).map(opcoes=>opcoes[0]);
+        if(faltantes.length)throw new Error('Cabeçalhos não encontrados: '+faltantes.join(', ')+'. Baixe e utilize o modelo oficial.');
+
+        for(let i=1;i<matriz.length;i++){
+            const linha=matriz[i];
+            if(!linha||linha.every(v=>v===''))continue;
+            const get=(nomes)=>valorPorCabecalho(cabecalhos,linha,nomes);
+            const tipo=String(get(['PLANTIO'])??'').trim();
+            linhasOriginais.push({
+                numero_linha:i+1,
+                data_avaliacao:dataISO(get(['DATA'])),
+                codigo_bloco:String(get(['BLOCO'])??'').trim(),
+                codigo_talhao:String(get(['TALHAO'])??'').trim(),
+                tipo_plantio_informado:tipo,
+                tipo_plantio:tipo,
+                profundidade_sulco_cm:numero(get(['PROFUNDIDADESULCO'])),
+                espacamento_m:numero(get(['ESPACAMENTO'])),
+                cobricao_cm:numero(get(['COBRICAO'])),
+                gemas_totais:numero(get(['GEMASTOTAIS'])),
+                gemas_danos_mecanicos:numero(get(['GEMASDANOSMEC','GEMASDANOSMECANICOS'])),
+                gemas_danos_broca:numero(get(['GEMASDANOSBROCA'])),
+                gemas_viaveis_informadas:numero(get(['GEMASVIAVEIS'])),
+                peso_kg:numero(get(['PESO']))
+            });
+        }
+        if(!linhasOriginais.length)throw new Error('Nenhuma linha de avaliação foi encontrada.');
+
+        $('area-previa').classList.remove('hidden');
+        planilhaAnalisada=true;
+        const resultado=revalidarPrevia();
+        if(resultado.erros.length===0&&linhasImportacao.length){
+            mensagem($('status-plantio'),'Análise concluída. '+linhasImportacao.length+' avaliações prontas para importação.','success');
+        }else{
+            mensagem($('status-plantio'),'A planilha possui erros. Corrija ou exclua as linhas indicadas antes de importar.','error');
+        }
+    }catch(e){
+        mensagem($('status-plantio'),e.message||'Erro ao analisar planilha.','error');
+    }finally{
+        botao.disabled=false;botao.textContent='Analisar planilha';
+    }
+}
+
+function revalidarPrevia(){
+    linhasImportacao=[];
+    const erros=[];
+    let divergencias=0;
+
+    linhasOriginais.forEach(r=>{
+        const problemas=[];
+        r.data_avaliacao=dataISO(r.data_avaliacao);
+        r.codigo_bloco=String(r.codigo_bloco??'').trim();
+        r.codigo_talhao=String(r.codigo_talhao??'').trim();
+        const tipo=String(r.tipo_plantio_informado??r.tipo_plantio??'').trim();
+
+        if(!r.data_avaliacao)problemas.push('Data inválida ou vazia');
+        if(!r.codigo_bloco)problemas.push('Bloco não informado');
+        if(!r.codigo_talhao)problemas.push('Talhão não informado');
+
+        if(!['manual','mecanizado'].includes(tipo.toLowerCase())){
+            problemas.push('Plantio deve ser Manual ou Mecanizado');
+        }else{
+            r.tipo_plantio=tipo.toLowerCase()==='manual'?'Manual':'Mecanizado';
+        }
+
+        const campos=[
+            ['profundidade_sulco_cm','Profundidade inválida'],
+            ['espacamento_m','Espaçamento inválido'],
+            ['cobricao_cm','Cobrição inválida'],
+            ['gemas_totais','Gemas totais inválidas'],
+            ['gemas_danos_mecanicos','Danos mecânicos inválidos'],
+            ['gemas_danos_broca','Danos por broca inválidos'],
+            ['peso_kg','Peso inválido']
+        ];
+        campos.forEach(([campo,erro])=>{
+            r[campo]=numero(r[campo]);
+            if(r[campo]===null)problemas.push(erro);
         });
 
-        select.disabled = false;
-
-        if (!data || data.length === 0) {
-            mensagem(
-                $('global-status'),
-                'Este cliente ainda não possui safras cadastradas. ' +
-                'Cadastre uma safra antes de importar.',
-                'warning'
-            );
-        } else {
-            limparMensagem($('global-status'));
+        r.gemas_viaveis_informadas=numero(r.gemas_viaveis_informadas);
+        if(campos.some(([campo])=>r[campo]!==null&&r[campo]<0)){
+            problemas.push('Não são permitidos valores negativos');
         }
-    }
-
-    async function criarSafra() {
-        const nome = $('nova-safra').value.trim();
-
-        if (!clienteSelecionado) {
-            alert('Selecione um cliente primeiro.');
-            return;
-        }
-
-        if (!nome) {
-            alert('Informe o nome da safra.');
-            return;
-        }
-
-        const botao = $('btn-criar-safra');
-        botao.disabled = true;
-        botao.textContent = 'Criando...';
-
-        try {
-            const { data, error } = await sb
-                .from('safras')
-                .insert({
-                    cliente_id: clienteSelecionado,
-                    nome: nome,
-                    ativa: true
-                })
-                .select('id,nome')
-                .single();
-
-            if (error) {
-                if (error.code === '23505') {
-                    throw new Error(
-                        'Esta safra já está cadastrada para este cliente.'
-                    );
-                }
-
-                throw error;
+        if(['gemas_totais','gemas_danos_mecanicos','gemas_danos_broca'].every(c=>Number.isInteger(r[c]))){
+            if(r.gemas_danos_mecanicos+r.gemas_danos_broca>r.gemas_totais){
+                problemas.push('Soma dos danos é maior que o total de gemas');
             }
-
-            $('nova-safra').value = '';
-
-            await carregarSafras();
-
-            $('safra').value = data.id;
-            safraSelecionada = data.id;
-
-            mensagem(
-                $('global-status'),
-                'Safra "' + data.nome + '" cadastrada com sucesso.',
-                'success'
-            );
-
-        } catch (e) {
-            mensagem($('global-status'), e.message, 'error');
-        } finally {
-            botao.disabled = !clienteSelecionado;
-            botao.textContent = '+ Criar safra';
-        }
-    }
-
-    // =====================================================
-    // SELEÇÃO DE SAFRA
-    // =====================================================
-
-    function selecionarSafra() {
-        safraSelecionada = $('safra').value || null;
-
-        $('btn-plantio').disabled =
-            !clienteSelecionado || !safraSelecionada;
-
-        if (!safraSelecionada) {
-            $('area-plantio').style.display = 'none';
-        }
-    }
-
-    // =====================================================
-    // MODELO EXCEL
-    // =====================================================
-
-    function baixarModelo() {
-        const cabecalhos = [[
-            'DATA',
-            'BLOCO',
-            'TALHÃO',
-            'PLANTIO',
-            'PROFUNDIDADE SULCO',
-            'ESPAÇAMENTO',
-            'COBRIÇÃO',
-            'GEMAS TOTAIS',
-            'GEMAS DANOS MEC.',
-            'GEMAS DANOS BROCA',
-            'GEMAS VIAVEIS',
-            'PESO'
-        ]];
-
-        const exemplos = [
-            [
-                '15/04/2026',
-                '1000',
-                '1',
-                'Manual',
-                18,
-                1.5,
-                5,
-                18,
-                2,
-                1,
-                15,
-                1.25
-            ],
-            [
-                '15/04/2026',
-                '1000',
-                '2',
-                'Mecanizado',
-                20,
-                1.5,
-                4,
-                20,
-                1,
-                2,
-                17,
-                1.30
-            ]
-        ];
-
-        const ws = XLSX.utils.aoa_to_sheet([
-            ...cabecalhos,
-            ...exemplos
-        ]);
-
-        ws['!cols'] = [
-            { wch: 14 }, { wch: 12 }, { wch: 12 },
-            { wch: 16 }, { wch: 22 }, { wch: 16 },
-            { wch: 14 }, { wch: 16 }, { wch: 20 },
-            { wch: 21 }, { wch: 17 }, { wch: 12 }
-        ];
-
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Avaliações Plantio');
-
-        XLSX.writeFile(wb, 'Modelo_Importacao_Plantio.xlsx');
-    }
-
-    // =====================================================
-    // ABRIR MÓDULO
-    // =====================================================
-
-    function abrirPlantio() {
-        if (!clienteSelecionado || !safraSelecionada) {
-            alert('Selecione o cliente e a safra antes de continuar.');
-            return;
+        }else if(r.gemas_totais!==null&&r.gemas_danos_mecanicos!==null&&r.gemas_danos_broca!==null){
+            problemas.push('Gemas totais e danos devem ser números inteiros');
         }
 
-        $('area-plantio').style.display = 'block';
-        $('area-plantio').scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
+        const localizacao=r.codigo_bloco&&r.codigo_talhao
+            ?localizarTalhao(r.codigo_bloco,r.codigo_talhao)
+            :{erro:'Informe bloco e talhão para localizar o cadastro.'};
+        r.talhao_id=localizacao.talhao_id||null;
+        if(localizacao.erro)problemas.push(localizacao.erro);
+
+        r.gemas_viaveis=(
+            r.gemas_totais!==null&&r.gemas_danos_mecanicos!==null&&r.gemas_danos_broca!==null
+        )?r.gemas_totais-r.gemas_danos_mecanicos-r.gemas_danos_broca:null;
+
+        r.divergencia=r.gemas_viaveis_informadas!==null&&
+            r.gemas_viaveis!==null&&r.gemas_viaveis_informadas!==r.gemas_viaveis;
+        r.erros=problemas;
+        if(r.divergencia)divergencias++;
+
+        if(problemas.length){
+            erros.push({linha:r.numero_linha,problemas});
+        }else{
+            linhasImportacao.push({
+                data_avaliacao:r.data_avaliacao,
+                codigo_bloco:r.codigo_bloco,
+                codigo_talhao:r.codigo_talhao,
+                tipo_plantio:r.tipo_plantio,
+                profundidade_sulco_cm:r.prof undidade_sulco_cm,
+                espacamento_m:r.espacamento_m,
+                cobricao_cm:r.cobricao_cm,
+                gemas_totais:r.gemas_totais,
+                gemas_danos_mecanicos:r.gemas_danos_mecanicos,
+                gemas_danos_broca:r.gemas_danos_broca,
+                peso_kg:r.peso_kg
+            });
+        }
+    });
+
+    renderizarPrevia(erros,divergencias);
+    $('btn-confirmar').disabled=erros.length>0||linhasImportacao.length===0;
+    return {erros,divergencias};
+}
+
+function renderizarPrevia(erros,divergencias){
+    $('total-linhas').textContent=linhasOriginais.length;
+    $('total-validos').textContent=linhasImportacao.length;
+    $('total-divergencias').textContent=divergencias;
+    $('total-erros').textContent=erros.length;
+
+    $('corpo-previa').innerHTML=linhasOriginais.map((r,indice)=>{
+        const status=r.erros?.length
+            ?'<span class="bad">Erro</span>'
+            :r.divergencia
+                ?'<span class="warning-text">Divergência</span>'
+                :'<span class="good">OK</span>';
+        return `
+        <tr>
+            <td>${r.numero_linha}</td>
+            <td>${escapar(r.data_avaliacao||'—')}</td>
+            <td>${escapar(r.codigo_bloco)}</td>
+            <td>${escapar(r.codigo_talhao)}</td>
+            <td>${escapar(r.tipo_plantio)}</td>
+            <td>${escapar(r.gemas_totais??'—')}</td>
+            <td>${escapar(r.gemas_danos_mecanicos??'—')}</td>
+            <td>${escapar(r.gemas_danos_broca??'—')}</td>
+            <td>${escapar(r.gemas_viaveis??'—')}</td>
+            <td>${escapar(r.gemas_viaveis_informadas??'—')}</td>
+            <td>${status}</td>
+            <td><div class="row-actions">
+                <button type="button" class="btn-edit-row" data-editar="${indice}">Editar</button>
+                <button type="button" class="btn-delete-row" data-excluir="${indice}">Excluir</button>
+            </div></td>
+        </tr>`;
+    }).join('');
+
+    if(erros.length){
+        mensagem($('lista-erros'),'Problemas encontrados:\n'+erros.map(e=>
+            'Linha '+e.linha+': '+e.problemas.join('; ')
+        ).join('\n'),'error');
+    }else if(divergencias>0){
+        mensagem($('lista-erros'),divergencias+' linha(s) apresentam diferença entre gemas viáveis informadas e calculadas. A importação utilizará o valor calculado.','warning');
+    }else{
+        limparMensagem($('lista-erros'));
+    }
+}
+
+function abrirEdicao(indice){
+    const r=linhasOriginais[indice];
+    if(!r)return;
+    $('edicao-indice').value=indice;
+    $('edit-data').value=r.data_avaliacao||'';
+    $('edit-bloco').value=r.codigo_bloco??'';
+    $('edit-talhao').value=r.codigo_talhao??'';
+    $('edit-tipo').value=r.tipo_plantio_informado??r.tipo_plantio??'';
+    $('edit-profundidade').value=r.profundidade_sulco_cm??'';
+    $('edit-espacamento').value=r.espacamento_m??'';
+    $('edit-cobricao').value=r.cobricao_cm??'';
+    $('edit-gemas-totais').value=r.gemas_totais??'';
+    $('edit-danos-mec').value=r.gemas_danos_mecanicos??'';
+    $('edit-danos-broca').value=r.gemas_danos_broca??'';
+    $('edit-gemas-informadas').value=r.gemas_viaveis_informadas??'';
+    $('edit-peso').value=r.peso_kg??'';
+    $('modal-edicao').style.display='flex';
+}
+function fecharEdicao(){
+    $('modal-edicao').style.display='none';
+}
+function salvarEdicao(){
+    const indice=Number($('edicao-indice').value);
+    const r=linhasOriginais[indice];
+    if(!r){fecharEdicao();return;}
+
+    r.data_avaliacao=$('edit-data').value;
+    r.codigo_bloco=$('edit-bloco').value;
+    r.codigo_talhao=$('edit-talhao').value;
+    r.tipo_plantio_informado=$('edit-tipo').value;
+    r.tipo_plantio=$('edit-tipo').value;
+    r.profundidade_sulco_cm=$('edit-profundidade').value;
+    r.espacamento_m=$('edit-espacamento').value;
+    r.cobricao_cm=$('edit-cobricao').value;
+    r.gemas_totais=$('edit-gemas-totais').value;
+    r.gemas_danos_mecanicos=$('edit-danos-mec').value;
+    r.gemas_danos_broca=$('edit-danos-broca').value;
+    r.gemas_viaveis_informadas=$('edit-gemas-informadas').value;
+    r.peso_kg=$('edit-peso').value;
+
+    fecharEdicao();
+    const resultado=revalidarPrevia();
+    if(resultado.erros.length===0){
+        mensagem($('status-plantio'),'Linha '+r.numero_linha+' editada e revalidada. A prévia está sem erros.','success');
+    }else{
+        mensagem($('status-plantio'),'Linha editada. Ainda existem erros na prévia; confira a lista.','error');
+    }
+}
+function excluirLinha(indice){
+    const r=linhasOriginais[indice];
+    if(!r)return;
+    if(!confirm('Excluir a linha '+r.numero_linha+' somente desta importação?\n\nA planilha original e os dados do banco não serão alterados.'))return;
+    linhasOriginais.splice(indice,1);
+    const resultado=revalidarPrevia();
+    if(resultado.erros.length===0&&linhasImportacao.length){
+        mensagem($('status-plantio'),'Linha removida da prévia. Todas as linhas restantes estão válidas.','success');
+    }else{
+        mensagem($('status-plantio'),'Linha removida da prévia. Os totais foram atualizados.','info');
+    }
+}
+
+async function confirmarImportacao(){
+    if(!planilhaAnalisada||!linhasImportacao.length){
+        alert('Analise a planilha antes de importar.');return;
+    }
+    if(!clienteSelecionado||!safraSelecionada){
+        alert('Cliente e safra são obrigatórios.');return;
+    }
+
+    const validacao=revalidarPrevia();
+    if(validacao.erros.length){
+        alert('Ainda existem linhas com erro. Corrija ou exclua essas linhas antes de importar.');
+        return;
+    }
+
+    if(!confirm(
+        'Confirma a importação de '+linhasImportacao.length+
+        ' avaliações de Plantio?\n\nCliente: '+$('cliente').selectedOptions[0].text+
+        '\nSafra: '+$('safra').selectedOptions[0].text+
+        '\n\nNenhum registro existente será apagado.'
+    ))return;
+
+    const botao=$('btn-confirmar');
+    botao.disabled=true;botao.textContent='Importando...';
+
+    try{
+        const {data,error}=await sb.rpc('agro_importar_avaliacoes_plantio',{
+            p_cliente_id:clienteSelecionado,
+            p_safra_id:safraSelecionada,
+            p_linhas:linhasImportacao
         });
-    }
-
-    // =====================================================
-    // CARREGAR TALHÕES DO CLIENTE
-    // =====================================================
-
-    async function carregarTalhoesCliente() {
-        const { data, error } = await sb
-            .from('talhoes')
-            .select('id,codigo_talhao,codigo_bloco')
-            .eq('cliente_id', clienteSelecionado);
-
-        if (error) throw error;
-
-        talhoesCliente = data || [];
-    }
-
-    function localizarTalhao(bloco, codigo) {
-        const b = normalizarCodigo(bloco);
-        const t = normalizarCodigo(codigo);
-
-        const encontrados = talhoesCliente.filter(x =>
-            normalizarCodigo(x.codigo_bloco) === b &&
-            normalizarCodigo(x.codigo_talhao) === t
+        if(error)throw error;
+        const resultado=data||{};
+        mensagem($('resultado-importacao'),
+            'IMPORTAÇÃO CONCLUÍDA\n\n'+
+            'Linhas processadas: '+resultado.total_planilha+
+            '\nNovas avaliações: '+resultado.inseridos+
+            '\nDuplicadas ignoradas: '+resultado.duplicados,
+            'success'
         );
-
-        if (encontrados.length === 0) {
-            return {
-                erro: 'Talhão não encontrado para este bloco.'
-            };
-        }
-
-        if (encontrados.length > 1) {
-            return {
-                erro: 'Mais de um talhão encontrado com este bloco e código.'
-            };
-        }
-
-        return {
-            talhao_id: encontrados[0].id
-        };
+        mensagem($('status-plantio'),'Importação concluída. Os dados foram enviados ao banco.','success');
+        botao.textContent='Importação concluída';
+    }catch(e){
+        mensagem($('resultado-importacao'),'A IMPORTAÇÃO NÃO FOI CONCLUÍDA\n\n'+(e.message||'Erro desconhecido'),'error');
+        botao.disabled=false;botao.textContent='Tentar novamente';
     }
+}
 
-    // =====================================================
-    // LEITURA DA PLANILHA
-    // =====================================================
+function limparImportacao(){
+    $('arquivo-plantio').value='';
+    $('nome-arquivo').textContent='Nenhum arquivo selecionado.';
+    $('area-previa').classList.add('hidden');
+    $('corpo-previa').innerHTML='';
+    linhasImportacao=[];
+    linhasOriginais=[];
+    planilhaAnalisada=false;
+    $('btn-confirmar').disabled=true;
+    $('btn-confirmar').textContent='Confirmar importação';
+    fecharEdicao();
+    limparMensagem($('status-plantio'));
+    limparMensagem($('resultado-importacao'));
+    limparMensagem($('lista-erros'));
+}
 
-    async function analisarPlanilha() {
-        limparMensagem($('status-plantio'));
-        limparMensagem($('resultado-importacao'));
-        limparMensagem($('lista-erros'));
+$('cliente').addEventListener('change',async()=>{
+    try{await selecionarCliente();}
+    catch(e){mensagem($('global-status'),e.message,'error');}
+});
+$('safra').addEventListener('change',selecionarSafra);
+$('btn-criar-safra').addEventListener('click',criarSafra);
+$('btn-plantio').addEventListener('click',abrirPlantio);
+$('btn-fechar-plantio').addEventListener('click',()=>$('area-plantio').style.display='none');
+$('btn-modelo').addEventListener('click',baixarModelo);
+$('btn-analisar').addEventListener('click',analisarPlanilha);
+$('btn-confirmar').addEventListener('click',confirmarImportacao);
+$('btn-limpar').addEventListener('click',limparImportacao);
 
-        $('area-previa').classList.add('hidden');
-        planilhaAnalisada = false;
-        linhasImportacao = [];
-        linhasOriginais = [];
+$('corpo-previa').addEventListener('click',event=>{
+    const editar=event.target.closest('[data-editar]');
+    const excluir=event.target.closest('[data-excluir]');
+    if(editar)abrirEdicao(Number(editar.dataset.editar));
+    if(excluir)excluirLinha(Number(excluir.dataset.excluir));
+});
+$('btn-cancelar-edicao').addEventListener('click',fecharEdicao);
+$('btn-salvar-edicao').addEventListener('click',salvarEdicao);
+$('modal-edicao').addEventListener('click',event=>{
+    if(event.target===$('modal-edicao'))fecharEdicao();
+});
+$('arquivo-plantio').addEventListener('change',()=>{
+    const file=$('arquivo-plantio').files[0];
+    $('nome-arquivo').textContent=file?file.name:'Nenhum arquivo selecionado.';
+    $('area-previa').classList.add('hidden');
+    $('btn-confirmar').disabled=true;
+    planilhaAnalisada=false;
+    linhasImportacao=[];
+    linhasOriginais=[];
+    limparMensagem($('resultado-importacao'));
+    limparMensagem($('status-plantio'));
+});
 
-        const file = $('arquivo-plantio').files[0];
-
-        if (!clienteSelecionado || !safraSelecionada) {
-            mensagem(
-                $('status-plantio'),
-                'Selecione o cliente e a safra antes de analisar.',
-                'error'
-            );
-            return;
-        }
-
-        if (!file) {
-            mensagem(
-                $('status-plantio'),
-                'Selecione uma planilha.',
-                'error'
-            );
-            return;
-        }
-
-        const botao = $('btn-analisar');
-        botao.disabled = true;
-        botao.textContent = 'Analisando...';
-
-        try {
-            await carregarTalhoesCliente();
-
-            if (talhoesCliente.length === 0) {
-                throw new Error(
-                    'Este cliente não possui talhões cadastrados. ' +
-                    'Cadastre ou importe os talhões antes das avaliações.'
-                );
-            }
-
-            const buffer = await file.arrayBuffer();
-
-            const workbook = XLSX.read(buffer, {
-                type: 'array',
-                cellDates: true
-            });
-
-            const primeiraAba = workbook.Sheets[workbook.SheetNames[0]];
-
-            if (!primeiraAba) {
-                throw new Error('Não foi possível localizar a aba da planilha.');
-            }
-
-            const matriz = XLSX.utils.sheet_to_json(primeiraAba, {
-                header: 1,
-                defval: '',
-                raw: true
-            });
-
-            if (!matriz.length || matriz.length < 2) {
-                throw new Error('A planilha não contém linhas de avaliações.');
-            }
-
-            const cabecalhos = matriz[0].map(normalizarCabecalho);
-
-            const obrigatorios = [
-                ['DATA'],
-                ['BLOCO'],
-                ['TALHAO'],
-                ['PLANTIO'],
-                ['PROFUNDIDADESULCO'],
-                ['ESPACAMENTO'],
-                ['COBRICAO'],
-                ['GEMASTOTAIS'],
-                ['GEMASDANOSMEC', 'GEMASDANOSMECANICOS'],
-                ['GEMASDANOSBROCA'],
-                ['PESO']
-            ];
-
-            const faltantes = obrigatorios
-                .filter(opcoes =>
-                    !opcoes.some(nome => cabecalhos.includes(nome))
-                )
-                .map(opcoes => opcoes[0]);
-
-            if (faltantes.length) {
-                throw new Error(
-                    'Cabeçalhos não encontrados: ' + faltantes.join(', ') +
-                    '. Baixe e utilize o modelo oficial.'
-                );
-            }
-
-            const erros = [];
-            let divergencias = 0;
-
-            for (let i = 1; i < matriz.length; i++) {
-                const linha = matriz[i];
-
-                if (!linha || linha.every(v => v === '')) {
-                    continue;
-                }
-
-                const numeroLinha = i + 1;
-
-                const data = dataISO(
-                    valorPorCabecalho(cabecalhos, linha, ['DATA'])
-                );
-
-                const bloco = String(
-                    valorPorCabecalho(cabecalhos, linha, ['BLOCO']) ?? ''
-                ).trim();
-
-                const codigo = String(
-                    valorPorCabecalho(cabecalhos, linha, ['TALHAO']) ?? ''
-                ).trim();
-
-                const tipo = String(
-                    valorPorCabecalho(cabecalhos, linha, ['PLANTIO']) ?? ''
-                ).trim();
-
-                const profundidade = numero(
-                    valorPorCabecalho(
-                        cabecalhos, linha, ['PROFUNDIDADESULCO']
-                    )
-                );
-
-                const espacamento = numero(
-                    valorPorCabecalho(cabecalhos, linha, ['ESPACAMENTO'])
-                );
-
-                const cobricao = numero(
-                    valorPorCabecalho(cabecalhos, linha, ['COBRICAO'])
-                );
-
-                const gemasTotais = numero(
-                    valorPorCabecalho(cabecalhos, linha, ['GEMASTOTAIS'])
-                );
-
-                const danosMec = numero(
-                    valorPorCabecalho(
-                        cabecalhos,
-                        linha,
-                        ['GEMASDANOSMEC', 'GEMASDANOSMECANICOS']
-                    )
-                );
-
-                const danosBroca = numero(
-                    valorPorCabecalho(
-                        cabecalhos, linha, ['GEMASDANOSBROCA']
-                    )
-                );
-
-                const gemasInformadas = numero(
-                    valorPorCabecalho(
-                        cabecalhos, linha, ['GEMASVIAVEIS']
-                    )
-                );
-
-                const peso = numero(
-                    valorPorCabecalho(cabecalhos, linha, ['PESO'])
-                );
-
-                const problemas = [];
-
-                if (!data) problemas.push('Data inválida ou vazia');
-                if (!bloco) problemas.push('Bloco não informado');
-                if (!codigo) problemas.push('Talhão não informado');
-
-                if (!['manual', 'mecanizado'].includes(
-                    tipo.toLowerCase()
-                )) {
-                    problemas.push('Plantio deve ser Manual ou Mecanizado');
-                }
-
-                if (profundidade === null) problemas.push('Profundidade inválida');
-                if (espacamento === null) problemas.push('Espaçamento inválido');
-                if (cobricao === null) problemas.push('Cobrição inválida');
-                if (gemasTotais === null) problemas.push('Gemas totais inválidas');
-                if (danosMec === null) problemas.push('Danos mecânicos inválidos');
-                if (danosBroca === null) problemas.push('Danos por broca inválidos');
-                if (peso === null) problemas.push('Peso inválido');
-
-                const valoresNumericos = [
-                    profundidade, espacamento, cobricao,
-                    gemasTotais, danosMec, danosBroca, peso
-                ];
-
-                if (valoresNumericos.some(v => v !== null && v < 0)) {
-                    problemas.push('Não são permitidos valores negativos');
-                }
-
-                if (
-                    gemasTotais !== null &&
-                    danosMec !== null &&
-                    danosBroca !== null &&
-                    danosMec + danosBroca > gemasTotais
-                ) {
-                    problemas.push(
-                        'Soma dos danos é maior que o total de gemas'
-                    );
-                }
-
-                let talhaoId = null;
-
-                if (bloco && codigo) {
-                    const resultado = localizarTalhao(bloco, codigo);
-
-                    if (resultado.erro) {
-                        problemas.push(resultado.erro);
-                    } else {
-                        talhaoId = resultado.talhao_id;
-                    }
-                }
-
-                const viaveis = (
-                    gemasTotais !== null &&
-                    danosMec !== null &&
-                    danosBroca !== null
-                )
-                    ? gemasTotais - danosMec - danosBroca
-                    : null;
-
-                const divergencia =
-                    gemasInformadas !== null &&
-                    viaveis !== null &&
-                    gemasInformadas !== viaveis;
-
-                if (divergencia) divergencias++;
-
-                const registro = {
-                    numero_linha: numeroLinha,
-                    data_avaliacao: data,
-                    codigo_bloco: bloco,
-                    codigo_talhao: codigo,
-                    tipo_plantio:
-                        tipo.toLowerCase() === 'manual'
-                            ? 'Manual'
-                            : 'Mecanizado',
-                    profundidade_sulco_cm: profundidade,
-                    espacamento_m: espacamento,
-                    cobricao_cm: cobricao,
-                    gemas_totais: gemasTotais,
-                    gemas_danos_mecanicos: danosMec,
-                    gemas_danos_broca: danosBroca,
-                    gemas_viaveis: viaveis,
-                    gemas_viaveis_informadas: gemasInformadas,
-                    peso_kg: peso,
-                    talhao_id: talhaoId,
-                    erros: problemas,
-                    divergencia: divergencia
-                };
-
-                linhasOriginais.push(registro);
-
-                if (problemas.length) {
-                    erros.push({
-                        linha: numeroLinha,
-                        problemas
-                    });
-                } else {
-                    linhasImportacao.push({
-                        data_avaliacao: data,
-                        codigo_bloco: bloco,
-                        codigo_talhao: codigo,
-                        tipo_plantio: registro.tipo_plantio,
-                        profundidade_sulco_cm: profundidade,
-                        espacamento_m: espacamento,
-                        cobricao_cm: cobricao,
-                        gemas_totais: gemasTotais,
-                        gemas_danos_mecanicos: danosMec,
-                        gemas_danos_broca: danosBroca,
-                        peso_kg: peso
-                    });
-                }
-            }
-
-            if (linhasOriginais.length === 0) {
-                throw new Error('Nenhuma linha de avaliação foi encontrada.');
-            }
-
-            renderizarPrevia(erros, divergencias);
-
-            $('area-previa').classList.remove('hidden');
-
-            planilhaAnalisada = true;
-
-            const podeImportar = erros.length === 0 &&
-                linhasImportacao.length > 0;
-
-            $('btn-confirmar').disabled = !podeImportar;
-
-            if (podeImportar) {
-                mensagem(
-                    $('status-plantio'),
-                    'Análise concluída. ' + linhasImportacao.length +
-                    ' avaliações prontas para importação.',
-                    'success'
-                );
-            } else {
-                mensagem(
-                    $('status-plantio'),
-                    'A planilha possui erros. Corrija os problemas indicados ' +
-                    'e envie novamente antes de importar.',
-                    'error'
-                );
-            }
-
-        } catch (e) {
-            mensagem(
-                $('status-plantio'),
-                e.message || 'Erro ao analisar planilha.',
-                'error'
-            );
-        } finally {
-            botao.disabled = false;
-            botao.textContent = 'Analisar planilha';
-        }
+async function iniciar(){
+    try{
+        await validarAdministrador();
+        $('btn-plantio').disabled=true;
+    }catch(e){
+        $('admin-status').textContent='Acesso não autorizado';
+        mensagem($('global-status'),e.message||'Não foi possível inicializar a Central.','error');
+        document.querySelectorAll('button').forEach(btn=>btn.disabled=true);
+        $('cliente').disabled=true;
+        $('safra').disabled=true;
     }
-
-    // =====================================================
-    // PRÉVIA
-    // =====================================================
-
-    function renderizarPrevia(erros, divergencias) {
-        $('total-linhas').textContent = linhasOriginais.length;
-        $('total-validos').textContent = linhasImportacao.length;
-        $('total-divergencias').textContent = divergencias;
-        $('total-erros').textContent = erros.length;
-
-        const corpo = $('corpo-previa');
-
-        corpo.innerHTML = linhasOriginais.map(r => {
-            const status = r.erros.length
-                ? '<span class="bad">Erro</span>'
-                : r.divergencia
-                    ? '<span class="warning-text">Divergência</span>'
-                    : '<span class="good">OK</span>';
-
-            return `
-                <tr>
-                    <td>${r.numero_linha}</td>
-                    <td>${escapar(r.data_avaliacao || '—')}</td>
-                    <td>${escapar(r.codigo_bloco)}</td>
-                    <td>${escapar(r.codigo_talhao)}</td>
-                    <td>${escapar(r.tipo_plantio)}</td>
-                    <td>${escapar(r.gemas_totais ?? '—')}</td>
-                    <td>${escapar(r.gemas_danos_mecanicos ?? '—')}</td>
-                    <td>${escapar(r.gemas_danos_broca ?? '—')}</td>
-                    <td>${escapar(r.gemas_viaveis ?? '—')}</td>
-                    <td>${escapar(r.gemas_viaveis_informadas ?? '—')}</td>
-                    <td>${status}</td>
-                </tr>
-            `;
-        }).join('');
-
-        if (erros.length) {
-            const texto = erros.map(e =>
-                'Linha ' + e.linha + ': ' + e.problemas.join('; ')
-            ).join('\n');
-
-            mensagem(
-                $('lista-erros'),
-                'Problemas encontrados:\n' + texto,
-                'error'
-            );
-        } else if (divergencias > 0) {
-            mensagem(
-                $('lista-erros'),
-                divergencias +
-                ' linha(s) apresentam diferença entre gemas viáveis ' +
-                'informadas e calculadas. A importação utilizará o valor calculado.',
-                'warning'
-            );
-        } else {
-            limparMensagem($('lista-erros'));
-        }
-    }
-
-    // =====================================================
-    // CONFIRMAR IMPORTAÇÃO
-    // =====================================================
-
-    async function confirmarImportacao() {
-        if (!planilhaAnalisada || !linhasImportacao.length) {
-            alert('Analise a planilha antes de importar.');
-            return;
-        }
-
-        if (!clienteSelecionado || !safraSelecionada) {
-            alert('Cliente e safra são obrigatórios.');
-            return;
-        }
-
-        if (!confirm(
-            'Confirma a importação de ' + linhasImportacao.length +
-            ' avaliações de Plantio?\n\n' +
-            'Cliente: ' + $('cliente').selectedOptions[0].text +
-            '\nSafra: ' + $('safra').selectedOptions[0].text +
-            '\n\nNenhum registro existente será apagado.'
-        )) {
-            return;
-        }
-
-        const botao = $('btn-confirmar');
-        botao.disabled = true;
-        botao.textContent = 'Importando...';
-
-        try {
-            const { data, error } = await sb.rpc(
-                'agro_importar_avaliacoes_plantio',
-                {
-                    p_cliente_id: clienteSelecionado,
-                    p_safra_id: safraSelecionada,
-                    p_linhas: linhasImportacao
-                }
-            );
-
-            if (error) throw error;
-
-            const resultado = data || {};
-
-            mensagem(
-                $('resultado-importacao'),
-                'IMPORTAÇÃO CONCLUÍDA\n\n' +
-                'Linhas processadas: ' + resultado.total_planilha +
-                '\nNovas avaliações: ' + resultado.inseridos +
-                '\nDuplicadas ignoradas: ' + resultado.duplicados,
-                'success'
-            );
-
-            mensagem(
-                $('status-plantio'),
-                'Importação concluída. Os dados foram enviados ao banco.',
-                'success'
-            );
-
-            botao.textContent = 'Importação concluída';
-
-        } catch (e) {
-            mensagem(
-                $('resultado-importacao'),
-                'A IMPORTAÇÃO NÃO FOI CONCLUÍDA\n\n' +
-                (e.message || 'Erro desconhecido'),
-                'error'
-            );
-
-            botao.disabled = false;
-            botao.textContent = 'Tentar novamente';
-        }
-    }
-
-    // =====================================================
-    // LIMPAR IMPORTAÇÃO
-    // =====================================================
-
-    function limparImportacao() {
-        $('arquivo-plantio').value = '';
-        $('nome-arquivo').textContent = 'Nenhum arquivo selecionado.';
-        $('area-previa').classList.add('hidden');
-
-        $('corpo-previa').innerHTML = '';
-
-        linhasImportacao = [];
-        linhasOriginais = [];
-        planilhaAnalisada = false;
-
-        $('btn-confirmar').disabled = true;
-        $('btn-confirmar').textContent = 'Confirmar importação';
-
-        limparMensagem($('status-plantio'));
-        limparMensagem($('resultado-importacao'));
-        limparMensagem($('lista-erros'));
-    }
-
-    // =====================================================
-    // EVENTOS
-    // =====================================================
-
-    $('cliente').addEventListener('change', async () => {
-        try {
-            await selecionarCliente();
-        } catch (e) {
-            mensagem($('global-status'), e.message, 'error');
-        }
-    });
-
-    $('safra').addEventListener('change', selecionarSafra);
-
-    $('btn-criar-safra').addEventListener('click', criarSafra);
-
-    $('btn-plantio').addEventListener('click', abrirPlantio);
-
-    $('btn-fechar-plantio').addEventListener('click', () => {
-        $('area-plantio').style.display = 'none';
-    });
-
-    $('btn-modelo').addEventListener('click', baixarModelo);
-
-    $('btn-analisar').addEventListener('click', analisarPlanilha);
-
-    $('btn-confirmar').addEventListener('click', confirmarImportacao);
-
-    $('btn-limpar').addEventListener('click', limparImportacao);
-
-    $('arquivo-plantio').addEventListener('change', () => {
-        const file = $('arquivo-plantio').files[0];
-
-        $('nome-arquivo').textContent = file
-            ? file.name
-            : 'Nenhum arquivo selecionado.';
-
-        $('area-previa').classList.add('hidden');
-        $('btn-confirmar').disabled = true;
-        planilhaAnalisada = false;
-
-        limparMensagem($('resultado-importacao'));
-        limparMensagem($('status-plantio'));
-    });
-
-    // =====================================================
-    // INICIALIZAÇÃO
-    // =====================================================
-
-    async function iniciar() {
-        try {
-            await validarAdministrador();
-
-            $('btn-plantio').disabled = true;
-
-        } catch (e) {
-            $('admin-status').textContent = 'Acesso não autorizado';
-
-            mensagem(
-                $('global-status'),
-                e.message || 'Não foi possível inicializar a Central.',
-                'error'
-            );
-
-            document.querySelectorAll('button').forEach(btn => {
-                btn.disabled = true;
-            });
-
-            $('cliente').disabled = true;
-            $('safra').disabled = true;
-        }
-    }
-
-    iniciar();
+}
+iniciar();
 
 })();
 </script>
-
 </body>
 </html>
