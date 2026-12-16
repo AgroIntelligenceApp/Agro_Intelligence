@@ -2,7 +2,7 @@
 'use strict';
 
 const URL_SB = 'https://keiydgyountsuzjybsng.supabase.co';
-const KEY_SB = 'sb_publishable_VlVmDrL1fusCD8SCmhHMKA_Y37An3Ic';
+const KEY_SB = 'SUA_CHAVE_PUBLICA_ATUAL';
 
 const DB = 'agro_intelligence_offline';
 const STORE = 'dados';
@@ -11,6 +11,7 @@ let sb = null;
 let ctx = null;
 let safrasPorId = {};
 let filtroSafraAtual = 'todas';
+let filtroTipoPlantioAtual = 'todos';
 let registrosRelatorio = [];
 
 function openDB() {
@@ -220,14 +221,24 @@ function atualizarFiltroSafra(registros) {
     filtroSafraAtual = existe ? valorAnterior : 'todas';
     select.value = filtroSafraAtual;
 
+    atualizarInfoFiltros();
+}
+
+function atualizarInfoFiltros() {
     const info = document.getElementById('filtro-safra-info');
-    if (info) {
-        info.textContent = filtroSafraAtual === 'todas'
-            ? 'Exibindo todas as safras'
-            : filtroSafraAtual === 'sem_safra'
-                ? 'Exibindo registros sem safra vinculada'
-                : 'Exibindo: ' + (safrasPorId[filtroSafraAtual] || 'Safra selecionada');
-    }
+    if (!info) return;
+
+    const nomeSafra = filtroSafraAtual === 'todas'
+        ? 'Todas as safras'
+        : filtroSafraAtual === 'sem_safra'
+            ? 'Sem safra vinculada'
+            : (safrasPorId[filtroSafraAtual] || 'Safra selecionada');
+
+    const nomeTipo = filtroTipoPlantioAtual === 'todos'
+        ? 'Todos os tipos'
+        : filtroTipoPlantioAtual;
+
+    info.textContent = 'Exibindo: ' + nomeSafra + ' · ' + nomeTipo;
 }
 
 function filtrarRegistrosSafra(registros) {
@@ -238,6 +249,24 @@ function filtrarRegistrosSafra(registros) {
     }
 
     return registros.filter(x => x.safra_id === filtroSafraAtual);
+}
+
+function filtrarRegistrosRelatorio(registros) {
+    let filtrados = filtrarRegistrosSafra(registros);
+
+    if (filtroTipoPlantioAtual !== 'todos') {
+        const tipoSelecionado = filtroTipoPlantioAtual
+            .trim()
+            .toLocaleLowerCase('pt-BR');
+
+        filtrados = filtrados.filter(x =>
+            String(x.tipo_plantio || '')
+                .trim()
+                .toLocaleLowerCase('pt-BR') === tipoSelecionado
+        );
+    }
+
+    return filtrados;
 }
 
 /* =========================================================
@@ -593,7 +622,7 @@ async function refresh() {
         try {
             registrosRelatorio = r;
             atualizarFiltroSafra(r);
-            await report(filtrarRegistrosSafra(r));
+            await report(filtrarRegistrosRelatorio(r));
         } catch (e) {
             console.error('Erro ao gerar relatório:', e);
             const painel = document.getElementById('painel-geral');
@@ -738,11 +767,17 @@ async function report(registros) {
             '</strong></div>';
     }
 
-    const nomeFiltro = filtroSafraAtual === 'todas'
+    const nomeSafraFiltro = filtroSafraAtual === 'todas'
         ? 'Todas as safras'
         : filtroSafraAtual === 'sem_safra'
             ? 'Sem safra vinculada'
             : (safrasPorId[filtroSafraAtual] || 'Safra selecionada');
+
+    const nomeTipoFiltro = filtroTipoPlantioAtual === 'todos'
+        ? 'Todos os tipos'
+        : filtroTipoPlantioAtual;
+
+    const nomeFiltro = nomeSafraFiltro + ' · ' + nomeTipoFiltro;
 
     let html = `
         <div class="painel-cabecalho">
@@ -967,7 +1002,7 @@ function fecharDetalhamento() {
 async function csv() {
     const todos = await rows();
     atualizarFiltroSafra(todos);
-    const r = filtrarRegistrosSafra(todos);
+    const r = filtrarRegistrosRelatorio(todos);
 
     const cabecalhos = [
         'Data',
@@ -1021,9 +1056,18 @@ async function csv() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'detalhamento_avaliacoes_plantio' +
-        (filtroSafraAtual === 'todas' ? '_todas_as_safras' : '_safra_selecionada') +
-        '.csv';
+    const sufixoSafra = filtroSafraAtual === 'todas'
+        ? 'todas_as_safras'
+        : filtroSafraAtual === 'sem_safra'
+            ? 'sem_safra'
+            : 'safra_selecionada';
+
+    const sufixoTipo = filtroTipoPlantioAtual === 'todos'
+        ? 'todos_os_tipos'
+        : filtroTipoPlantioAtual.toLocaleLowerCase('pt-BR');
+
+    a.download = 'detalhamento_avaliacoes_plantio_' +
+        sufixoSafra + '_' + sufixoTipo + '.csv';
 
     document.body.appendChild(a);
     a.click();
@@ -1050,7 +1094,17 @@ document.addEventListener('DOMContentLoaded', () => {
         filtro.addEventListener('change', async () => {
             filtroSafraAtual = filtro.value || 'todas';
             atualizarFiltroSafra(registrosRelatorio);
-            await report(filtrarRegistrosSafra(registrosRelatorio));
+            await report(filtrarRegistrosRelatorio(registrosRelatorio));
+        });
+    }
+
+    const filtroTipo = document.getElementById('filtro-tipo-plantio');
+
+    if (filtroTipo) {
+        filtroTipo.addEventListener('change', async () => {
+            filtroTipoPlantioAtual = filtroTipo.value || 'todos';
+            atualizarInfoFiltros();
+            await report(filtrarRegistrosRelatorio(registrosRelatorio));
         });
     }
 
