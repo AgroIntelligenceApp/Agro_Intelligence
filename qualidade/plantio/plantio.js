@@ -1,3 +1,4 @@
+
 (function () {
 'use strict';
 
@@ -930,7 +931,7 @@ async function report(registros) {
 }
 
 /* =========================================================
-   MAPA DE CALOR
+   MAPA DE CALOR ANTIGO
    ========================================================= */
 
 function heat(r) {
@@ -1076,7 +1077,7 @@ async function csv() {
 }
 
 /* =========================================================
-   EVENTOS
+   API PÚBLICA
    ========================================================= */
 
 window.PlantioAI = {
@@ -1084,8 +1085,28 @@ window.PlantioAI = {
     csv,
     abrirDetalhamento,
     fecharDetalhamento,
-    refresh
+    refresh,
+
+    getMapData: async function () {
+        if (!ctx) {
+            return {
+                pronto: false,
+                registros: []
+            };
+        }
+
+        const registros = await rows();
+
+        return {
+            pronto: true,
+            registros: registros
+        };
+    }
 };
+
+/* =========================================================
+   EVENTOS
+   ========================================================= */
 
 document.addEventListener('DOMContentLoaded', () => {
     const filtro = document.getElementById('filtro-safra');
