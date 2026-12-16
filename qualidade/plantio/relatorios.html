@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="plantio.css?v=2">
     <title>Relatórios de Plantio | Agro Intelligence</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script defer src="plantio.js?v=7"></script>
+    <script defer src="plantio.js?v=8"></script>
 
     <style>
         .header-relatorios {
@@ -123,7 +123,7 @@
         }
         .filtro-safra label{color:#e8f5ec;font-weight:750}
         .filtro-safra select {
-            min-width:260px;max-width:100%;padding:11px 13px;
+            min-width:220px;max-width:100%;padding:11px 13px;
             border:1px solid #426b52;border-radius:9px;
             background:#10291a;color:#f0fdf4;font:inherit;
         }
@@ -195,7 +195,15 @@
         <select id="filtro-safra">
             <option value="todas">Carregando safras…</option>
         </select>
-        <span id="filtro-safra-info">Todas as safras</span>
+
+        <label for="filtro-tipo-plantio">Tipo de plantio</label>
+        <select id="filtro-tipo-plantio">
+            <option value="todos">Todos os tipos</option>
+            <option value="Manual">Manual</option>
+            <option value="Mecanizado">Mecanizado</option>
+        </select>
+
+        <span id="filtro-safra-info">Todas as safras · Todos os tipos</span>
     </section>
 
     <div id="status" class="status">Carregando avaliações…</div>
