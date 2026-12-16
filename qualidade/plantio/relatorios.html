@@ -1,458 +1,188 @@
-
 <!doctype html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="plantio.css?v=2">
-
     <title>Relatórios de Plantio | Agro Intelligence</title>
-
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script defer src="plantio.js?v=6"></script>
+    <script defer src="plantio.js?v=7"></script>
 
     <style>
-        /* CABEÇALHO AGRO INTELLIGENCE */
-
         .header-relatorios {
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            min-height: 76px;
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            align-items: center;
-            gap: 14px;
-            padding: 10px 22px;
-            background: rgba(7,19,12,.94);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border-bottom: 1px solid rgba(255,255,255,.12);
+            position:sticky;top:0;z-index:10;min-height:76px;
+            display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+            gap:14px;padding:10px 22px;background:rgba(7,19,12,.94);
+            backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+            border-bottom:1px solid rgba(255,255,255,.12);
         }
-
         .brand-centralizada {
-            display: flex;
-            align-items: center;
-            justify-self: center;
-            gap: 11px;
-            color: #e8f5ec;
-            text-decoration: none;
-            transition: opacity .2s ease;
+            display:flex;align-items:center;justify-self:center;gap:11px;
+            color:#e8f5ec;text-decoration:none;transition:opacity .2s ease;
         }
-
-        .brand-centralizada:hover {
-            opacity: .82;
-        }
-
+        .brand-centralizada:hover{opacity:.82}
         .brand-logo {
-            width: 43px;
-            height: 43px;
-            display: grid;
-            place-items: center;
-            padding: 4px;
-            border-radius: 11px;
-            background: #0a2414;
-            border: 1px solid rgba(74,222,128,.35);
-            flex-shrink: 0;
+            width:43px;height:43px;display:grid;place-items:center;padding:4px;
+            border-radius:11px;background:#0a2414;
+            border:1px solid rgba(74,222,128,.35);flex-shrink:0;
         }
-
-        .brand-logo img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-        }
-
-        .brand-nome {
-            font-size: 1.12rem;
-            font-weight: 750;
-            letter-spacing: -.025em;
-            white-space: nowrap;
-        }
-
-        .brand-nome strong {
-            color: #4ade80;
-        }
-
+        .brand-logo img{width:100%;height:100%;object-fit:contain}
+        .brand-nome{font-size:1.12rem;font-weight:750;letter-spacing:-.025em;white-space:nowrap}
+        .brand-nome strong{color:#4ade80}
         .header-relatorios .header-actions {
-            justify-self: end;
-            display: flex;
-            align-items: center;
-            gap: 9px;
+            justify-self:end;display:flex;align-items:center;gap:9px;
         }
-
-        /* AÇÕES DO RELATÓRIO */
-
         .acoes-relatorio {
-            display:flex;
-            justify-content:flex-end;
-            align-items:center;
-            gap:10px;
-            flex-wrap:wrap;
-            margin-top:22px;
+            display:flex;justify-content:flex-end;align-items:center;gap:10px;
+            flex-wrap:wrap;margin-top:22px;
         }
-
         .btn-detalhamento {
-            display:inline-flex;
-            align-items:center;
-            justify-content:center;
-            gap:8px;
-            min-height:44px;
-            padding:10px 18px;
-            border:0;
-            border-radius:10px;
-            background:#176b45;
-            color:#fff;
-            font-weight:700;
-            cursor:pointer;
+            display:inline-flex;align-items:center;justify-content:center;gap:8px;
+            min-height:44px;padding:10px 18px;border:0;border-radius:10px;
+            background:#176b45;color:#fff;font-weight:700;cursor:pointer;
         }
-
-        .btn-detalhamento:hover {
-            filter:brightness(1.08);
-        }
-
-        /* MODAL DE DETALHAMENTO */
-
+        .btn-detalhamento:hover{filter:brightness(1.08)}
         .modal-detalhamento {
-            width:min(1200px, calc(100% - 28px));
-            max-width:1200px;
-            max-height:88vh;
-            padding:0;
-            border:1px solid #d8e2dc;
-            border-radius:16px;
-            color:inherit;
-            background:#fff;
-            box-shadow:0 20px 70px rgba(0,0,0,.28);
+            width:min(1200px,calc(100% - 28px));max-width:1200px;max-height:88vh;
+            padding:0;border:1px solid #d8e2dc;border-radius:16px;color:inherit;
+            background:#fff;box-shadow:0 20px 70px rgba(0,0,0,.28);
         }
-
-        .modal-detalhamento::backdrop {
-            background:rgba(10,25,18,.68);
-        }
-
-        .modal-conteudo {
-            padding:22px;
-        }
-
+        .modal-detalhamento::backdrop{background:rgba(10,25,18,.68)}
+        .modal-conteudo{padding:22px}
         .modal-topo {
-            display:flex;
-            align-items:flex-start;
-            justify-content:space-between;
-            gap:16px;
-            margin-bottom:16px;
+            display:flex;align-items:flex-start;justify-content:space-between;
+            gap:16px;margin-bottom:16px;
         }
-
-        .modal-topo h2 {
-            margin:0 0 6px;
-        }
-
-        .modal-topo p {
-            margin:0;
-            color:#64748b;
-        }
-
-        .modal-acoes {
-            display:flex;
-            gap:10px;
-            flex-wrap:wrap;
-            margin:16px 0;
-        }
-
+        .modal-topo h2{margin:0 0 6px}
+        .modal-topo p{margin:0;color:#64748b}
+        .modal-acoes{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
         .modal-tabela {
-            max-height:58vh;
-            overflow:auto;
-            border:1px solid #e2e8f0;
-            border-radius:10px;
+            max-height:58vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;
         }
-
         .modal-tabela table {
-            width:100%;
-            min-width:1150px;
-            border-collapse:collapse;
+            width:100%;min-width:1250px;border-collapse:collapse;
         }
-
         .modal-tabela th {
-            position:sticky;
-            top:0;
-            z-index:1;
-            background:#edf4ef;
+            position:sticky;top:0;z-index:1;background:#edf4ef;
         }
-
-        .modal-tabela th,
-        .modal-tabela td {
-            padding:10px 12px;
-            border-bottom:1px solid #e5e7eb;
-            text-align:left;
-            white-space:nowrap;
+        .modal-tabela th,.modal-tabela td {
+            padding:10px 12px;border-bottom:1px solid #e5e7eb;
+            text-align:left;white-space:nowrap;
         }
-
         .btn-fechar {
-            border:1px solid #cbd5e1;
-            background:#fff;
-            color:#334155;
-            border-radius:9px;
-            padding:8px 12px;
-            cursor:pointer;
-            font-weight:700;
+            border:1px solid #cbd5e1;background:#fff;color:#334155;
+            border-radius:9px;padding:8px 12px;cursor:pointer;font-weight:700;
         }
-
-        /* CARDS DO RESUMO */
-
-        .resumo-plantio {
-            margin:18px 0 28px;
-        }
-
-        .resumo-secao {
-            width:100%;
-        }
-
+        .resumo-plantio{margin:18px 0 28px}
+        .resumo-secao{width:100%}
         .resumo-secao h3 {
-            margin:0 0 8px;
-            color:#e8f5ec;
-            font-size:1.12rem;
-            font-weight:750;
+            margin:0 0 8px;color:#e8f5ec;font-size:1.12rem;font-weight:750;
         }
-
         .resumo-ajuda {
-            margin:0 0 17px;
-            color:#a8c2b2;
-            font-size:.84rem;
-            line-height:1.5;
+            margin:0 0 17px;color:#a8c2b2;font-size:.84rem;line-height:1.5;
         }
-
         .resumo-grade-cards {
-            display:grid;
-            grid-template-columns:repeat(4,minmax(0,1fr));
-            gap:13px;
+            display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;
         }
-
         .resumo-card {
-            position:relative;
-            display:flex;
-            flex-direction:column;
-            justify-content:space-between;
-            gap:15px;
-            min-width:0;
-            min-height:128px;
-            padding:17px 18px;
-            overflow:hidden;
-            border:1px solid rgba(134,239,172,.18);
-            border-radius:15px;
-            background:linear-gradient(
-                145deg,
-                rgba(28,75,47,.78),
-                rgba(11,34,21,.94)
-            );
+            position:relative;display:flex;flex-direction:column;justify-content:space-between;
+            gap:15px;min-width:0;min-height:128px;padding:17px 18px;overflow:hidden;
+            border:1px solid rgba(134,239,172,.18);border-radius:15px;
+            background:linear-gradient(145deg,rgba(28,75,47,.78),rgba(11,34,21,.94));
             box-shadow:0 7px 20px rgba(0,0,0,.13);
             transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
         }
-
         .resumo-card::before {
-            content:"";
-            position:absolute;
-            top:0;
-            left:0;
-            width:100%;
-            height:3px;
+            content:"";position:absolute;top:0;left:0;width:100%;height:3px;
             background:linear-gradient(90deg,#22c55e,#86efac);
         }
-
         .resumo-card:hover {
-            transform:translateY(-2px);
-            border-color:rgba(134,239,172,.42);
+            transform:translateY(-2px);border-color:rgba(134,239,172,.42);
             box-shadow:0 10px 24px rgba(0,0,0,.22);
         }
-
-        .resumo-card > span {
-            display:block;
-            color:#b7d2c0;
-            font-size:.95rem;
-            font-weight:650;
-            line-height:1.4;
+        .resumo-card>span {
+            display:block;color:#b7d2c0;font-size:.95rem;font-weight:650;line-height:1.4;
         }
-
         .resumo-card strong {
-            display:block;
-            color:#f0fdf4;
-            font-size:clamp(2rem,3vw,2.5rem);
-            font-weight:800;
-            line-height:1.15;
-            letter-spacing:-.035em;
-            overflow-wrap:anywhere;
+            display:block;color:#f0fdf4;font-size:clamp(2rem,3vw,2.5rem);
+            font-weight:800;line-height:1.15;letter-spacing:-.035em;overflow-wrap:anywhere;
         }
-
         .resumo-card strong .resumo-valor-numero {
-            display:inline;
-            color:inherit;
-            font-size:inherit;
-            font-weight:inherit;
-            line-height:inherit;
+            display:inline;color:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;
         }
-
         .resumo-card .resumo-unidade {
-            display:inline-block;
-            margin-left:5px;
-            color:#86efac;
-            font-size:.78rem;
-            font-weight:700;
-            letter-spacing:0;
+            display:inline-block;margin-left:5px;color:#86efac;
+            font-size:.78rem;font-weight:700;letter-spacing:0;
         }
-
-        /* RESPONSIVIDADE */
-
-        @media(max-width:900px) {
-            .resumo-grade-cards {
-                grid-template-columns:repeat(2,minmax(0,1fr));
-            }
+        .filtro-safra {
+            display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+            margin:18px 0;padding:16px 18px;
+            border:1px solid rgba(134,239,172,.2);border-radius:12px;
+            background:rgba(11,34,21,.72);
         }
-
-        @media(max-width:600px) {
+        .filtro-safra label{color:#e8f5ec;font-weight:750}
+        .filtro-safra select {
+            min-width:260px;max-width:100%;padding:11px 13px;
+            border:1px solid #426b52;border-radius:9px;
+            background:#10291a;color:#f0fdf4;font:inherit;
+        }
+        #filtro-safra-info{color:#a8c2b2;font-size:.85rem}
+        @media(max-width:900px){
+            .resumo-grade-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+        }
+        @media(max-width:600px){
             .header-relatorios {
-                min-height:66px;
-                padding:9px 11px;
-                grid-template-columns:1fr auto;
-                gap:8px;
+                min-height:66px;padding:9px 11px;
+                grid-template-columns:1fr auto;gap:8px;
             }
-
-            .header-esquerda {
-                display:none;
-            }
-
-            .brand-centralizada {
-                justify-self:start;
-                gap:7px;
-            }
-
-            .brand-logo {
-                width:35px;
-                height:35px;
-                border-radius:9px;
-            }
-
-            .brand-nome {
-                font-size:.92rem;
-            }
-
-            .header-relatorios .header-actions {
-                gap:6px;
-            }
-
-            .header-relatorios .pill {
-                display:none;
-            }
-
-            .header-relatorios .btn {
-                padding:9px 10px;
-                font-size:.76rem;
-                white-space:nowrap;
-            }
-
-            .modal-conteudo {
-                padding:14px;
-            }
-
-            .modal-topo {
-                flex-direction:column;
-            }
-
-            .resumo-grade-cards {
-                grid-template-columns:repeat(2,minmax(0,1fr));
-                gap:9px;
-            }
-
-            .resumo-card {
-                min-height:105px;
-                padding:14px 12px;
-                gap:12px;
-                border-radius:12px;
-            }
-
-            .resumo-card > span {
-                font-size:.86rem;
-            }
-
-            .resumo-card strong {
-                font-size:1.85rem;
-            }
-
-            .resumo-card .resumo-unidade {
-                font-size:.7rem;
-            }
+            .header-esquerda{display:none}
+            .brand-centralizada{justify-self:start;gap:7px}
+            .brand-logo{width:35px;height:35px;border-radius:9px}
+            .brand-nome{font-size:.92rem}
+            .header-relatorios .header-actions{gap:6px}
+            .header-relatorios .pill{display:none}
+            .header-relatorios .btn{padding:9px 10px;font-size:.76rem;white-space:nowrap}
+            .modal-conteudo{padding:14px}
+            .modal-topo{flex-direction:column}
+            .resumo-grade-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+            .resumo-card{min-height:105px;padding:14px 12px;gap:12px;border-radius:12px}
+            .resumo-card>span{font-size:.86rem}
+            .resumo-card strong{font-size:1.85rem}
+            .resumo-card .resumo-unidade{font-size:.7rem}
+            .filtro-safra{align-items:stretch}
+            .filtro-safra select{width:100%;min-width:0}
         }
-
-        /* IMPRESSÃO */
-
-        @media print {
-            .no-print,
-            #modal-detalhamento {
-                display:none !important;
-            }
-
-            .header-relatorios {
-                display:none !important;
-            }
-
-            .resumo-card {
-                background:#fff !important;
-                border:1px solid #b8c8bd !important;
-                box-shadow:none !important;
-                break-inside:avoid;
-            }
-
-            .resumo-card > span {
-                color:#475569 !important;
-            }
-
-            .resumo-card strong {
-                color:#14532d !important;
-            }
-
-            .resumo-card .resumo-unidade {
-                color:#166534 !important;
-            }
-
-            .resumo-card::before {
-                print-color-adjust:exact;
-                -webkit-print-color-adjust:exact;
-            }
+        @media print{
+            .no-print,#modal-detalhamento,.header-relatorios,.filtro-safra{display:none!important}
+            .resumo-card{background:#fff!important;border:1px solid #b8c8bd!important;box-shadow:none!important;break-inside:avoid}
+            .resumo-card>span{color:#475569!important}
+            .resumo-card strong{color:#14532d!important}
+            .resumo-card .resumo-unidade{color:#166534!important}
+            .resumo-card::before{print-color-adjust:exact;-webkit-print-color-adjust:exact}
         }
     </style>
 </head>
 
 <body data-page="relatorios">
-
 <header class="header-relatorios">
-
     <div class="header-esquerda"></div>
-
-    <a
-        class="brand-centralizada"
-        href="../modulo_qualidade.html"
-        onclick="return voltarTelaAnterior(event)"
-        aria-label="Agro Intelligence — voltar à tela anterior">
-
+    <a class="brand-centralizada" href="../modulo_qualidade.html"
+       onclick="return voltarTelaAnterior(event)"
+       aria-label="Agro Intelligence — voltar à tela anterior">
         <span class="brand-logo">
-            <img
-                src="../../logo.png"
-                alt="Logo Agro Intelligence"
-                onerror="this.style.display='none'">
+            <img src="../../logo.png" alt="Logo Agro Intelligence"
+                 onerror="this.style.display='none'">
         </span>
-
-        <span class="brand-nome">
-            Agro <strong>Intelligence</strong>
-        </span>
-
+        <span class="brand-nome">Agro <strong>Intelligence</strong></span>
     </a>
-
     <div class="header-actions">
         <span id="sync-count" class="pill">Verificando…</span>
         <a class="btn ghost" href="lancamentos.html">Novo lançamento</a>
     </div>
-
 </header>
 
 <main class="wrap">
-
     <div class="heading">
         <div>
             <div class="eyebrow">Qualidade agrícola / Plantio</div>
@@ -460,89 +190,65 @@
         </div>
     </div>
 
+    <section class="filtro-safra no-print">
+        <label for="filtro-safra">Safra do relatório</label>
+        <select id="filtro-safra">
+            <option value="todas">Carregando safras…</option>
+        </select>
+        <span id="filtro-safra-info">Todas as safras</span>
+    </section>
+
     <div id="status" class="status">Carregando avaliações…</div>
 
     <section class="panel painel-relatorios">
-
         <div id="painel-geral">
             <div class="empty">Carregando painel consolidado…</div>
         </div>
-
         <div class="acoes-relatorio no-print">
             <button class="btn ghost" type="button" onclick="window.print()">
                 Imprimir / PDF
             </button>
         </div>
-
     </section>
 
     <section class="acoes-relatorio no-print" aria-label="Detalhamento das avaliações">
-        <button
-            class="btn-detalhamento"
-            type="button"
-            onclick="PlantioAI.abrirDetalhamento()">
+        <button class="btn-detalhamento" type="button"
+                onclick="PlantioAI.abrirDetalhamento()">
             ☷ Ver detalhamento das avaliações
         </button>
     </section>
-
 </main>
 
-<dialog
-    id="modal-detalhamento"
-    class="modal-detalhamento"
-    aria-labelledby="titulo-modal-detalhamento">
-
+<dialog id="modal-detalhamento" class="modal-detalhamento"
+        aria-labelledby="titulo-modal-detalhamento">
     <div class="modal-conteudo">
-
         <div class="modal-topo">
             <div>
-                <h2 id="titulo-modal-detalhamento">
-                    Detalhamento das avaliações
-                </h2>
-
-                <p>
-                    Registros individuais utilizados nos cálculos do painel.
-                </p>
-
-                <p
-                    id="total-detalhes"
-                    style="margin-top:6px;font-weight:700;color:#176b45">
+                <h2 id="titulo-modal-detalhamento">Detalhamento das avaliações</h2>
+                <p>Registros individuais utilizados nos cálculos do painel.</p>
+                <p id="total-detalhes"
+                   style="margin-top:6px;font-weight:700;color:#176b45">
                     Carregando registros…
                 </p>
             </div>
-
-            <button
-                class="btn-fechar"
-                type="button"
-                onclick="PlantioAI.fecharDetalhamento()">
-                Fechar ✕
-            </button>
+            <button class="btn-fechar" type="button"
+                    onclick="PlantioAI.fecharDetalhamento()">Fechar ✕</button>
         </div>
 
         <div class="modal-acoes no-print">
-
-            <button
-                class="btn-detalhamento"
-                type="button"
-                onclick="PlantioAI.csv()">
+            <button class="btn-detalhamento" type="button" onclick="PlantioAI.csv()">
                 ↓ Baixar dados (CSV)
             </button>
-
-            <button
-                class="btn-fechar"
-                type="button"
-                onclick="PlantioAI.fecharDetalhamento()">
-                Fechar janela
-            </button>
-
+            <button class="btn-fechar" type="button"
+                    onclick="PlantioAI.fecharDetalhamento()">Fechar janela</button>
         </div>
 
         <div class="modal-tabela">
-
             <table>
                 <thead>
                     <tr>
                         <th>Data</th>
+                        <th>Safra</th>
                         <th>Fazenda</th>
                         <th>Bloco / Talhão</th>
                         <th>Plantio</th>
@@ -557,35 +263,21 @@
                         <th>Sincronização</th>
                     </tr>
                 </thead>
-
                 <tbody id="relatorio-linhas">
-                    <tr>
-                        <td colspan="13" class="empty">
-                            Carregando avaliações…
-                        </td>
-                    </tr>
+                    <tr><td colspan="14" class="empty">Carregando avaliações…</td></tr>
                 </tbody>
             </table>
-
         </div>
-
     </div>
 </dialog>
 
 <script>
-/* RETORNO À TELA ANTERIOR */
-
 function voltarTelaAnterior(event) {
     const paginaAnterior = document.referrer;
-
     if (paginaAnterior) {
         try {
             const urlAnterior = new URL(paginaAnterior);
-
-            if (
-                urlAnterior.origin === window.location.origin &&
-                window.history.length > 1
-            ) {
+            if (urlAnterior.origin === window.location.origin && window.history.length > 1) {
                 event.preventDefault();
                 window.history.back();
                 return false;
@@ -594,196 +286,101 @@ function voltarTelaAnterior(event) {
             console.warn('Não foi possível identificar a página anterior.', erro);
         }
     }
-
-    /* Caso não exista histórico válido, segue o link do módulo. */
     return true;
 }
 
-/* AJUSTES DOS CARDS DO RELATÓRIO */
-
 (function () {
     const area = document.getElementById('painel-geral');
-
     if (!area) return;
 
     function lerNumero(texto) {
         const correspondencia = String(texto || '').match(/-?[\d.]+(?:,\d+)?/);
-
         if (!correspondencia) return null;
-
-        const numero = Number(
-            correspondencia[0]
-                .replace(/\./g, '')
-                .replace(',', '.')
-        );
-
+        const numero = Number(correspondencia[0].replace(/\./g, '').replace(',', '.'));
         return Number.isFinite(numero) ? numero : null;
     }
 
     function localizarCard(grade, nome) {
-        return Array.from(
-            grade.querySelectorAll('.resumo-item')
-        ).find(card =>
+        return Array.from(grade.querySelectorAll('.resumo-item')).find(card =>
             card.querySelector('span')?.textContent.trim() === nome
         );
     }
 
     function prepararCardPercentual(card, percentual) {
         const valor = card.querySelector('strong');
-
         if (!valor) return;
-
-        valor.textContent =
-            Math.round(percentual).toLocaleString('pt-BR') + ' %';
-
+        valor.textContent = Math.round(percentual).toLocaleString('pt-BR') + ' %';
         card.dataset.percentFormatted = 'true';
     }
 
     function criarCardPercentualViaveis(grade) {
         const cardMedia = localizarCard(grade, 'Gemas viáveis');
-
-        if (!cardMedia) return;
-
-        if (grade.querySelector('[data-card-percentual-viaveis="true"]')) {
-            return;
-        }
+        if (!cardMedia || grade.querySelector('[data-card-percentual-viaveis="true"]')) return;
 
         const cardTotal = localizarCard(grade, 'Gemas totais');
-
-        const total = cardTotal
-            ? lerNumero(cardTotal.querySelector('strong')?.textContent)
-            : null;
-
-        const viaveis = lerNumero(
-            cardMedia.querySelector('strong')?.textContent
-        );
-
+        const total = cardTotal ? lerNumero(cardTotal.querySelector('strong')?.textContent) : null;
+        const viaveis = lerNumero(cardMedia.querySelector('strong')?.textContent);
         if (total === null || total <= 0 || viaveis === null) return;
 
         const percentual = (viaveis / total) * 100;
+        cardMedia.querySelector('span').textContent = 'Gemas viáveis — média';
 
-        /* Preserva a média aritmética original. */
-        cardMedia.querySelector('span').textContent =
-            'Gemas viáveis — média';
-
-        /* Cria o segundo card com o percentual. */
         const cardPercentual = cardMedia.cloneNode(true);
-
         cardPercentual.dataset.cardPercentualViaveis = 'true';
         cardPercentual.dataset.percentFormatted = 'true';
-
-        cardPercentual.querySelector('span').textContent =
-            'Gemas viáveis — percentual';
-
+        cardPercentual.querySelector('span').textContent = 'Gemas viáveis — percentual';
         prepararCardPercentual(cardPercentual, percentual);
-
         cardMedia.insertAdjacentElement('afterend', cardPercentual);
     }
 
     function converterDanosEmPercentual(grade) {
         const cardTotal = localizarCard(grade, 'Gemas totais');
-
-        const total = cardTotal
-            ? lerNumero(cardTotal.querySelector('strong')?.textContent)
-            : null;
-
+        const total = cardTotal ? lerNumero(cardTotal.querySelector('strong')?.textContent) : null;
         if (total === null || total <= 0) return;
 
-        [
-            'Danos mecânicos',
-            'Danos por broca'
-        ].forEach(nome => {
+        ['Danos mecânicos', 'Danos por broca'].forEach(nome => {
             const card = localizarCard(grade, nome);
-
-            if (!card || card.dataset.percentFormatted === 'true') {
-                return;
-            }
-
+            if (!card || card.dataset.percentFormatted === 'true') return;
             const valor = card.querySelector('strong');
-
-            const quantidade = valor
-                ? lerNumero(valor.textContent)
-                : null;
-
+            const quantidade = valor ? lerNumero(valor.textContent) : null;
             if (quantidade === null) return;
-
-            const percentual = (quantidade / total) * 100;
-
-            prepararCardPercentual(card, percentual);
+            prepararCardPercentual(card, (quantidade / total) * 100);
         });
     }
 
     function formatarUnidades(card) {
         const valor = card.querySelector('strong');
-
         if (!valor || valor.dataset.unitFormatted === 'true') return;
-
-        const texto = valor.textContent.trim();
-
-        const correspondencia = texto.match(
-            /^(.*?)(\s+)(m|cm|t\/ha|gemas)$/
-        );
-
+        const correspondencia = valor.textContent.trim().match(/^(.*?)(\s+)(m|cm|t\/ha|gemas)$/);
         if (!correspondencia) return;
-
-        valor.innerHTML =
-            '<span class="resumo-valor-numero">' +
-            correspondencia[1] +
-            '</span>' +
-            '<small class="resumo-unidade">' +
-            correspondencia[3] +
-            '</small>';
-
+        valor.innerHTML = '<span class="resumo-valor-numero">' +
+            correspondencia[1] + '</span><small class="resumo-unidade">' +
+            correspondencia[3] + '</small>';
         valor.dataset.unitFormatted = 'true';
     }
 
     function ajustarResumo() {
-        area.querySelectorAll('.resumo-nota').forEach(elemento => {
-            elemento.remove();
-        });
-
-        area.querySelectorAll('.resumo-percentuais').forEach(elemento => {
-            elemento.remove();
-        });
-
+        area.querySelectorAll('.resumo-nota,.resumo-percentuais').forEach(e => e.remove());
         const grade = area.querySelector('.resumo-grade');
-
         if (!grade) return;
-
         criarCardPercentualViaveis(grade);
-
         converterDanosEmPercentual(grade);
-
         grade.classList.add('resumo-grade-cards');
-
         grade.querySelectorAll('.resumo-item').forEach(card => {
             card.classList.add('resumo-card');
-
             formatarUnidades(card);
         });
     }
 
     const observador = new MutationObserver(ajustarResumo);
-
-    observador.observe(area, {
-        childList: true,
-        subtree: true
-    });
-
+    observador.observe(area, { childList:true, subtree:true });
     ajustarResumo();
-
 })();
-
-/* FECHAMENTO DO MODAL AO CLICAR FORA */
 
 document.addEventListener('click', function (event) {
     const modal = document.getElementById('modal-detalhamento');
-
-    if (modal && event.target === modal) {
-        PlantioAI.fecharDetalhamento();
-    }
+    if (modal && event.target === modal) PlantioAI.fecharDetalhamento();
 });
 </script>
-
 </body>
 </html>
