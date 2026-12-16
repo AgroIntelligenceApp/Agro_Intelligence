@@ -2,7 +2,7 @@
 'use strict';
 
 const URL_SB = 'https://keiydgyountsuzjybsng.supabase.co';
-const KEY_SB = 'SUA_CHAVE_PUBLICA_ATUAL';
+const KEY_SB = 'sb_publishable_VlVmDrL1fusCD8SCmhHMKA_Y37An3Ic';
 
 const DB = 'agro_intelligence_offline';
 const STORE = 'dados';
