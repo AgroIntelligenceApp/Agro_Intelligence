@@ -1,0 +1,617 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Importar Colheita</title>
+
+<link rel="stylesheet" href="colheita.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+.import-box{max-width:1180px;margin:25px auto;padding:0 14px 50px}
+.import-panel{background:#10251a;border:1px solid #28523a;border-radius:16px;padding:22px;margin:16px 0}
+.import-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.import-field{display:flex;flex-direction:column;gap:6px}
+.import-field label{font-weight:700;color:#c4dfcd}
+.import-field input,.import-field select{width:100%;min-height:44px;padding:10px;border-radius:9px;border:1px solid #37664a;background:#07170e;color:white}
+.import-help{color:#a6c2ae;font-size:.86rem}
+.import-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.import-table{overflow:auto;margin-top:15px;border:1px solid #31563d;border-radius:10px}
+.import-table table{min-width:1100px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{background:#173a26;padding:14px;border-radius:10px;border:1px solid #315d40}
+.stat strong{display:block;font-size:1.5rem}
+.bad{color:#ffb4a9}.good{color:#86efac}.warning{color:#ffe8a6}
+@media(max-width:700px){.import-grid{grid-template-columns:1fr}.stat-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+
+<body>
+<header class="topbar">
+    <a class="brand" href="../modulo_qualidade_colheita.html">
+        <span>AGRO INTELLIGENCE</span>
+    </a>
+    <div class="top-actions">
+        <a class="btn secondary" href="../modulo_qualidade_colheita.html">Voltar à Colheita</a>
+    </div>
+</header>
+
+<main class="import-box">
+    <div class="heading">
+        <div>
+            <div class="eyebrow">QUALIDADE AGRÍCOLA / COLHEITA</div>
+            <h1>Importar avaliações</h1>
+            <p class="sub">Importação de avaliações históricas por planilha.</p>
+        </div>
+    </div>
+
+    <div id="status" class="status">Inicializando...</div>
+
+    <section class="import-panel">
+        <h2>1. Identificação da importação</h2>
+        <p class="import-help">
+            A coluna FAZENDA da planilha será interpretada como Bloco/Código.
+            O talhão será localizado pela combinação Bloco/Código + Talhão.
+        </p>
+
+        <div class="import-grid">
+            <div class="import-field">
+                <label>Cliente</label>
+                <input id="cliente" disabled value="Carregando...">
+            </div>
+            <div class="import-field">
+                <label for="safra">Safra</label>
+                <select id="safra">
+                    <option value="">Carregando safras...</option>
+                </select>
+            </div>
+            <div class="import-field">
+                <label for="arquivo">Arquivo Excel ou CSV</label>
+                <input id="arquivo" type="file" accept=".xlsx,.xls,.csv">
+            </div>
+        </div>
+
+        <div class="import-actions">
+            <button class="btn" id="btn-analisar" type="button">Analisar planilha</button>
+        </div>
+    </section>
+
+    <section class="import-panel" id="painel-previa" hidden>
+        <h2>2. Conferência dos dados</h2>
+        <p class="import-help">
+            Confira os registros antes de confirmar. Nenhum dado será gravado nesta etapa.
+        </p>
+
+        <div class="stat-grid">
+            <div class="stat"><span>Linhas lidas</span><strong id="q-lidas">0</strong></div>
+            <div class="stat"><span>Válidas</span><strong id="q-validas">0</strong></div>
+            <div class="stat"><span>Com erro</span><strong id="q-erros">0</strong></div>
+            <div class="stat"><span>Divergência de soma</span><strong id="q-divergencias">0</strong></div>
+        </div>
+
+        <div class="import-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Linha</th>
+                        <th>Data</th>
+                        <th>Bloco/Código</th>
+                        <th>Talhão</th>
+                        <th>Porte</th>
+                        <th>Turno</th>
+                        <th>Colhedora</th>
+                        <th>Pisoteio</th>
+                        <th>Ponteiro</th>
+                        <th>Toco</th>
+                        <th>Inteira</th>
+                        <th>Tolete</th>
+                        <th>Pedaço</th>
+                        <th>Estilhaço</th>
+                        <th>Total planilha</th>
+                        <th>Soma calculada</th>
+                        <th>Resultado</th>
+                    </tr>
+                </thead>
+                <tbody id="previa"></tbody>
+            </table>
+        </div>
+
+        <div class="import-actions">
+            <button class="btn" id="btn-importar" type="button" disabled>
+                Confirmar importação
+            </button>
+            <button class="btn secondary" id="btn-cancelar" type="button">
+                Cancelar análise
+            </button>
+        </div>
+    </section>
+
+    <section class="import-panel">
+        <h2>Regras da planilha</h2>
+        <ul class="import-help">
+            <li>DATA: data da avaliação.</li>
+            <li>FAZENDA: código do bloco, não nome da fazenda.</li>
+            <li>TALHÃO: código do talhão dentro do bloco.</li>
+            <li>PISOTEIO: número de ruas pisoteadas, de 0 a 10.</li>
+            <li>Células numéricas vazias serão importadas como zero.</li>
+            <li>O GPS ficará vazio nas avaliações históricas.</li>
+            <li>Cada linha da planilha será um registro separado.</li>
+        </ul>
+    </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+const SUPABASE_URL = 'https://keiydgyountsuzjybsng.supabase.co';
+const SUPABASE_ANON_KEY = 'COLE_AQUI_A_CHAVE_ANON_PUBLICA';
+
+let sb = null;
+let contexto = null;
+let talhoes = [];
+let linhasImportacao = [];
+let arquivoHash = '';
+
+const $ = id => document.getElementById(id);
+
+function status(mensagem, tipo='') {
+    const el = $('status');
+    el.textContent = mensagem;
+    el.className = 'status ' + tipo;
+}
+
+function normalizarTexto(v) {
+    return String(v ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toUpperCase()
+        .replace(/\s+/g, ' ');
+}
+
+function numero(v) {
+    if (v === null || v === undefined || String(v).trim() === '') return 0;
+    if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+
+    let s = String(v).trim().replace(/\s/g, '');
+    if (s.includes(',') && s.includes('.')) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+            s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+            s = s.replace(/,/g, '');
+        }
+    } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+    }
+
+    return Number(s);
+}
+
+function dataISO(v) {
+    if (v instanceof Date && !isNaN(v)) {
+        return v.toISOString().slice(0,10);
+    }
+
+    if (typeof v === 'number') {
+        const d = XLSX.SSF.parse_date_code(v);
+        if (!d) return '';
+        return [
+            String(d.y).padStart(4,'0'),
+            String(d.m).padStart(2,'0'),
+            String(d.d).padStart(2,'0')
+        ].join('-');
+    }
+
+    const s = String(v ?? '').trim();
+    if (!s) return '';
+
+    let m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+
+    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+
+    return '';
+}
+
+function uuidDeterministico(hex) {
+    let h = hex.slice(0,32).split('');
+    h[12] = '5';
+    h[16] = ((parseInt(h[16],16) & 3) | 8).toString(16);
+    const s = h.join('');
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20)}`;
+}
+
+async function hashArquivo(arrayBuffer) {
+    const dados = new Uint8Array(arrayBuffer);
+    const digest = await crypto.subtle.digest('SHA-256', dados);
+    return Array.from(new Uint8Array(digest))
+        .map(x => x.toString(16).padStart(2,'0')).join('');
+}
+
+async function identificarUsuario() {
+    if (!window.supabase) throw new Error('Biblioteca Supabase não carregada.');
+    if (SUPABASE_ANON_KEY.includes('COLE_AQUI')) {
+        throw new Error('Configure a chave pública do Supabase no início do arquivo importar.html.');
+    }
+
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
+    });
+
+    const {data:{session}, error} = await sb.auth.getSession();
+    if (error) throw error;
+    if (!session) throw new Error('Sessão não localizada. Faça login novamente.');
+
+    const whatsapp = (session.user.email || '')
+        .replace(/@app\.ndvi$/i,'')
+        .trim();
+
+    if (!whatsapp) throw new Error('Não foi possível identificar o usuário.');
+
+    const {data:u, error:eu} = await sb
+        .from('usuarios')
+        .select('cliente_id,nome')
+        .eq('whatsapp', whatsapp)
+        .maybeSingle();
+
+    if (eu) throw eu;
+
+    let clienteId = u?.cliente_id;
+    if (!clienteId) {
+        const {data:c, error:ec} = await sb
+            .from('clientes')
+            .select('id,nome')
+            .eq('whatsapp', whatsapp)
+            .maybeSingle();
+        if (ec) throw ec;
+        clienteId = c?.id;
+    }
+
+    if (!clienteId) throw new Error('Cliente não identificado para este usuário.');
+
+    const {data:cliente, error:ep} = await sb
+        .from('clientes')
+        .select('id,nome,mod_qualidade')
+        .eq('id', clienteId)
+        .single();
+
+    if (ep) throw ep;
+    if (cliente.mod_qualidade !== true) {
+        throw new Error('Módulo Qualidade Agrícola não habilitado para este cliente.');
+    }
+
+    contexto = {
+        cliente_id: cliente.id,
+        nome: cliente.nome || u?.nome || 'Cliente',
+        user_id: session.user.id
+    };
+
+    $('cliente').value = contexto.nome;
+
+    const {data:listaTalhoes, error:et} = await sb
+        .from('talhoes')
+        .select('id,codigo_bloco,codigo_talhao,nome_fazenda')
+        .eq('cliente_id', contexto.cliente_id);
+
+    if (et) throw et;
+    talhoes = listaTalhoes || [];
+
+    const {data:safras, error:es} = await sb
+        .from('safras')
+        .select('id,nome,data_inicio,data_fim')
+        .eq('cliente_id', contexto.cliente_id)
+        .order('data_inicio', {ascending:false});
+
+    if (es) throw es;
+
+    $('safra').innerHTML = '<option value="">Selecione a safra</option>' +
+        (safras || []).map(s =>
+            `<option value="${s.id}">${escapeHTML(s.nome)}</option>`
+        ).join('');
+}
+
+function escapeHTML(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+}
+
+function encontrarColuna(cabecalhos, nomes) {
+    for (const nome of nomes) {
+        const alvo = normalizarTexto(nome);
+        const achou = cabecalhos.find(c => normalizarTexto(c) === alvo);
+        if (achou !== undefined) return achou;
+    }
+    return null;
+}
+
+async function analisarArquivo() {
+    const file = $('arquivo').files[0];
+    const safraId = $('safra').value;
+
+    if (!file) throw new Error('Selecione uma planilha.');
+    if (!safraId) throw new Error('Selecione a safra da importação.');
+
+    status('Lendo e analisando a planilha...');
+    $('btn-analisar').disabled = true;
+
+    try {
+        const buffer = await file.arrayBuffer();
+        arquivoHash = await hashArquivo(buffer);
+
+        const workbook = XLSX.read(buffer, {type:'array', cellDates:true});
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const dados = XLSX.utils.sheet_to_json(sheet, {defval:'', raw:true});
+
+        if (!dados.length) throw new Error('A primeira aba da planilha está vazia.');
+
+        const cab = Object.keys(dados[0]);
+
+        const col = {
+            data: encontrarColuna(cab,['DATA']),
+            bloco: encontrarColuna(cab,['FAZENDA','BLOCO','BLOCO/CODIGO','BLOCO CODIGO']),
+            talhao: encontrarColuna(cab,['TALHAO','TALHÃO']),
+            porte: encontrarColuna(cab,['PORTE']),
+            turno: encontrarColuna(cab,['TURNO']),
+            colhedora: encontrarColuna(cab,['COLHEDORA']),
+            pisoteio: encontrarColuna(cab,['PISOTEIO']),
+            ponteiro: encontrarColuna(cab,['PONTEIRO']),
+            toco: encontrarColuna(cab,['TOCO']),
+            inteira: encontrarColuna(cab,['INTEIRA']),
+            tolete: encontrarColuna(cab,['TOLETE']),
+            pedaco: encontrarColuna(cab,['PEDACO','PEDAÇO']),
+            estilhaco: encontrarColuna(cab,['ESTILHACO','ESTILHAÇO']),
+            total: encontrarColuna(cab,['TOTAL TON. PERCA','TOTAL TON PERCA','TOTAL TON. PERDA','TOTAL TON PERDA'])
+        };
+
+        const obrigatorias = ['data','bloco','talhao','pisoteio','ponteiro','toco','inteira','tolete','pedaco','estilhaco','total'];
+        const faltantes = obrigatorias.filter(k => !col[k]);
+        if (faltantes.length) {
+            throw new Error('Colunas obrigatórias não encontradas: ' + faltantes.join(', '));
+        }
+
+        const mapaTalhoes = new Map();
+        talhoes.forEach(t => {
+            const chave = normalizarTexto(t.codigo_bloco) + '|' + normalizarTexto(t.codigo_talhao);
+            if (!mapaTalhoes.has(chave)) mapaTalhoes.set(chave, []);
+            mapaTalhoes.get(chave).push(t);
+        });
+
+        linhasImportacao = dados.map((r, index) => {
+            const linhaExcel = index + 2;
+            const data = dataISO(r[col.data]);
+            const bloco = String(r[col.bloco] ?? '').trim();
+            const codigoTalhao = String(r[col.talhao] ?? '').trim();
+
+            const chave = normalizarTexto(bloco) + '|' + normalizarTexto(codigoTalhao);
+            const encontrados = mapaTalhoes.get(chave) || [];
+
+            const valores = {
+                ponteiro_kg: numero(r[col.ponteiro]),
+                soqueira_kg: numero(r[col.toco]),
+                inteira_kg: numero(r[col.inteira]),
+                tolete_kg: numero(r[col.tolete]),
+                pedaco_kg: numero(r[col.pedaco]),
+                estilhaco_kg: numero(r[col.estilhaco]),
+                ruas_pisadas: numero(r[col.pisoteio]),
+                total_ton_perda: numero(r[col.total])
+            };
+
+            const erros = [];
+            if (!data) erros.push('Data inválida');
+            if (!bloco) erros.push('Bloco/Código vazio');
+            if (!codigoTalhao) erros.push('Talhão vazio');
+            if (encontrados.length === 0) erros.push('Talhão não localizado neste cliente');
+            if (encontrados.length > 1) erros.push('Mais de um talhão encontrado para Bloco + Talhão');
+
+            Object.entries(valores).forEach(([k,v]) => {
+                if (!Number.isFinite(v) || v < 0) erros.push('Valor inválido em ' + k);
+            });
+
+            if (!Number.isInteger(valores.ruas_pisadas) ||
+                valores.ruas_pisadas < 0 || valores.ruas_pisadas > 10) {
+                erros.push('Pisoteio deve ser um número inteiro entre 0 e 10');
+            }
+
+            const soma = valores.ponteiro_kg + valores.soqueira_kg +
+                valores.inteira_kg + valores.tolete_kg +
+                valores.pedaco_kg + valores.estilhaco_kg;
+
+            const divergencia = Math.abs(soma - valores.total_ton_perda) > 0.001;
+
+            return {
+                linha: linhaExcel,
+                data,
+                bloco,
+                codigo_talhao: codigoTalhao,
+                talhao_id: encontrados.length === 1 ? encontrados[0].id : null,
+                nome_fazenda: encontrados.length === 1 ? (encontrados[0].nome_fazenda || '') : '',
+                porte: col.porte ? String(r[col.porte] ?? '').trim() : '',
+                turno: col.turno ? String(r[col.turno] ?? '').trim() : '',
+                colhedora: col.colhedora ? String(r[col.colhedora] ?? '').trim() : '',
+                ...valores,
+                soma,
+                divergencia,
+                erros
+            };
+        });
+
+        mostrarPrevia();
+        status('Análise concluída. Confira os registros antes de importar.',
+            linhasImportacao.some(x => x.erros.length) ? 'warn' : 'ok');
+
+    } finally {
+        $('btn-analisar').disabled = false;
+    }
+}
+
+function mostrarPrevia() {
+    const validas = linhasImportacao.filter(x => !x.erros.length);
+    const erros = linhasImportacao.filter(x => x.erros.length);
+    const divergencias = linhasImportacao.filter(x => x.divergencia);
+
+    $('q-lidas').textContent = linhasImportacao.length;
+    $('q-validas').textContent = validas.length;
+    $('q-erros').textContent = erros.length;
+    $('q-divergencias').textContent = divergencias.length;
+
+    $('previa').innerHTML = linhasImportacao.map(x => {
+        const resultado = x.erros.length
+            ? `<span class="bad">${escapeHTML(x.erros.join('; '))}</span>`
+            : x.divergencia
+                ? '<span class="warning">Divergência na soma</span>'
+                : '<span class="good">OK</span>';
+
+        return `<tr>
+            <td>${x.linha}</td>
+            <td>${escapeHTML(x.data)}</td>
+            <td>${escapeHTML(x.bloco)}</td>
+            <td>${escapeHTML(x.codigo_talhao)}</td>
+            <td>${escapeHTML(x.porte)}</td>
+            <td>${escapeHTML(x.turno)}</td>
+            <td>${escapeHTML(x.colhedora)}</td>
+            <td>${x.ruas_pisadas}</td>
+            <td>${x.ponteiro_kg}</td>
+            <td>${x.soqueira_kg}</td>
+            <td>${x.inteira_kg}</td>
+            <td>${x.tolete_kg}</td>
+            <td>${x.pedaco_kg}</td>
+            <td>${x.estilhaco_kg}</td>
+            <td>${x.total_ton_perda}</td>
+            <td>${x.soma.toFixed(3)}</td>
+            <td>${resultado}</td>
+        </tr>`;
+    }).join('');
+
+    $('painel-previa').hidden = false;
+    $('btn-importar').disabled = validas.length === 0;
+}
+
+async function importar() {
+    const safraId = $('safra').value;
+    const validas = linhasImportacao.filter(x => !x.erros.length);
+
+    if (!safraId) throw new Error('Selecione a safra.');
+    if (!validas.length) throw new Error('Não há linhas válidas para importar.');
+
+    const divergencias = validas.filter(x => x.divergencia).length;
+    const confirmacao = confirm(
+        `Serão importadas ${validas.length} avaliações.\n` +
+        `${divergencias} linha(s) apresentam divergência entre a soma e o total informado.\n\n` +
+        'O total original da planilha será preservado. Deseja continuar?'
+    );
+
+    if (!confirmacao) return;
+
+    $('btn-importar').disabled = true;
+    status('Gravando avaliações no Supabase...');
+
+    const registros = [];
+
+    for (const x of validas) {
+        const identificador = [
+            contexto.cliente_id,
+            safraId,
+            arquivoHash,
+            x.linha
+        ].join('|');
+
+        const digest = await crypto.subtle.digest(
+            'SHA-256',
+            new TextEncoder().encode(identificador)
+        );
+
+        const hex = Array.from(new Uint8Array(digest))
+            .map(v => v.toString(16).padStart(2,'0')).join('');
+
+        registros.push({
+            local_id: uuidDeterministico(hex),
+            cliente_id: contexto.cliente_id,
+            talhao_id: x.talhao_id,
+            codigo_bloco: x.bloco,
+            codigo_talhao: x.codigo_talhao,
+            nome_fazenda: x.nome_fazenda,
+            data_avaliacao: x.data,
+            safra_id: safraId,
+            porte: x.porte || null,
+            turno: x.turno || null,
+            colhedora: x.colhedora || null,
+            area_amostrada_m2: 10,
+            ponteiro_kg: x.ponteiro_kg,
+            soqueira_kg: x.soqueira_kg,
+            inteira_kg: x.inteira_kg,
+            tolete_kg: x.tolete_kg,
+            pedaco_kg: x.pedaco_kg,
+            estilhaco_kg: x.estilhaco_kg,
+            ruas_avaliadas: 10,
+            ruas_pisadas: x.ruas_pisadas,
+            pisoteio_percentual: x.ruas_pisadas * 10,
+            total_ton_perda: x.total_ton_perda,
+            latitude: null,
+            longitude: null,
+            criado_por: contexto.user_id
+        });
+    }
+
+    // Envio em lotes para evitar requisições muito grandes.
+    for (let i = 0; i < registros.length; i += 100) {
+        const lote = registros.slice(i, i + 100);
+
+        const {error} = await sb
+            .from('avaliacoes_colheita')
+            .upsert(lote, {onConflict:'local_id'});
+
+        if (error) {
+            throw new Error(
+                `Falha no lote iniciado na avaliação ${i + 1}: ${error.message}`
+            );
+        }
+    }
+
+    status(
+        `Importação concluída: ${registros.length} avaliações gravadas. ` +
+        'Os registros históricos foram salvos sem coordenadas GPS.',
+        'ok'
+    );
+
+    $('btn-importar').disabled = true;
+}
+
+$('btn-analisar').addEventListener('click', () => {
+    analisarArquivo().catch(e => {
+        console.error(e);
+        status(e.message || String(e), 'error');
+    });
+});
+
+$('btn-importar').addEventListener('click', () => {
+    importar().catch(e => {
+        console.error(e);
+        status(e.message || String(e), 'error');
+        $('btn-importar').disabled = false;
+    });
+});
+
+$('btn-cancelar').addEventListener('click', () => {
+    linhasImportacao = [];
+    $('painel-previa').hidden = true;
+    $('arquivo').value = '';
+    status('Análise cancelada. Nenhum registro foi importado.');
+});
+
+identificarUsuario().then(() => {
+    status('Acesso autorizado. Selecione a safra e a planilha.');
+}).catch(e => {
+    console.error(e);
+    status(e.message || String(e), 'error');
+});
+
+})();
+</script>
+</body>
+</html>
