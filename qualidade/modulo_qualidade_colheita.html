@@ -4,153 +4,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <title>Agro Intelligence | Qualidade da Colheita</title>
-
 <link rel="stylesheet" href="plantio/plantio.css">
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-.ai-module {
-    max-width: 1100px;
-    margin: auto;
-    padding: 28px 20px;
-}
-
-.ai-top {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    margin: 15px 0 30px;
-}
-
-.ai-top img {
-    width: 48px;
-    height: 48px;
-    object-fit: contain;
-}
-
-.ai-top a {
-    color: inherit;
-    text-decoration: none;
-}
-
-.ai-top strong {
-    font-size: 1.35rem;
-}
-
-.ai-intro {
-    text-align: center;
-    margin-bottom: 28px;
-}
-
-.ai-intro h1 {
-    margin: 8px 0;
-}
-
-.ai-intro p {
-    opacity: .8;
-}
-
-.ai-menu {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 15px;
-}
-
-.ai-menu .navcard {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    padding: 22px;
-    min-height: 95px;
-    border-radius: 14px;
-    border: 1px solid rgba(120,150,130,.28);
-    background: rgba(20,35,28,.48);
-    color: inherit;
-    text-decoration: none;
-}
-
-.ai-menu .navcard:hover {
-    border-color: #36b878;
-}
-
-.ai-menu .navcard span {
-    opacity: .8;
-}
-
-.ai-menu .navcard.blocked {
-    opacity: .4;
-    pointer-events: none;
-    filter: grayscale(1);
-}
-
-.ai-status {
-    text-align: center;
-    margin: 18px auto;
-    padding: 12px;
-}
-
-.ai-status.error {
-    color: #ffb4a9;
-    background: rgba(150,30,30,.16);
-    border-radius: 10px;
-}
-
-.ai-back {
-    display: block;
-    text-align: center;
-    margin: 28px 0;
-    color: inherit;
-    text-decoration: none;
-}
+.ai-module{max-width:1100px;margin:auto;padding:28px 20px}
+.ai-top{display:flex;justify-content:center;align-items:center;gap:12px;margin:15px 0 30px}
+.ai-top img{width:48px;height:48px;object-fit:contain}
+.ai-top a{color:inherit;text-decoration:none}
+.ai-top strong{font-size:1.35rem}
+.ai-intro{text-align:center;margin-bottom:28px}
+.ai-intro h1{margin:8px 0}
+.ai-intro p{opacity:.8}
+.ai-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.ai-menu .navcard{display:flex;flex-direction:column;gap:9px;padding:22px;min-height:95px;border-radius:14px;border:1px solid rgba(120,150,130,.28);background:rgba(20,35,28,.48);color:inherit;text-decoration:none}
+.ai-menu .navcard:hover{border-color:#36b878}
+.ai-menu .navcard span{opacity:.8}
+.ai-menu .navcard.blocked{opacity:.4;pointer-events:none;filter:grayscale(1)}
+.ai-status{text-align:center;margin:18px auto;padding:12px}
+.ai-status.error{color:#ffb4a9;background:rgba(150,30,30,.16);border-radius:10px}
+.ai-back{display:block;text-align:center;margin:28px 0;color:inherit;text-decoration:none}
 </style>
 </head>
 
 <body>
-
 <main class="ai-module">
-
     <header class="ai-top">
-
         <a href="index.html">
-            <img
-                src="../assets/logo/logo.png"
-                alt="Agro Intelligence"
-                onerror="this.style.display='none'"
-            >
+            <img src="../assets/logo/logo.png" alt="Agro Intelligence"
+                 onerror="this.style.display='none'">
         </a>
-
-        <a href="index.html">
-            <strong>AGRO INTELLIGENCE</strong>
-        </a>
-
+        <a href="index.html"><strong>AGRO INTELLIGENCE</strong></a>
     </header>
 
     <section class="ai-intro">
-
         <div class="eyebrow">QUALIDADE AGRÍCOLA</div>
-
         <h1>Qualidade da Colheita</h1>
-
-        <p>
-            Acompanhamento dos indicadores e avaliações
-            de qualidade da colheita.
-        </p>
-
+        <p>Acompanhamento dos indicadores e avaliações de qualidade da colheita.</p>
     </section>
 
-    <div id="statusAcesso" class="ai-status">
-        Validando acesso...
-    </div>
+    <div id="statusAcesso" class="ai-status">Validando acesso...</div>
 
     <section class="ai-menu" id="menuModulo">
-
         <a class="navcard" href="colheita/lancamentos.html">
             <strong>Lançamentos</strong>
-            <span>Registrar novas avaliações.</span>
+            <span>Registrar novas avaliações com GPS.</span>
+        </a>
+
+        <a class="navcard" href="colheita/importar.html">
+            <strong>Importar avaliações</strong>
+            <span>Importar avaliações históricas por Excel ou CSV.</span>
         </a>
 
         <a class="navcard" href="colheita/resumo.html">
@@ -172,151 +76,111 @@
             <strong>Mapa de calor</strong>
             <span>Visualizar espacialmente as avaliações.</span>
         </a>
-
     </section>
 
-    <a class="ai-back" href="index.html">
-        ← Voltar à seleção de módulos
-    </a>
-
+    <a class="ai-back" href="index.html">← Voltar à seleção de módulos</a>
 </main>
 
 <script>
 (() => {
+'use strict';
 
-    const SUPABASE_URL =
-        "https://keiydgyountsuzjybsng.supabase.co";
+const SUPABASE_URL = 'https://keiydgyountsuzjybsng.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
 
-    const SUPABASE_ANON_KEY =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg";
+const statusEl = document.getElementById('statusAcesso');
+const cards = [...document.querySelectorAll('#menuModulo .navcard')];
 
-    const statusEl = document.getElementById("statusAcesso");
+function bloquear(mensagem) {
+    statusEl.textContent = mensagem;
+    statusEl.classList.add('error');
+    cards.forEach(card => card.classList.add('blocked'));
+}
 
-    const cards = [
-        ...document.querySelectorAll("#menuModulo .navcard")
-    ];
-
-    function bloquear(mensagem) {
-
-        statusEl.textContent = mensagem;
-
-        statusEl.classList.add("error");
-
-        cards.forEach(card => {
-            card.classList.add("blocked");
-        });
-
-    }
-
-    async function validarAcesso() {
-
-        try {
-
-            const client = window.supabase.createClient(
-                SUPABASE_URL,
-                SUPABASE_ANON_KEY
-            );
-
-            const {
-                data: sessionData,
-                error: sessionError
-            } = await client.auth.getSession();
-
-            if (sessionError) throw sessionError;
-
-            const user = sessionData?.session?.user;
-
-            if (!user) {
-                bloquear("Sua sessão não foi localizada. Faça login novamente.");
-                return;
-            }
-
-            let whatsapp = (user.email || "")
-                .replace(/@app\.ndvi$/i, "")
-                .replace(/\D/g, "");
-
-            if (!whatsapp) {
-                bloquear("Não foi possível identificar o usuário.");
-                return;
-            }
-
-            let clienteId = null;
-
-            const {
-                data: usuario,
-                error: usuarioError
-            } = await client
-                .from("usuarios")
-                .select("cliente_id")
-                .eq("whatsapp", whatsapp)
-                .maybeSingle();
-
-            if (usuarioError) throw usuarioError;
-
-            clienteId = usuario?.cliente_id || null;
-
-            if (!clienteId) {
-
-                const {
-                    data: clienteDireto,
-                    error: clienteError
-                } = await client
-                    .from("clientes")
-                    .select("id")
-                    .eq("whatsapp", whatsapp)
-                    .maybeSingle();
-
-                if (clienteError) throw clienteError;
-
-                clienteId = clienteDireto?.id || null;
-
-            }
-
-            if (!clienteId) {
-                bloquear("Não foi possível localizar o cliente vinculado ao usuário.");
-                return;
-            }
-
-            const {
-                data: cliente,
-                error: permissaoError
-            } = await client
-                .from("clientes")
-                .select("id, mod_qualidade")
-                .eq("id", clienteId)
-                .maybeSingle();
-
-            if (permissaoError) throw permissaoError;
-
-            if (!cliente || cliente.mod_qualidade !== true) {
-                bloquear("O módulo Qualidade Agrícola não está habilitado para este cliente.");
-                return;
-            }
-
-            statusEl.textContent = "Acesso autorizado.";
-
-            statusEl.classList.remove("error");
-
-            cards.forEach(card => {
-                card.classList.remove("blocked");
-            });
-
-        } catch (error) {
-
-            console.error("Erro na validação da Colheita:", error);
-
-            bloquear(
-                "Não foi possível validar o acesso. Atualize a página ou entre novamente no sistema."
-            );
-
+async function validarAcesso() {
+    try {
+        if (SUPABASE_ANON_KEY.includes('COLE_AQUI')) {
+            throw new Error('Configure a chave pública do Supabase neste arquivo.');
         }
 
+        const client = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_ANON_KEY
+        );
+
+        const {data:sessionData,error:sessionError} =
+            await client.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        const user = sessionData?.session?.user;
+
+        if (!user) {
+            bloquear('Sua sessão não foi localizada. Faça login novamente.');
+            return;
+        }
+
+        const whatsapp = (user.email || '')
+            .replace(/@app\.ndvi$/i,'')
+            .replace(/\D/g,'');
+
+        if (!whatsapp) {
+            bloquear('Não foi possível identificar o usuário.');
+            return;
+        }
+
+        const {data:usuario,error:usuarioError} = await client
+            .from('usuarios')
+            .select('cliente_id')
+            .eq('whatsapp',whatsapp)
+            .maybeSingle();
+
+        if (usuarioError) throw usuarioError;
+
+        let clienteId = usuario?.cliente_id || null;
+
+        if (!clienteId) {
+            const {data:clienteDireto,error:clienteError} = await client
+                .from('clientes')
+                .select('id')
+                .eq('whatsapp',whatsapp)
+                .maybeSingle();
+
+            if (clienteError) throw clienteError;
+            clienteId = clienteDireto?.id || null;
+        }
+
+        if (!clienteId) {
+            bloquear('Não foi possível localizar o cliente vinculado ao usuário.');
+            return;
+        }
+
+        const {data:cliente,error:permissaoError} = await client
+            .from('clientes')
+            .select('id,mod_qualidade')
+            .eq('id',clienteId)
+            .maybeSingle();
+
+        if (permissaoError) throw permissaoError;
+
+        if (!cliente || cliente.mod_qualidade !== true) {
+            bloquear('O módulo Qualidade Agrícola não está habilitado para este cliente.');
+            return;
+        }
+
+        statusEl.textContent = 'Acesso autorizado.';
+        statusEl.classList.remove('error');
+        cards.forEach(card => card.classList.remove('blocked'));
+
+    } catch (error) {
+        console.error('Erro na validação da Colheita:',error);
+        bloquear(error.message ||
+            'Não foi possível validar o acesso. Entre novamente no sistema.');
     }
+}
 
-    validarAcesso();
-
+validarAcesso();
 })();
 </script>
-
 </body>
 </html>
