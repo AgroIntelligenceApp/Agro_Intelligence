@@ -7,7 +7,6 @@
 <title>Agro Intelligence | Qualidade da Colheita</title>
 <link rel="stylesheet" href="plantio/plantio.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 .ai-module{max-width:1100px;margin:auto;padding:28px 20px}
 .ai-top{display:flex;justify-content:center;align-items:center;gap:12px;margin:15px 0 30px}
@@ -27,13 +26,11 @@
 .ai-back{display:block;text-align:center;margin:28px 0;color:inherit;text-decoration:none}
 </style>
 </head>
-
 <body>
 <main class="ai-module">
     <header class="ai-top">
         <a href="index.html">
-            <img src="../assets/logo/logo.png" alt="Agro Intelligence"
-                 onerror="this.style.display='none'">
+            <img src="../assets/logo/logo.png" alt="Agro Intelligence" onerror="this.style.display='none'">
         </a>
         <a href="index.html"><strong>AGRO INTELLIGENCE</strong></a>
     </header>
@@ -51,27 +48,18 @@
             <strong>Lançamentos</strong>
             <span>Registrar novas avaliações com GPS.</span>
         </a>
-
-        <a class="navcard" href="colheita/importar.html">
-            <strong>Importar avaliações</strong>
-            <span>Importar avaliações históricas por Excel ou CSV.</span>
-        </a>
-
         <a class="navcard" href="colheita/resumo.html">
             <strong>Resumo</strong>
             <span>Consultar os dados consolidados.</span>
         </a>
-
         <a class="navcard" href="colheita/relatorios.html">
             <strong>Relatórios</strong>
             <span>Visualizar e exportar resultados.</span>
         </a>
-
         <a class="navcard" href="colheita/configurar_faixas.html">
             <strong>Configurar faixas</strong>
             <span>Definir os parâmetros de qualidade.</span>
         </a>
-
         <a class="navcard" href="colheita/mapa_calor.html">
             <strong>Mapa de calor</strong>
             <span>Visualizar espacialmente as avaliações.</span>
@@ -86,8 +74,7 @@
 'use strict';
 
 const SUPABASE_URL = 'https://keiydgyountsuzjybsng.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
-
+const SUPABASE_ANON_KEY = 'COLE_AQUI_SUA_CHAVE_PUBLICA';
 const statusEl = document.getElementById('statusAcesso');
 const cards = [...document.querySelectorAll('#menuModulo .navcard')];
 
@@ -103,26 +90,18 @@ async function validarAcesso() {
             throw new Error('Configure a chave pública do Supabase neste arquivo.');
         }
 
-        const client = window.supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_ANON_KEY
-        );
-
-        const {data:sessionData,error:sessionError} =
-            await client.auth.getSession();
+        const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const {data:sessionData,error:sessionError} = await client.auth.getSession();
 
         if (sessionError) throw sessionError;
 
         const user = sessionData?.session?.user;
-
         if (!user) {
             bloquear('Sua sessão não foi localizada. Faça login novamente.');
             return;
         }
 
-        const whatsapp = (user.email || '')
-            .replace(/@app\.ndvi$/i,'')
-            .replace(/\D/g,'');
+        const whatsapp = (user.email || '').replace(/@app\.ndvi$/i,'').replace(/\D/g,'');
 
         if (!whatsapp) {
             bloquear('Não foi possível identificar o usuário.');
@@ -174,8 +153,7 @@ async function validarAcesso() {
 
     } catch (error) {
         console.error('Erro na validação da Colheita:',error);
-        bloquear(error.message ||
-            'Não foi possível validar o acesso. Entre novamente no sistema.');
+        bloquear(error.message || 'Não foi possível validar o acesso. Entre novamente no sistema.');
     }
 }
 
