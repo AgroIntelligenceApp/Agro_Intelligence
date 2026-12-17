@@ -1095,12 +1095,90 @@ window.PlantioAI = {
             };
         }
 
-        const registros = await rows();
+        // Sem conexão, o mapa utiliza os registros locais disponíveis.
+        if (!sb || !navigator.onLine) {
+            const locais = (await all()).filter(x =>
+                x?.local_id &&
+                x.cliente_id === ctx.cliente_id
+            );
 
-        return {
-            pronto: true,
-            registros: registros
-        };
+            return {
+                pronto: true,
+                registros: locais
+            };
+        }
+
+        try {
+            // Com internet, o Supabase é a fonte oficial dos registros.
+            let registros = [];
+            const tamanhoPagina = 1000;
+
+            for (let inicio = 0; ; inicio += tamanhoPagina) {
+                const fim = inicio + tamanhoPagina - 1;
+
+                const { data, error } = await sb
+                    .from('avaliacoes_plantio')
+                    .select('*')
+                    .eq('cliente_id', ctx.cliente_id)
+                    .order('data_avaliacao', {
+                        ascending:false
+                    })
+                    .range(inicio, fim);
+
+                if (error) {
+                    throw error;
+                }
+
+                registros = registros.concat(data || []);
+
+                if (!data || data.length < tamanhoPagina) {
+                    break;
+                }
+            }
+
+            // Acrescenta apenas avaliações locais ainda não sincronizadas.
+            const locais = await all();
+
+            const pendentes = locais.filter(x =>
+                x?.local_id &&
+                x.cliente_id === ctx.cliente_id &&
+                x.__pending === true
+            );
+
+            const chavesRemotas = new Set(
+                registros
+                    .map(x => x.local_id || x.id)
+                    .filter(Boolean)
+                    .map(String)
+            );
+
+            pendentes.forEach(x => {
+                const chave = x.local_id || x.id;
+
+                if (!chave || !chavesRemotas.has(String(chave))) {
+                    registros.push(x);
+                }
+            });
+
+            return {
+                pronto: true,
+                registros: registros
+            };
+
+        } catch (erro) {
+            console.error(
+                'Erro ao buscar avaliações atuais para o mapa:',
+                erro
+            );
+
+            // Não usar registros locais sincronizados como alternativa:
+            // isso poderia trazer de volta avaliações excluídas do banco.
+            return {
+                pronto: false,
+                registros: [],
+                erro: erro.message || String(erro)
+            };
+        }
     }
 };
 
