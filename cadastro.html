@@ -219,9 +219,14 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div class="card-status">Disponível</div>
                 <button id="btn-plantio" class="btn btn-primary full" type="button" style="margin-top:13px">Importar Plantio</button>
             </article>
-            <article class="module-card disabled">
-                <div><div class="module-icon">🚜</div><h3>Qualidade — Colheita</h3><p>Importação de avaliações de colheita, componentes de amostra e pisoteio.</p></div>
-                <div class="card-status">Em desenvolvimento</div>
+            <article class="module-card" id="card-colheita">
+                <div>
+                    <div class="module-icon">🚜</div>
+                    <h3>Qualidade — Colheita</h3>
+                    <p>Importação de avaliações de colheita, componentes de amostra e pisoteio.</p>
+                </div>
+                <div class="card-status">Disponível</div>
+                <button id="btn-colheita" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar Colheita</button>
             </article>
             <article class="module-card disabled">
                 <div><div class="module-icon">🐛</div><h3>Monitoramento de Pragas</h3><p>Importação conforme os modelos específicos de cada praga cadastrada no sistema.</p></div>
@@ -279,6 +284,45 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
             </div>
         </div>
         <div id="resultado-kml" class="status"></div>
+    </section>
+
+    <section id="area-colheita" class="panel import-area" style="display:none">
+        <div class="section-title">
+            <div><div class="eyebrow">Importação histórica</div><h2>Qualidade — Colheita</h2></div>
+            <button id="btn-fechar-colheita" class="btn btn-secondary" type="button">Fechar</button>
+        </div>
+        <p class="panel-description">Use a planilha oficial de colheita (aba DIGITA). Colunas: DATA, FAZENDA, TALHÃO, PORTE, TURNO, COLHEDORA, PISOTEIO (ruas pisadas de 10), PONTEIRO, TOCO (soqueira), INTEIRA, TOLETE, PEDAÇO, ESTILHAÇO e TOTAL TON. PERCA.</p>
+        <div class="dropzone">
+            <strong>Selecione a planilha de colheita</strong>
+            <p>Formatos aceitos: XLSX, XLS e CSV.</p>
+            <input id="arquivo-colheita" type="file" accept=".xlsx,.xls,.csv">
+            <div id="nome-arquivo-colheita" class="file-name">Nenhum arquivo selecionado.</div>
+        </div>
+        <div class="toolbar">
+            <button id="btn-colheita-analisar" class="btn btn-primary" type="button">Analisar planilha</button>
+            <button id="btn-colheita-limpar" class="btn btn-secondary" type="button">Limpar</button>
+        </div>
+        <div id="status-colheita" class="status"></div>
+
+        <div id="area-colheita-previa" class="hidden">
+            <div class="section-title" style="margin-top:25px"><h2>Conferência dos dados</h2></div>
+            <div id="resumo-colheita" class="summary"></div>
+            <p class="small">Linhas com erro não são gravadas (talhão não cadastrado, data ou pisoteio inválidos). Corrija a planilha e analise de novo para incluí-las.</p>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr>
+                        <th>Linha</th><th>Data</th><th>Fazenda</th><th>Talhão</th><th>Turno</th><th>Colhedora</th>
+                        <th>Soqueira</th><th>Ponteiro</th><th>Inteira</th><th>Tolete</th><th>Pedaço</th><th>Estilhaço</th>
+                        <th>Total (t/ha)</th><th>Ruas</th><th>Situação</th><th>Observação</th>
+                    </tr></thead>
+                    <tbody id="corpo-colheita"></tbody>
+                </table>
+            </div>
+            <div class="toolbar" style="margin-top:20px">
+                <button id="btn-colheita-confirmar" class="btn btn-primary" type="button" disabled>Confirmar importação</button>
+            </div>
+        </div>
+        <div id="resultado-colheita" class="status"></div>
     </section>
 
     <section id="area-plantio" class="panel import-area">
@@ -1151,6 +1195,229 @@ $('arquivo-kml').addEventListener('change',()=>{$('nome-arquivo-kml').textConten
 $('corpo-kml').addEventListener('change',marcarKml);
 $('corpo-kml').addEventListener('input',marcarKml);
 $('cliente').addEventListener('change',()=>{$('btn-kml').disabled=!$('cliente').value;fecharKml();});
+
+/* COLHEITA:INICIO — funções puras (leitura, validação e identificação), testadas offline */
+const COLH_CAMPOS={
+    data:['DATA'], fazenda:['FAZENDA'], talhao:['TALHAO'], porte:['PORTE'], turno:['TURNO'], colhedora:['COLHEDORA'],
+    pisoteio:['PISOTEIO'], ponteiro:['PONTEIRO'], soqueira:['TOCO','SOQUEIRA'], inteira:['INTEIRA'], tolete:['TOLETE'],
+    pedaco:['PEDACO'], estilhaco:['ESTILHACO'], total:['TOTALTONPERCA','TOTALTONPERDA','TOTAL']
+};
+const COLH_OBRIGATORIOS=['data','fazenda','talhao'];
+const COLH_MATERIAIS=['ponteiro','soqueira','inteira','tolete','pedaco','estilhaco'];
+function colhNormalizar(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function colhMapearCabecalho(cabecalhos){
+    const normalizados=cabecalhos.map(colhNormalizar);
+    const mapa={};
+    for(const [campo,aliases] of Object.entries(COLH_CAMPOS)){
+        const i=normalizados.findIndex(h=>aliases.includes(h));
+        if(i>=0) mapa[campo]=i;
+    }
+    const faltando=COLH_OBRIGATORIOS.filter(c=>mapa[c]===undefined);
+    return {mapa,faltando};
+}
+function colhData(v){
+    if(Object.prototype.toString.call(v)==='[object Date]'&&!isNaN(v)) return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
+    if(typeof v==='number'&&v>20000&&v<80000){
+        return new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000).toISOString().slice(0,10);
+    }
+    const s=String(v??'').trim();
+    let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if(m) return colhValidarIso(`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`);
+    m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(m) return colhValidarIso(m[0]);
+    return null;
+}
+function colhValidarIso(iso){
+    const d=new Date(iso+'T00:00:00Z');
+    return !isNaN(d)&&d.toISOString().slice(0,10)===iso?iso:null;
+}
+/* Retorna null se vazio, NaN se inválido, número caso contrário. Aceita vírgula decimal. */
+function colhNumero(v){
+    if(v===null||v===undefined||String(v).trim()==='') return null;
+    if(typeof v==='number') return v;
+    const s=String(v).trim().replace(/\s/g,'').replace(',','.');
+    return /^-?\d+(\.\d+)?$/.test(s)?Number(s):NaN;
+}
+function colhTexto(v){
+    if(v===null||v===undefined) return null;
+    const s=String(v).trim();
+    return s===''?null:s;
+}
+function colhCodigo(v){
+    if(v===null||v===undefined) return '';
+    if(typeof v==='number') return String(Math.round(v));
+    return String(v).trim().replace(/\s+/g,'');
+}
+/* linhas: matriz (sem cabeçalho). talhoes: Map 'BLOCO-TALHAO' -> id */
+function colhAnalisar(linhas,mapa,talhoes){
+    return linhas.map((r,i)=>{
+        if(!r||r.every(v=>v===null||v===undefined||String(v).trim()==='')) return null;
+        const g=c=>mapa[c]===undefined?null:r[mapa[c]];
+        const erros=[], obs=[];
+        const data=colhData(g('data'));
+        if(!data) erros.push('Data inválida');
+        const bloco=colhCodigo(g('fazenda')), talhao=colhCodigo(g('talhao'));
+        if(!bloco||!talhao) erros.push('Fazenda ou talhão em branco');
+        const chave=`${bloco.toUpperCase()}-${talhao.toUpperCase()}`;
+        if(bloco&&talhao&&!talhoes.has(chave)) erros.push(`Talhão ${bloco}-${talhao} não cadastrado: linha excluída da importação`);
+        const mat={};
+        COLH_MATERIAIS.forEach(k=>{
+            const v=colhNumero(g(k));
+            if(v===null) mat[k]=0;
+            else if(Number.isNaN(v)||v<0) erros.push(`${k} inválido`);
+            else mat[k]=v;
+        });
+        const somaMat=COLH_MATERIAIS.reduce((a,k)=>a+mat[k],0);
+        let total=colhNumero(g('total'));
+        if(total===null){ total=somaMat; }
+        else if(Number.isNaN(total)||total<0) erros.push('Total inválido');
+        else if(Math.abs(total-somaMat)>0.01) obs.push(`Total da planilha (${total}) difere da soma dos materiais (${somaMat.toFixed(3)}); será gravado o total da planilha.`);
+        let ruas=colhNumero(g('pisoteio'));
+        if(ruas===null) ruas=0;   // decisão: pisoteio vazio na planilha é gravado como 0
+        else if(Number.isNaN(ruas)||!Number.isInteger(ruas)||ruas<0||ruas>10) erros.push('Pisoteio deve ser de 0 a 10 ruas');
+        return {
+            linha:i+2, situacao:erros.length?'erro':'ok', erros, observacoes:obs,
+            data, bloco, talhao, porte:colhTexto(g('porte')), turno:colhTexto(g('turno')), colhedora:colhTexto(g('colhedora')),
+            ponteiro:mat.ponteiro, soqueira:mat.soqueira, inteira:mat.inteira, tolete:mat.tolete, pedaco:mat.pedaco, estilhaco:mat.estilhaco,
+            total, ruas
+        };
+    }).filter(Boolean);
+}
+/* Identificador estável por conteúdo: reimportar a mesma planilha não duplica registros */
+async function colhIdentificar(linhas,clienteId,safraId){
+    const vistos=new Map();
+    for(const l of linhas){
+        const base=[clienteId,safraId,l.data,l.bloco,l.talhao,l.turno||'',l.colhedora||'',l.total,l.ruas].join('|');
+        const n=(vistos.get(base)||0)+1; vistos.set(base,n);
+        const bytes=new TextEncoder().encode(base+'#'+n);
+        const buf=await crypto.subtle.digest('SHA-256',bytes);
+        const h=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
+        l.local_id=`${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20,32)}`;
+    }
+    return linhas;
+}
+function colhParaPayload(l){
+    return {local_id:l.local_id,codigo_bloco:l.bloco,codigo_talhao:l.talhao,data_avaliacao:l.data,
+        porte:l.porte,turno:l.turno,colhedora:l.colhedora,
+        ponteiro_kg:l.ponteiro,soqueira_kg:l.soqueira,inteira_kg:l.inteira,tolete_kg:l.tolete,
+        pedaco_kg:l.pedaco,estilhaco_kg:l.estilhaco,total_ton_perda:l.total,ruas_pisadas:l.ruas};
+}
+/* COLHEITA:FIM */
+
+let colhLinhas=[], colhClienteId=null, colhSafraId=null;
+function abrirColheita(){
+    if(!clienteSelecionado||!safraSelecionada){alert('Selecione o cliente e a safra antes de continuar.');return;}
+    $('area-colheita').style.display='block';
+    $('area-colheita').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function fecharColheita(){
+    $('area-colheita').style.display='none';
+    limparColheita();
+}
+function limparColheita(){
+    colhLinhas=[];colhClienteId=null;colhSafraId=null;
+    $('arquivo-colheita').value='';
+    $('nome-arquivo-colheita').textContent='Nenhum arquivo selecionado.';
+    $('area-colheita-previa').classList.add('hidden');
+    $('corpo-colheita').innerHTML='';
+    $('btn-colheita-confirmar').disabled=true;
+    $('status-colheita').className='status';$('status-colheita').textContent='';
+    $('resultado-colheita').className='status';$('resultado-colheita').textContent='';
+}
+async function lerPlanilhaColheita(arquivo){
+    const buffer=await arquivo.arrayBuffer();
+    const wb=XLSX.read(buffer,{cellDates:true,type:'array'});
+    const nome=wb.SheetNames.find(n=>/digita/i.test(n))||wb.SheetNames[0];
+    return XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:null});
+}
+async function analisarColheita(){
+    const arquivo=$('arquivo-colheita').files[0];
+    if(!clienteSelecionado||!safraSelecionada) return mensagem($('status-colheita'),'Selecione o cliente e a safra.','error');
+    if(!arquivo) return mensagem($('status-colheita'),'Selecione a planilha de colheita.','error');
+    try{
+        mensagem($('status-colheita'),'Lendo a planilha e conferindo os talhões…','info');
+        $('nome-arquivo-colheita').textContent=arquivo.name;
+        const matriz=await lerPlanilhaColheita(arquivo);
+        if(!matriz.length) throw new Error('A planilha está vazia.');
+        const {mapa,faltando}=colhMapearCabecalho(matriz[0]);
+        if(faltando.length) throw new Error('Colunas obrigatórias não encontradas: '+faltando.map(c=>({data:'DATA',fazenda:'FAZENDA',talhao:'TALHÃO'})[c]).join(', ')+'. Use a planilha de colheita oficial.');
+        const talhoes=new Map([...(await carregarTalhoesParaKml())].map(([k])=>[k.toUpperCase().replace(/\s+/g,''),true]));
+        const linhas=colhAnalisar(matriz.slice(1),mapa,talhoes);
+        if(!linhas.length) throw new Error('Nenhuma linha com dados encontrada.');
+        colhLinhas=linhas;
+        colhClienteId=clienteSelecionado; colhSafraId=safraSelecionada;
+        renderizarColheita();
+        const erros=linhas.filter(l=>l.situacao==='erro').length;
+        mensagem($('status-colheita'),erros?`Planilha analisada. ${erros} linha(s) com erro não serão gravadas.`:'Planilha analisada. Confira antes de confirmar.',erros?'warn':'ok');
+    }catch(e){
+        colhLinhas=[];
+        $('area-colheita-previa').classList.add('hidden');
+        mensagem($('status-colheita'),e.message||String(e),'error');
+    }
+}
+function renderizarColheita(){
+    const ok=colhLinhas.filter(l=>l.situacao==='ok');
+    const erros=colhLinhas.filter(l=>l.situacao==='erro');
+    $('resumo-colheita').innerHTML=
+        `<div class="summary-item"><span>Prontas</span><strong>${ok.length}</strong></div>`+
+        `<div class="summary-item"><span>Com erro (não gravadas)</span><strong class="bad">${erros.length}</strong></div>`+
+        '';
+    $('corpo-colheita').innerHTML=colhLinhas.map(l=>{
+        const f=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
+        const cls=l.situacao==='erro'?'bad':'';
+        const motivo=[...l.erros,...l.observacoes].join(' ');
+        return `<tr class="${l.situacao==='erro'?'off':''}">`+
+            `<td>${l.linha}</td><td>${escapar(l.data||'—')}</td><td>${escapar(l.bloco)}</td><td>${escapar(l.talhao)}</td>`+
+            `<td>${escapar(l.turno||'—')}</td><td>${escapar(l.colhedora||'—')}</td>`+
+            `<td>${f(l.soqueira)}</td><td>${f(l.ponteiro)}</td><td>${f(l.inteira)}</td><td>${f(l.tolete)}</td><td>${f(l.pedaco)}</td><td>${f(l.estilhaco)}</td>`+
+            `<td>${f(l.total)}</td><td>${l.ruas}</td>`+
+            `<td class="${cls}">${l.situacao==='erro'?'Erro':'OK'}</td><td class="small">${escapar(motivo)}</td></tr>`;
+    }).join('')||'<tr><td colspan="16">Nenhuma linha.</td></tr>';
+    $('area-colheita-previa').classList.remove('hidden');
+    const prontas=ok.length;
+    $('btn-colheita-confirmar').disabled=!prontas;
+    $('btn-colheita-confirmar').textContent=prontas?`Confirmar importação (${prontas} avaliações)`:'Confirmar importação';
+}
+async function confirmarColheita(){
+    if(colhClienteId!==clienteSelecionado||colhSafraId!==safraSelecionada){
+        return mensagem($('resultado-colheita'),'Cliente ou safra mudou depois da análise. Analise a planilha novamente.','error');
+    }
+    const prontas=colhLinhas.filter(l=>l.situacao==='ok');
+    if(!prontas.length) return;
+    const erros=colhLinhas.length-prontas.length;
+    if(!confirm(`Confirma a importação de ${prontas.length} avaliações de colheita?\n\nCliente: ${$('cliente').selectedOptions[0].text}\nSafra: ${$('safra').selectedOptions[0].text}\n\n${erros?erros+' linha(s) com erro NÃO serão gravadas.\n':''}Avaliações já importadas não serão duplicadas.`)) return;
+
+    const botao=$('btn-colheita-confirmar'); botao.disabled=true;
+    const TAM=100; let inseridos=0, duplicados=0; const falhas=[];
+    try{
+        const lista=await colhIdentificar(prontas.map(l=>({...l})),clienteSelecionado,safraSelecionada);
+        for(let i=0;i<lista.length;i+=TAM){
+            const lote=lista.slice(i,i+TAM).map(colhParaPayload);
+            botao.textContent=`Gravando ${Math.min(i+TAM,lista.length)} de ${lista.length}…`;
+            const {data,error}=await sb.rpc('agro_importar_avaliacoes_colheita',{
+                p_cliente_id:clienteSelecionado,p_safra_id:safraSelecionada,p_linhas:lote});
+            if(error) throw error;
+            inseridos+=data?.inseridos||0; duplicados+=data?.duplicados||0;
+        }
+    }catch(e){ falhas.push(e.message||String(e)); }
+    botao.textContent='Confirmar importação';
+    const r=$('resultado-colheita');
+    if(falhas.length){
+        mensagem(r,`Importação interrompida após ${inseridos} gravadas. Motivo: ${falhas[0]}. Nada além do que já foi gravado foi alterado; é seguro reenviar.`,'error');
+    }else{
+        mensagem(r,`Importação concluída: ${inseridos} avaliação(ões) gravada(s)${duplicados?`, ${duplicados} já existiam e foram ignoradas`:''}.`,'ok');
+    }
+    botao.disabled=false;
+}
+$('btn-colheita').addEventListener('click',abrirColheita);
+$('btn-fechar-colheita').addEventListener('click',fecharColheita);
+$('btn-colheita-analisar').addEventListener('click',analisarColheita);
+$('btn-colheita-limpar').addEventListener('click',limparColheita);
+$('btn-colheita-confirmar').addEventListener('click',confirmarColheita);
+$('arquivo-colheita').addEventListener('change',()=>{$('nome-arquivo-colheita').textContent=$('arquivo-colheita').files[0]?.name||'Nenhum arquivo selecionado.';});
+const atualizarBotaoColheita=()=>{$('btn-colheita').disabled=!($('cliente').value&&$('safra').value);};
+$('cliente').addEventListener('change',atualizarBotaoColheita);
+$('safra').addEventListener('change',atualizarBotaoColheita);
 
 $('cliente').addEventListener('change',async()=>{
     try{
