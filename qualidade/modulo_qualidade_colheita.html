@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -56,10 +55,6 @@
             <strong>Relatórios</strong>
             <span>Visualizar e exportar resultados.</span>
         </a>
-        <a class="navcard" href="colheita/configurar_faixas.html">
-            <strong>Configurar faixas</strong>
-            <span>Definir os parâmetros de qualidade.</span>
-        </a>
         <a class="navcard" href="colheita/mapa_calor.html">
             <strong>Mapa de calor</strong>
             <span>Visualizar espacialmente as avaliações.</span>
@@ -74,7 +69,7 @@
 'use strict';
 
 const SUPABASE_URL = 'https://keiydgyountsuzjybsng.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_VlVmDrL1fusCD8SCmhHMKA_Y37An3Ic';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
 const statusEl = document.getElementById('statusAcesso');
 const cards = [...document.querySelectorAll('#menuModulo .navcard')];
 
@@ -86,13 +81,8 @@ function bloquear(mensagem) {
 
 async function validarAcesso() {
     try {
-        if (SUPABASE_ANON_KEY.includes('COLE_AQUI')) {
-            throw new Error('Configure a chave pública do Supabase neste arquivo.');
-        }
-
         const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const {data:sessionData,error:sessionError} = await client.auth.getSession();
-
         if (sessionError) throw sessionError;
 
         const user = sessionData?.session?.user;
@@ -102,29 +92,20 @@ async function validarAcesso() {
         }
 
         const whatsapp = (user.email || '').replace(/@app\.ndvi$/i,'').replace(/\D/g,'');
-
         if (!whatsapp) {
             bloquear('Não foi possível identificar o usuário.');
             return;
         }
 
         const {data:usuario,error:usuarioError} = await client
-            .from('usuarios')
-            .select('cliente_id')
-            .eq('whatsapp',whatsapp)
-            .maybeSingle();
-
+            .from('usuarios').select('cliente_id').eq('whatsapp',whatsapp).maybeSingle();
         if (usuarioError) throw usuarioError;
 
         let clienteId = usuario?.cliente_id || null;
 
         if (!clienteId) {
             const {data:clienteDireto,error:clienteError} = await client
-                .from('clientes')
-                .select('id')
-                .eq('whatsapp',whatsapp)
-                .maybeSingle();
-
+                .from('clientes').select('id').eq('whatsapp',whatsapp).maybeSingle();
             if (clienteError) throw clienteError;
             clienteId = clienteDireto?.id || null;
         }
@@ -135,15 +116,11 @@ async function validarAcesso() {
         }
 
         const {data:cliente,error:permissaoError} = await client
-            .from('clientes')
-            .select('id,mod_qualidade')
-            .eq('id',clienteId)
-            .maybeSingle();
-
+            .from('clientes').select('id,mod_colheita').eq('id',clienteId).maybeSingle();
         if (permissaoError) throw permissaoError;
 
-        if (!cliente || cliente.mod_qualidade !== true) {
-            bloquear('O módulo Qualidade Agrícola não está habilitado para este cliente.');
+        if (!cliente || cliente.mod_colheita !== true) {
+            bloquear('O módulo Qualidade da Colheita não está habilitado para este cliente.');
             return;
         }
 
@@ -152,7 +129,7 @@ async function validarAcesso() {
         cards.forEach(card => card.classList.remove('blocked'));
 
     } catch (error) {
-        console.error('Erro na validação da Colheita:',error);
+        console.error('Erro na validação da Colheita:', error);
         bloquear(error.message || 'Não foi possível validar o acesso. Entre novamente no sistema.');
     }
 }
