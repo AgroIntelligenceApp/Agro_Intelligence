@@ -155,6 +155,7 @@ async function init(){
     fe.addEventListener('click',ev=>{if(ev.target.id==='filtro-limpar'){Object.keys(filtro).forEach(k=>filtro[k]='');montarFiltros();render();}});
   }
   ['mapa-ind','mapa-modo'].forEach(id=>{if($(id)) $(id).addEventListener('change',mapa);});
+  if($('tch-base')) $('tch-base').addEventListener('input',()=>{if(document.body.dataset.page==='dashboard') dashboard();});
 
   await carregar();
 
@@ -463,6 +464,7 @@ function render(){
   if(page==='resumo'){resumo();carregarFaixas();}
   if(page==='relatorios') relatorio();
   if(page==='mapa') mapa();
+  if(page==='dashboard') dashboard();
 }
 
 function ultimos(){
@@ -573,6 +575,87 @@ function carregarFaixas(){
       const c=f?[f.limite_critico_inferior,f.ideal_minimo,f.ideal_maximo,f.limite_critico_superior]:[null,null,null,null];
       return '<tr><td>'+n+'</td><td>'+u+'</td>'+c.map(v=>'<td>'+(v==null?'Não configurado':fmt(v,3))+'</td>').join('')+'</tr>';
     }).join('')+'</tbody></table></div><p class="muted">Faixas definidas pelo administrador da plataforma.</p>';
+}
+
+
+/* ---------- Painel de colheita (estilo Power BI) ---------- */
+const COR_MAT={ponteiro:'#f59e0b',soqueira:'#ef4444',inteira:'#22c55e',tolete:'#3b82f6',pedaco:'#a855f7',estilhaco:'#14b8a6'};
+const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const dData=s=>{const [y,m,d]=String(s).split('-').map(Number);return {mes:MES[m-1],dia:String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')};};
+function tchBase(){const v=Number($('tch-base')?.value);return v>0?v:null;}
+const pct=(perda,base)=>base?perda/base*100:null;
+const fp=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
+const ft=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function dashboard(){
+    const e=$('dash');if(!e) return;
+    const L=filtrados(), base=tchBase(), n=L.length;
+    if(!n){e.innerHTML='<p class="empty">Nenhuma avaliação para os filtros selecionados.</p>';return;}
+    const perdaMed=avg(L.map(perdaTotal));
+    const pisoMed=avg(L.map(pisoteioDe));
+    const mats=KS.map(k=>({k,nome:NOME[k],v:avg(L.map(x=>x[k+'_kg']))||0}));
+    const somaMats=mats.reduce((a,m)=>a+m.v,0)||1;
+    mats.forEach(m=>m.share=m.v/somaMats*100);
+
+    /* KPIs */
+    const kpiCard=(titulo,valor,sub)=>`<div class="kpi-dash"><small>${titulo}</small><strong>${valor}</strong>${sub?`<em>${sub}</em>`:''}</div>`;
+    $('dash-kpis').innerHTML=
+        kpiCard('Perda média (TCH)',ft(perdaMed)+' t/ha',`${n} avaliações`)+
+        kpiCard('Perda %',base?fp(pct(perdaMed,base)):'—',base?`sobre ${ft(base,1)} t/ha`:'Informe o TCH da safra acima')+
+        kpiCard('Pisoteio médio',fp(pisoMed,1),'ruas pisadas × 10')+
+        kpiCard('Estilhaço médio',ft(avg(L.map(x=>x.estilhaco_kg)))+' t/ha','material de maior atenção');
+
+    /* Materiais */
+    const maxM=Math.max(...mats.map(m=>m.v),0.0001);
+    $('dash-materiais').innerHTML=mats.map(m=>
+        `<div class="hbar"><span class="hbar-nome">${m.nome}</span>`+
+        `<div class="hbar-track"><i style="width:${(m.v/maxM*100).toFixed(1)}%;background:${COR_MAT[m.k]}"></i></div>`+
+        `<b>${ft(m.v)} t/ha</b><small>${fp(m.share,1)}</small></div>`).join('');
+
+    /* Mensal */
+    const porMes=new Map();
+    L.forEach(x=>{const k=String(x.data_avaliacao).slice(0,7);if(!porMes.has(k)) porMes.set(k,[]);porMes.get(k).push(x);});
+    const meses=[...porMes.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,a])=>{
+        const [y,m]=k.split('-');const p=avg(a.map(perdaTotal));
+        return {l:MES[+m-1]+'/'+y.slice(2),v:base?pct(p,base):p,n:a.length};
+    });
+    const maxMes=Math.max(...meses.map(x=>x.v||0),0.0001);
+    $('dash-mensal-titulo').textContent=base?'Perda média mensal (%)':'Perda média mensal (t/ha) — informe o TCH para ver em %';
+    $('dash-mensal').innerHTML='<div class="cols">'+meses.map(x=>
+        `<div class="col"><b>${base?fp(x.v,1):ft(x.v)}</b><i style="height:${Math.max(2,(x.v||0)/maxMes*140)}px"></i><small>${x.l}</small></div>`).join('')+'</div>';
+
+    /* Diário: altura = perda TCH do dia, segmentos = participação de cada material */
+    const porDia=new Map();
+    L.forEach(x=>{const k=x.data_avaliacao;if(!porDia.has(k)) porDia.set(k,[]);porDia.get(k).push(x);});
+    const dias=[...porDia.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,a])=>{
+        const medias=KS.map(m=>avg(a.map(x=>x[m+'_kg']))||0);
+        const tot=medias.reduce((s,v)=>s+v,0)||1;
+        return {k,total:avg(a.map(perdaTotal)),segs:KS.map((m,i)=>({m,share:medias[i]/tot*100}))};
+    });
+    const maxDia=Math.max(...dias.map(d=>d.total||0),0.0001);
+    $('dash-diario').innerHTML='<div class="cols">'+dias.map(d=>
+        `<div class="col" title="${dData(d.k).dia}: ${ft(d.total)} t/ha">`+
+        `<b>${ft(d.total)}</b><div class="stack-v" style="height:${Math.max(4,d.total/maxDia*140)}px">`+
+        d.segs.filter(s=>s.share>0).map(s=>`<i style="height:${s.share}%;background:${COR_MAT[s.m]}" title="${NOME[s.m]}: ${fp(s.share,1)}">${s.share>=12?fp(s.share,0):''}</i>`).join('')+
+        `</div><small>${dData(d.k).dia}</small></div>`).join('')+'</div>'+
+        '<div class="legenda">'+KS.map(k=>`<span class="chip" style="background:${COR_MAT[k]}33;color:#fff">${NOME[k]}</span>`).join('')+'</div>';
+
+    /* Colhedoras */
+    const porCol=new Map();
+    L.forEach(x=>{const k=x.colhedora||'Não informada';if(!porCol.has(k)) porCol.set(k,[]);porCol.get(k).push(x);});
+    const cols=[...porCol.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'pt-BR',{numeric:true}));
+    $('dash-colhedoras').innerHTML=cols.map(([k,a])=>{
+        const p=avg(a.map(perdaTotal)), pi=avg(a.map(pisoteioDe));
+        const mm=KS.map(m=>({m,v:avg(a.map(x=>x[m+'_kg']))||0}));
+        const mx=Math.max(...mm.map(x=>x.v),0.0001);
+        return `<div class="frota">`+
+            `<div class="frota-head"><span>Colhedora ${esc(k)}</span><em>${a.length} av.</em></div>`+
+            `<div class="frota-kpis"><div><small>TCH perda</small><strong>${ft(p)}</strong></div>`+
+            `<div><small>Perda %</small><strong>${base?fp(pct(p,base)):'—'}</strong></div>`+
+            `<div><small>Pisoteio</small><strong>${fp(pi,1)}</strong></div></div>`+
+            `<div class="frota-mats">`+mm.map(x=>`<div><span>${NOME[x.m]}</span><div class="fm-track"><i style="width:${(x.v/mx*100).toFixed(1)}%;background:${COR_MAT[x.m]}"></i></div><b>${ft(x.v,3)}</b></div>`).join('')+
+            `</div></div>`;
+    }).join('');
 }
 
 /* ---------- Mapa (pontos por faixa ou mapa de calor) ---------- */
