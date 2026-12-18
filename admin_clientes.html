@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07130c">
+<meta name="robots" content="noindex, nofollow">
+<title>Clientes e Acessos | Agro Intelligence</title>
+<script src="config.js"></script>
+<script src="qualidade/supabase.min.js"></script>
+<style>
+:root{--bg:#07130c;--panel:#102219;--border:#294936;--green:#39a65b;--text:#edf7ef;--muted:#9bb4a2;--red:#e26d6d;--amber:#f2c14e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -20%,#1b4930 0,transparent 45%),var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+header{min-height:80px;padding:16px 5%;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(5,17,10,.88);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-weight:800;letter-spacing:.5px}
+.brand img{width:45px;height:45px;object-fit:contain}.brand span{color:#61cf7d}
+nav a{color:var(--muted);text-decoration:none;font-size:13px;margin-left:16px}nav a:hover{color:#fff}
+main{max-width:1100px;margin:0 auto;padding:28px 5% 60px}
+h1{margin:0 0 6px;font-size:1.7rem}.sub{color:var(--muted);margin:0 0 22px;line-height:1.6}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:20px}
+.panel h2{margin:0 0 14px;font-size:1.1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:.5px;text-transform:uppercase}
+input[type=text],input[type=tel],select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:#0a1a11;color:var(--text)}
+.btn{padding:11px 18px;border-radius:10px;border:0;background:var(--green);color:#fff;font-weight:700}
+.btn.sec{background:transparent;border:1px solid var(--border);color:var(--text)}.btn.sm{padding:6px 11px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.status{padding:11px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:0 0 18px}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}.status.ok{border-color:#2e8050}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+tr:last-child td{border-bottom:0}
+td.c{text-align:center}input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}.off{opacity:.55}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="dashboard.html"><img src="logo.png" alt="" onerror="this.style.display='none'"><span>AGRO INTELLIGENCE</span></a>
+  <nav><span id="admin-status" class="muted">Validando acesso…</span><a href="cadastro.html">Central de Importação</a><a href="dashboard.html">Painel</a></nav>
+</header>
+
+<main>
+  <div id="status" class="status">Validando acesso administrativo…</div>
+
+  <div id="conteudo" hidden>
+    <h1>Clientes e acessos</h1>
+    <p class="sub">Área exclusiva do administrador. Aqui você cadastra clientes, define quais módulos cada um enxerga e vincula os usuários.</p>
+
+    <section class="panel">
+      <h2>Clientes e módulos liberados</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Cliente</th><th>WhatsApp</th><th class="c">Ativo</th>
+          <th class="c">Qualidade (plantio)</th><th class="c">Colheita</th><th class="c">Pragas</th><th class="c">Agronômico</th><th class="c">Solo</th></tr></thead>
+        <tbody id="tab-clientes"><tr><td colspan="8" class="muted">Carregando…</td></tr></tbody>
+      </table></div>
+      <p class="muted" style="margin-top:12px">Marcar ou desmarcar grava na hora. O cliente passa a ver o módulo no próximo acesso.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Novo cliente</h2>
+      <div class="grid">
+        <div><label for="n-nome">Nome do cliente</label><input id="n-nome" type="text" maxlength="120" placeholder="Ex.: Usina Santa Maria"></div>
+        <div><label for="n-whats">WhatsApp do responsável</label><input id="n-whats" type="tel" inputmode="numeric" placeholder="(17) 99999-9999"></div>
+        <div><button id="btn-novo-cliente" class="btn" type="button">Cadastrar cliente</button></div>
+      </div>
+      <p class="muted" style="margin-top:12px">O WhatsApp (com DDD) é o login do responsável. Os módulos começam desligados.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Usuários do cliente</h2>
+      <div class="grid">
+        <div><label for="u-cliente">Cliente</label><select id="u-cliente"><option value="">Selecione…</option></select></div>
+      </div>
+      <div class="table-wrap" style="margin-top:14px"><table>
+        <thead><tr><th>Nome</th><th>WhatsApp</th><th></th></tr></thead>
+        <tbody id="tab-usuarios"><tr><td colspan="3" class="muted">Selecione um cliente.</td></tr></tbody>
+      </table></div>
+      <div class="grid" style="margin-top:16px">
+        <div><label for="u-nome">Nome do usuário</label><input id="u-nome" type="text" maxlength="120"></div>
+        <div><label for="u-whats">WhatsApp do usuário</label><input id="u-whats" type="tel" inputmode="numeric" placeholder="(17) 99999-9999"></div>
+        <div><button id="btn-novo-usuario" class="btn" type="button" disabled>Vincular usuário</button></div>
+      </div>
+      <p class="muted" style="margin-top:12px">O usuário cria a própria senha na tela de login ("Solicitar acesso"), usando este mesmo WhatsApp. Remover um usuário aqui tira o acesso aos dados do cliente, mas não apaga a conta de login.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const sb = window.supabase.createClient(AGRO_CONFIG.SUPABASE_URL, AGRO_CONFIG.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MODS = ['mod_qualidade','mod_colheita','mod_pragas','mod_agronomico','mod_solo'];
+let clientes = [];
+
+// Mesmo padrão do login (index.html): só dígitos; 9 dígitos recebem o DDD 17
+function whats(v){ let n = String(v||'').replace(/\D/g,''); if (n.length === 9) n = '17' + n; return n; }
+function fmtWhats(n){ n = String(n||''); return n.length === 11 ? `(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}` : n; }
+function status(m, t = ''){ const e = $('status'); e.textContent = m; e.className = 'status ' + t; }
+
+async function validar(){
+  const {data:{session}, error} = await sb.auth.getSession();
+  if (error) throw error;
+  if (!session){ location.href = 'index.html'; return false; }
+  const {data:admin, error:e2} = await sb.rpc('agro_sou_admin');
+  if (e2) throw new Error('Não foi possível validar o acesso administrativo: ' + e2.message);
+  if (admin !== true) throw new Error('Acesso restrito. Esta tela é exclusiva do administrador.');
+  $('admin-status').textContent = 'Administrador';
+  $('conteudo').hidden = false;
+  status('Acesso administrativo autorizado.', 'ok');
+  return true;
+}
+
+async function carregarClientes(){
+  const {data, error} = await sb.from('clientes').select('id,nome,whatsapp,ativo,' + MODS.join(',')).order('nome');
+  if (error) throw error;
+  clientes = data || [];
+  $('tab-clientes').innerHTML = clientes.length ? clientes.map(c =>
+    `<tr class="${c.ativo === false ? 'off' : ''}"><td>${esc(c.nome)}</td><td>${esc(fmtWhats(c.whatsapp))}</td>` +
+    `<td class="c"><input type="checkbox" data-id="${esc(c.id)}" data-col="ativo" ${c.ativo !== false ? 'checked' : ''}></td>` +
+    MODS.map(m => `<td class="c"><input type="checkbox" data-id="${esc(c.id)}" data-col="${m}" ${c[m] === true ? 'checked' : ''}></td>`).join('') + '</tr>'
+  ).join('') : '<tr><td colspan="8" class="muted">Nenhum cliente cadastrado.</td></tr>';
+
+  const sel = $('u-cliente'), atual = sel.value;
+  sel.innerHTML = '<option value="">Selecione…</option>' + clientes.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
+  sel.value = clientes.some(c => c.id === atual) ? atual : '';
+  $('btn-novo-usuario').disabled = !sel.value;
+}
+
+async function alternar(ev){
+  const i = ev.target; if (!i.dataset || !i.dataset.col) return;
+  const valor = i.checked; i.disabled = true;
+  const {data, error} = await sb.from('clientes').update({[i.dataset.col]: valor}).eq('id', i.dataset.id).select('id');
+  i.disabled = false;
+  if (error || !data || !data.length){
+    i.checked = !valor;
+    return status('Não foi possível salvar a alteração: ' + (error ? error.message : 'sem permissão.'), 'error');
+  }
+  const c = clientes.find(x => x.id === i.dataset.id); if (c) c[i.dataset.col] = valor;
+  if (i.dataset.col === 'ativo') i.closest('tr').classList.toggle('off', !valor);
+  status('Alteração salva.', 'ok');
+}
+
+async function novoCliente(){
+  const nome = $('n-nome').value.trim(), w = whats($('n-whats').value);
+  if (nome.length < 3) return status('Informe o nome do cliente.', 'error');
+  if (w.length < 11) return status('Informe o WhatsApp com DDD (11 dígitos).', 'error');
+  const b = $('btn-novo-cliente'); b.disabled = true;
+  try{
+    const {data:ja, error:e1} = await sb.from('clientes').select('id,nome').eq('whatsapp', w).maybeSingle();
+    if (e1) throw e1;
+    if (ja) throw new Error('Já existe o cliente "' + ja.nome + '" com este WhatsApp.');
+    const {error} = await sb.from('clientes').insert({nome, whatsapp: w, ativo: true, mod_qualidade: false, mod_colheita: false, mod_pragas: false, mod_agronomico: false, mod_solo: false});
+    if (error) throw error;
+    $('n-nome').value = ''; $('n-whats').value = '';
+    await carregarClientes();
+    status('Cliente cadastrado. Marque os módulos que ele pode usar.', 'ok');
+  }catch(e){ status('Não foi possível cadastrar: ' + (e.message || e), 'error'); }
+  b.disabled = false;
+}
+
+async function carregarUsuarios(){
+  const id = $('u-cliente').value;
+  $('btn-novo-usuario').disabled = !id;
+  if (!id){ $('tab-usuarios').innerHTML = '<tr><td colspan="3" class="muted">Selecione um cliente.</td></tr>'; return; }
+  const {data, error} = await sb.from('usuarios').select('id,nome,whatsapp').eq('cliente_id', id).order('nome');
+  if (error) return status('Não foi possível listar os usuários: ' + error.message, 'error');
+  $('tab-usuarios').innerHTML = (data||[]).length ? data.map(u =>
+    `<tr><td>${esc(u.nome || '—')}</td><td>${esc(fmtWhats(u.whatsapp))}</td><td><button class="btn sec sm" data-del="${esc(u.id)}" data-nome="${esc(u.nome||'')}">Remover</button></td></tr>`).join('')
+    : '<tr><td colspan="3" class="muted">Nenhum usuário vinculado.</td></tr>';
+}
+
+async function novoUsuario(){
+  const cid = $('u-cliente').value, nome = $('u-nome').value.trim(), w = whats($('u-whats').value);
+  if (!cid) return status('Selecione o cliente.', 'error');
+  if (nome.length < 2) return status('Informe o nome do usuário.', 'error');
+  if (w.length < 11) return status('Informe o WhatsApp com DDD (11 dígitos).', 'error');
+  const b = $('btn-novo-usuario'); b.disabled = true;
+  try{
+    const {data:ja, error:e1} = await sb.from('usuarios').select('id,cliente_id').eq('whatsapp', w).maybeSingle();
+    if (e1) throw e1;
+    if (ja) throw new Error('Este WhatsApp já está vinculado a um usuário' + (ja.cliente_id === cid ? ' deste cliente.' : ' de outro cliente.'));
+    const {error} = await sb.from('usuarios').insert({cliente_id: cid, nome, whatsapp: w});
+    if (error) throw error;
+    $('u-nome').value = ''; $('u-whats').value = '';
+    await carregarUsuarios();
+    status('Usuário vinculado. Ele deve solicitar o acesso na tela de login com este WhatsApp.', 'ok');
+  }catch(e){ status('Não foi possível vincular: ' + (e.message || e), 'error'); }
+  b.disabled = !$('u-cliente').value;
+}
+
+async function removerUsuario(ev){
+  const b = ev.target.closest('button[data-del]'); if (!b) return;
+  if (!confirm('Remover o acesso de ' + (b.dataset.nome || 'este usuário') + ' aos dados do cliente?')) return;
+  const {data, error} = await sb.from('usuarios').delete().eq('id', b.dataset.del).select('id');
+  if (error || !data || !data.length) return status('Não foi possível remover: ' + (error ? error.message : 'sem permissão.'), 'error');
+  await carregarUsuarios();
+  status('Usuário removido.', 'ok');
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  try{
+    if (!(await validar())) return;
+    $('tab-clientes').addEventListener('change', alternar);
+    $('btn-novo-cliente').addEventListener('click', novoCliente);
+    $('u-cliente').addEventListener('change', carregarUsuarios);
+    $('btn-novo-usuario').addEventListener('click', novoUsuario);
+    $('tab-usuarios').addEventListener('click', removerUsuario);
+    await carregarClientes();
+  }catch(e){
+    $('conteudo').hidden = true;
+    status(e.message || String(e), 'error');
+  }
+});
+})();
+</script>
+</body>
+</html>
