@@ -8,6 +8,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
 <style>
 :root {
@@ -226,15 +227,58 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div><div class="module-icon">🐛</div><h3>Monitoramento de Pragas</h3><p>Importação conforme os modelos específicos de cada praga cadastrada no sistema.</p></div>
                 <div class="card-status">Em desenvolvimento</div>
             </article>
-            <article class="module-card disabled">
-                <div><div class="module-icon">🗺️</div><h3>Talhões — KML/KMZ</h3><p>Importação e atualização segura dos polígonos e informações cadastrais dos talhões.</p></div>
-                <div class="card-status">Em desenvolvimento</div>
+            <article class="module-card" id="card-kml">
+                <div>
+                    <div class="module-icon">🗺️</div>
+                    <h3>Talhões — KML/KMZ</h3>
+                    <p>Atualiza a geometria dos talhões a partir do arquivo do Google Earth. Só altera os talhões presentes no arquivo.</p>
+                </div>
+                <div class="card-status">Disponível</div>
+                <button id="btn-kml" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar KML/KMZ</button>
             </article>
             <article class="module-card disabled">
                 <div><div class="module-icon">📅</div><h3>Gerenciamento de Safras</h3><p>Consulta e gerenciamento das safras cadastradas para cada cliente.</p></div>
                 <div class="card-status">Em desenvolvimento</div>
             </article>
         </div>
+    </section>
+
+    <section id="area-kml" class="panel import-area" style="display:none">
+        <div class="section-title">
+            <div><div class="eyebrow">Geometria dos talhões</div><h2>Talhões — KML/KMZ</h2></div>
+            <button id="btn-fechar-kml" class="btn btn-secondary" type="button">Fechar</button>
+        </div>
+        <p class="panel-description">Cada polígono deve se chamar <strong>FAZENDA-TALHÃO</strong> (ex.: 70025-2). Os talhões existentes têm a geometria e a área atualizadas. Talhões que não estão no arquivo não são alterados.</p>
+        <div class="dropzone">
+            <strong>Selecione o arquivo KML ou KMZ</strong>
+            <p>Formatos aceitos: KMZ e KML exportados do Google Earth ou de outro GIS.</p>
+            <input id="arquivo-kml" type="file" accept=".kml,.kmz">
+            <div id="nome-arquivo-kml" class="file-name">Nenhum arquivo selecionado.</div>
+        </div>
+        <div class="toolbar">
+            <button id="btn-kml-analisar" class="btn btn-primary" type="button">Analisar arquivo</button>
+            <button id="btn-kml-limpar" class="btn btn-secondary" type="button">Limpar</button>
+        </div>
+        <div id="status-kml" class="status"></div>
+
+        <div id="area-kml-previa" class="hidden">
+            <div class="section-title" style="margin-top:25px"><h2>Conferência dos talhões</h2></div>
+            <div id="resumo-kml" class="summary"></div>
+            <p class="small">Marque os talhões que devem ser gravados. Para talhões novos, informe o nome da fazenda: sem nome o talhão não é importado.</p>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr>
+                        <th>Importar</th><th>Situação</th><th>Polígono</th><th>Fazenda</th>
+                        <th>Área atual (ha)</th><th>Área nova (ha)</th><th>Observação</th>
+                    </tr></thead>
+                    <tbody id="corpo-kml"></tbody>
+                </table>
+            </div>
+            <div class="toolbar" style="margin-top:20px">
+                <button id="btn-kml-confirmar" class="btn btn-primary" type="button" disabled>Confirmar importação</button>
+            </div>
+        </div>
+        <div id="resultado-kml" class="status"></div>
     </section>
 
     <section id="area-plantio" class="panel import-area">
@@ -904,6 +948,209 @@ function limparImportacao(){
     limparMensagem($('resultado-importacao'));
     limparMensagem($('lista-erros'));
 }
+
+/* KML:INICIO — funções puras (leitura, área e classificação), testadas offline */
+const RAIO_TERRA_M=6378137;
+function areaHectares(anel){
+    const lat0=anel.reduce((s,p)=>s+p[1],0)/anel.length, k=Math.PI/180;
+    const xy=anel.map(([lon,lat])=>[RAIO_TERRA_M*lon*k*Math.cos(lat0*k),RAIO_TERRA_M*lat*k]);
+    let s=0;
+    for(let i=0;i<xy.length;i++){const [x1,y1]=xy[i],[x2,y2]=xy[(i+1)%xy.length];s+=x1*y2-x2*y1;}
+    return Math.abs(s)/2/10000;
+}
+function arredondar2(v){return Math.round(v*100)/100;}
+function lerKml(xmlTexto){
+    const doc=new DOMParser().parseFromString(xmlTexto,'text/xml');
+    if(doc.getElementsByTagName('parsererror').length) throw new Error('Arquivo KML inválido.');
+    return Array.from(doc.getElementsByTagName('Placemark')).map(pm=>{
+        const nome=(Array.from(pm.children).find(c=>c.localName==='name')?.textContent||'').trim();
+        const m=nome.match(/^(\d+)-(\d+)$/);
+        const aneis=Array.from(pm.getElementsByTagName('Polygon')).map(poly=>{
+            const outer=poly.getElementsByTagName('outerBoundaryIs')[0];
+            const coord=outer?.getElementsByTagName('coordinates')[0];
+            if(!coord) return [];
+            return coord.textContent.trim().split(/\s+/)
+                .map(s=>s.split(',').slice(0,2).map(Number))
+                .filter(p=>p.length===2&&p.every(Number.isFinite));
+        }).filter(a=>a.length>=4);
+        const partes=aneis.map(areaHectares);
+        const geom=!aneis.length?null:aneis.length===1
+            ?{type:'Polygon',coordinates:[aneis[0]]}
+            :{type:'MultiPolygon',coordinates:aneis.map(a=>[a])};
+        return {nome,codigo_bloco:m?m[1]:null,codigo_talhao:m?m[2]:null,geom,
+                area_ha:partes.reduce((a,b)=>a+b,0),partes:aneis.length};
+    });
+}
+function classificarKml(placemarks,existentes){
+    const cont={};
+    placemarks.forEach(p=>{cont[p.nome]=(cont[p.nome]||0)+1;});
+    return placemarks.map((p,i)=>{
+        const base={...p,linha:i+1,marcado:false};
+        if(!p.geom) return {...base,situacao:'ignorado',observacao:'Polígono sem geometria válida.'};
+        if(!p.codigo_bloco) return {...base,situacao:'ignorado',observacao:'Nome fora do padrão FAZENDA-TALHÃO (ex.: 70025-2).'};
+        if(cont[p.nome]>1) return {...base,situacao:'conflito',observacao:'Nome repetido no arquivo ('+cont[p.nome]+' polígonos). Não importado.'};
+        const ex=existentes.get(p.nome);
+        if(ex) return {...base,id:ex.id,situacao:'atualizar',nome_fazenda:ex.nome_fazenda||'',
+                       area_antiga:ex.area_hectares,marcado:true,
+                       observacao:p.partes>1?'Talhão com '+p.partes+' partes: área total somada.':''};
+        return {...base,situacao:'novo',nome_fazenda:'',observacao:'Talhão ainda não cadastrado. Informe a fazenda.'};
+    });
+}
+/* KML:FIM */
+
+let kmlLinhas=[], kmlClienteId=null, kmlAbertoEm=null;
+function abrirKml(){
+    if(!clienteSelecionado){alert('Selecione o cliente antes de importar os talhões.');return;}
+    $('area-kml').style.display='block';
+    $('area-kml').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function fecharKml(){
+    $('area-kml').style.display='none';
+    limparKml();
+}
+function limparKml(){
+    kmlLinhas=[];kmlClienteId=null;
+    $('arquivo-kml').value='';
+    $('nome-arquivo-kml').textContent='Nenhum arquivo selecionado.';
+    $('area-kml-previa').classList.add('hidden');
+    $('corpo-kml').innerHTML='';
+    $('btn-kml-confirmar').disabled=true;
+    $('status-kml').className='status';$('status-kml').textContent='';
+    $('resultado-kml').className='status';$('resultado-kml').textContent='';
+}
+async function carregarTalhoesParaKml(){
+    const {data,error}=await sb.from('talhoes')
+        .select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares')
+        .eq('cliente_id',clienteSelecionado);
+    if(error) throw error;
+    return new Map((data||[]).map(t=>[`${t.codigo_bloco}-${t.codigo_talhao}`,t]));
+}
+async function lerArquivoKml(arquivo){
+    if(/\.kmz$/i.test(arquivo.name)){
+        if(!window.JSZip) throw new Error('Leitor de KMZ não carregou. Verifique a conexão e recarregue a página.');
+        const zip=await JSZip.loadAsync(arquivo);
+        const entrada=Object.values(zip.files).find(z=>!z.dir&&/\.kml$/i.test(z.name));
+        if(!entrada) throw new Error('O KMZ não contém nenhum arquivo .kml.');
+        return entrada.async('string');
+    }
+    return arquivo.text();
+}
+async function analisarKml(){
+    const arquivo=$('arquivo-kml').files[0];
+    if(!clienteSelecionado) return mensagem($('status-kml'),'Selecione o cliente.','error');
+    if(!arquivo) return mensagem($('status-kml'),'Selecione um arquivo KML ou KMZ.','error');
+    try{
+        mensagem($('status-kml'),'Lendo o arquivo e conferindo com os talhões cadastrados…','info');
+        $('nome-arquivo-kml').textContent=arquivo.name;
+        const placemarks=lerKml(await lerArquivoKml(arquivo));
+        if(!placemarks.length) throw new Error('Nenhum polígono encontrado no arquivo.');
+        const existentes=await carregarTalhoesParaKml();
+        kmlLinhas=classificarKml(placemarks,existentes);
+        kmlClienteId=clienteSelecionado;
+        renderizarKml();
+        mensagem($('status-kml'),'Arquivo analisado. Confira a lista antes de confirmar.','ok');
+    }catch(e){
+        kmlLinhas=[];
+        $('area-kml-previa').classList.add('hidden');
+        mensagem($('status-kml'),e.message||String(e),'error');
+    }
+}
+const ROTULO_SITUACAO={atualizar:'Atualizar',novo:'Novo',conflito:'Conflito',ignorado:'Ignorado'};
+function renderizarKml(){
+    const cont={atualizar:0,novo:0,conflito:0,ignorado:0};
+    kmlLinhas.forEach(l=>cont[l.situacao]++);
+    $('resumo-kml').innerHTML=
+        `<div class="summary-item"><span>Atualizar</span><strong>${cont.atualizar}</strong></div>`+
+        `<div class="summary-item"><span>Novos</span><strong>${cont.novo}</strong></div>`+
+        `<div class="summary-item"><span>Conflitos</span><strong class="warning-text">${cont.conflito}</strong></div>`+
+        `<div class="summary-item"><span>Ignorados</span><strong>${cont.ignorado}</strong></div>`;
+    $('corpo-kml').innerHTML=kmlLinhas.map((l,i)=>{
+        const nova=l.geom?arredondar2(l.area_ha).toLocaleString('pt-BR',{minimumFractionDigits:2}):'—';
+        const antiga=l.area_antiga!=null?Number(l.area_antiga).toLocaleString('pt-BR',{minimumFractionDigits:2}):'—';
+        const difere=l.situacao==='atualizar'&&l.area_antiga!=null&&Math.abs(arredondar2(l.area_ha)-Number(l.area_antiga))>0.05;
+        const obs=[l.observacao,difere?'Área muda em relação ao banco.':''].filter(Boolean).join(' ');
+        const fazenda=l.situacao==='novo'
+            ?`<input type="text" maxlength="120" data-kml-nome="${i}" value="${escapar(l.nome_fazenda)}" placeholder="Nome da fazenda" style="min-width:200px">`
+            :escapar(l.nome_fazenda||'—');
+        const desabilitado=l.situacao==='conflito'||l.situacao==='ignorado';
+        return `<tr class="${desabilitado?'off':''}">`+
+            `<td><input type="checkbox" data-kml-marca="${i}" ${l.marcado?'checked':''} ${desabilitado?'disabled':''}></td>`+
+            `<td>${ROTULO_SITUACAO[l.situacao]}</td>`+
+            `<td>${escapar(l.nome)}</td><td>${fazenda}</td>`+
+            `<td>${antiga}</td><td>${nova}</td><td class="small">${escapar(obs)}</td></tr>`;
+    }).join('')||'<tr><td colspan="7">Nenhum polígono.</td></tr>';
+    $('area-kml-previa').classList.remove('hidden');
+    atualizarBotaoKml();
+}
+function atualizarBotaoKml(){
+    const marcados=kmlLinhas.filter(l=>l.marcado);
+    const faltaNome=marcados.some(l=>l.situacao==='novo'&&!String(l.nome_fazenda||'').trim());
+    $('btn-kml-confirmar').disabled=!marcados.length||faltaNome;
+    $('btn-kml-confirmar').textContent=marcados.length?`Confirmar importação (${marcados.length})`:'Confirmar importação';
+}
+function marcarKml(ev){
+    const el=ev.target;
+    if(el.dataset.kmlMarca!==undefined){
+        kmlLinhas[+el.dataset.kmlMarca].marcado=el.checked;
+    }else if(el.dataset.kmlNome!==undefined){
+        const l=kmlLinhas[+el.dataset.kmlNome];
+        l.nome_fazenda=el.value;
+        const tem=el.value.trim().length>0;
+        l.marcado=tem;
+        const cb=el.closest('tr').querySelector('input[type=checkbox]');
+        if(cb) cb.checked=tem;
+    }else return;
+    atualizarBotaoKml();
+}
+async function confirmarKml(){
+    if(!kmlClienteId||kmlClienteId!==clienteSelecionado){
+        return mensagem($('resultado-kml'),'O cliente mudou depois da análise. Analise o arquivo novamente.','error');
+    }
+    const sel=kmlLinhas.filter(l=>l.marcado);
+    const att=sel.filter(l=>l.situacao==='atualizar').length, nov=sel.length-att;
+    if(!sel.length) return;
+    if(!confirm(`Confirma a importação?\n\nCliente: ${$('cliente').selectedOptions[0].text}\nAtualizar geometria: ${att}\nNovos talhões: ${nov}\n\nTalhões que não estão nesta lista não serão alterados.`)) return;
+
+    const botao=$('btn-kml-confirmar');
+    botao.disabled=true;
+    let feitos=0; const erros=[];
+    for(let i=0;i<sel.length;i++){
+        const l=sel[i];
+        botao.textContent=`Gravando ${i+1} de ${sel.length}…`;
+        try{
+            if(l.situacao==='atualizar'){
+                const {error}=await sb.from('talhoes').update({geom:l.geom,area_hectares:arredondar2(l.area_ha)}).eq('id',l.id);
+                if(error) throw error;
+            }else{
+                const {error}=await sb.from('talhoes').insert({
+                    id:crypto.randomUUID(),cliente_id:clienteSelecionado,
+                    codigo_bloco:l.codigo_bloco,codigo_talhao:l.codigo_talhao,
+                    nome_fazenda:l.nome_fazenda.trim(),geom:l.geom,area_hectares:arredondar2(l.area_ha)
+                });
+                if(error) throw error;
+            }
+            feitos++;
+        }catch(e){erros.push(`${l.nome}: ${e.message||e}`);}
+    }
+    botao.textContent='Confirmar importação';
+    const r=$('resultado-kml');
+    if(erros.length){
+        mensagem(r,`${feitos} gravado(s). ${erros.length} com erro: ${erros.slice(0,3).join(' | ')}${erros.length>3?' …':''}`,'error');
+    }else{
+        mensagem(r,`Importação concluída: ${feitos} talhão(ões) gravado(s). Os demais talhões não foram alterados.`,'ok');
+    }
+    try{ const m=await carregarTalhoesParaKml(); kmlLinhas.forEach(l=>{if(l.situacao==='novo'&&m.has(l.nome)){l.situacao='atualizar';l.id=m.get(l.nome).id;l.marcado=false;}}); }catch(_){}
+    renderizarKml();
+}
+$('btn-kml').addEventListener('click',abrirKml);
+$('btn-fechar-kml').addEventListener('click',fecharKml);
+$('btn-kml-analisar').addEventListener('click',analisarKml);
+$('btn-kml-limpar').addEventListener('click',limparKml);
+$('btn-kml-confirmar').addEventListener('click',confirmarKml);
+$('arquivo-kml').addEventListener('change',()=>{$('nome-arquivo-kml').textContent=$('arquivo-kml').files[0]?.name||'Nenhum arquivo selecionado.';});
+$('corpo-kml').addEventListener('change',marcarKml);
+$('corpo-kml').addEventListener('input',marcarKml);
+$('cliente').addEventListener('change',()=>{$('btn-kml').disabled=!$('cliente').value;fecharKml();});
 
 $('cliente').addEventListener('change',async()=>{
     try{
