@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agro Intelligence | Qualidade da Colheita</title>
 <link rel="stylesheet" href="plantio/plantio.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script src="supabase.min.js"></script>
 <style>
 .ai-module{max-width:1100px;margin:auto;padding:28px 20px}
 .ai-top{display:flex;justify-content:center;align-items:center;gap:12px;margin:15px 0 30px}
@@ -29,7 +30,7 @@
 <main class="ai-module">
     <header class="ai-top">
         <a href="index.html">
-            <img src="../assets/logo/logo.png" alt="Agro Intelligence" onerror="this.style.display='none'">
+            <img src="../logo.png" alt="Agro Intelligence" onerror="this.style.display='none'">
         </a>
         <a href="index.html"><strong>AGRO INTELLIGENCE</strong></a>
     </header>
@@ -59,6 +60,10 @@
             <strong>Mapa de calor</strong>
             <span>Visualizar espacialmente as avaliações.</span>
         </a>
+        <a class="navcard" id="cardFaixas" href="colheita/configurar_faixas.html" hidden>
+            <strong>Faixas de qualidade</strong>
+            <span>Administrador: definir limites crítico, atenção e ideal por cliente.</span>
+        </a>
     </section>
 
     <a class="ai-back" href="index.html">← Voltar à seleção de módulos</a>
@@ -68,18 +73,32 @@
 (() => {
 'use strict';
 
-const SUPABASE_URL = 'https://keiydgyountsuzjybsng.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
+const SUPABASE_URL = AGRO_CONFIG.SUPABASE_URL;
+const SUPABASE_ANON_KEY = AGRO_CONFIG.SUPABASE_ANON_KEY;
 const statusEl = document.getElementById('statusAcesso');
-const cards = [...document.querySelectorAll('#menuModulo .navcard')];
+const cards = [...document.querySelectorAll('#menuModulo .navcard:not(#cardFaixas)')];
+const cardFaixas = document.getElementById('cardFaixas');
+let admin = false;
 
 function bloquear(mensagem) {
+    if (admin) {
+        statusEl.textContent = 'Acesso de administrador. Use "Faixas de qualidade" para configurar os limites de cada cliente.';
+        statusEl.classList.remove('error');
+        cards.forEach(card => card.classList.add('blocked'));
+        return;
+    }
     statusEl.textContent = mensagem;
     statusEl.classList.add('error');
     cards.forEach(card => card.classList.add('blocked'));
 }
 
 async function validarAcesso() {
+    if (!navigator.onLine) {
+        statusEl.textContent = 'Modo offline: acesso liberado com os dados salvos neste aparelho.';
+        statusEl.classList.remove('error');
+        cards.forEach(card => card.classList.remove('blocked'));
+        return;
+    }
     try {
         const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const {data:sessionData,error:sessionError} = await client.auth.getSession();
@@ -91,7 +110,14 @@ async function validarAcesso() {
             return;
         }
 
-        const whatsapp = (user.email || '').replace(/@app\.ndvi$/i,'').replace(/\D/g,'');
+        try {
+            const {data:ehAdmin} = await client.rpc('agro_sou_admin');
+            admin = ehAdmin === true;
+            cardFaixas.hidden = !admin;
+        } catch (_) { admin = false; }
+
+        // Mesmo critério do banco (RLS) e do módulo: o login é o texto antes de @app.ndvi, sem alterações
+        const whatsapp = (user.email || '').replace(/@app\.ndvi$/i,'').trim();
         if (!whatsapp) {
             bloquear('Não foi possível identificar o usuário.');
             return;
