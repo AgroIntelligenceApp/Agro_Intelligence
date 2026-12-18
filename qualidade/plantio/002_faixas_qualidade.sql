@@ -14,9 +14,10 @@
 -- 1) Administradores da plataforma
 create table if not exists public.agro_admins (user_id uuid primary key);
 alter table public.agro_admins enable row level security;   -- sem políticas: só funções internas leem
-insert into public.agro_admins (user_id)
-values ('f00387c0-9fef-48a2-82d8-7e6a8b8dcb0f')
-on conflict do nothing;
+-- O administrador NÃO é mais cadastrado aqui com um UUID fixo (o valor anterior estava errado e não
+-- correspondia a nenhum usuário). Cadastre o seu usuário real, por exemplo:
+--   insert into public.agro_admins (user_id)
+--   select id from auth.users where email = '<whatsapp>@app.ndvi' on conflict do nothing;
 
 create or replace function public.agro_sou_admin() returns boolean
 language sql stable security definer set search_path = public as $$
