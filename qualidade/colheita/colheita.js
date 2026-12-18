@@ -1,547 +1,624 @@
 (function(){
 'use strict';
 
-const SB_URL='https://keiydgyountsuzjybsng.supabase.co';
-const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
-
+const SB_URL=window.AGRO_CONFIG.SUPABASE_URL;
+const SB_KEY=window.AGRO_CONFIG.SUPABASE_ANON_KEY;
 const DB='agro_colheita_offline', STORE='dados';
 
-// Materiais medidos em t/ha (amostra fixa de 10 m²) e pisoteio em %
+// Materiais medidos em t/ha (amostra fixa de 10 m²: 1 kg na amostra = 1 t/ha) e pisoteio em %
 const IND=[
-  ['ponteiro','Ponteiro','t/ha'],
-  ['soqueira','Soqueira','t/ha'],
-  ['inteira','Inteira','t/ha'],
-  ['tolete','Tolete','t/ha'],
-  ['pedaco','Pedaço','t/ha'],
-  ['estilhaco','Estilhaço','t/ha'],
+  ['ponteiro','Ponteiro','t/ha'],['soqueira','Soqueira','t/ha'],['inteira','Inteira','t/ha'],
+  ['tolete','Tolete','t/ha'],['pedaco','Pedaço','t/ha'],['estilhaco','Estilhaço','t/ha'],
   ['pisoteio','Pisoteio','%']
 ];
+const KS=['ponteiro','soqueira','inteira','tolete','pedaco','estilhaco'];
+const NOME={ponteiro:'Ponteiro',soqueira:'Soqueira',inteira:'Inteira',tolete:'Tolete',pedaco:'Pedaço',estilhaco:'Estilhaço',pisoteio:'Pisoteio',perda:'Perda total'};
+// Colunas que existem em public.avaliacoes_colheita (nada além disso é enviado ao servidor)
+const COLS=['local_id','cliente_id','safra_id','talhao_id','nome_fazenda','codigo_bloco','codigo_talhao','data_avaliacao',
+  'porte','turno','colhedora','area_amostrada_m2','ponteiro_kg','soqueira_kg','inteira_kg','tolete_kg','pedaco_kg','estilhaco_kg',
+  'total_ton_perda','ruas_avaliadas','ruas_pisadas','pisoteio_percentual','latitude','longitude','criado_por'];
+const FX_NOMES=['Crítico inferior','Atenção inferior','Ideal','Atenção superior','Crítico superior'];
+const FX_CLASSE=['fx0','fx1','fx2','fx1','fx0'];
+const FX_COR=['#ef4444','#f59e0b','#22c55e','#f59e0b','#ef4444'];
 
-let sb=null, ctx=null, registros=[], faixas=[];
+class Fatal extends Error{}   // erro definitivo (ex.: módulo desabilitado): não adianta usar dados em cache
+const comTimeout=(p,ms)=>new Promise((ok,no)=>{
+  const t=setTimeout(()=>no(Error('Tempo esgotado: sinal fraco.')),ms);
+  p.then(v=>{clearTimeout(t);ok(v);},e=>{clearTimeout(t);no(e);});
+});
+// Com sinal fraco o navegador pode ficar minutos esperando; limitamos cada requisição a 15 s.
+function fetchComTimeout(url,opts={}){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),15000);
+  if(opts.signal) opts.signal.addEventListener('abort',()=>c.abort());
+  return fetch(url,{...opts,signal:c.signal}).finally(()=>clearTimeout(t));
+}
+const msgErro=e=>{
+  const m=(e&&e.message)||String(e);
+  return /jwt|token|expired|unauthor/i.test(m)?'sessão expirada: entre novamente no sistema, com internet, para enviar':m;
+};
+let sincronizando=false;
+let sb=null, ctx=null, registros=[], faixas=[], editando=null;
 let mapaInstancia=null;
+const filtro={safra:'',fazenda:'',de:'',ate:''};
 
 const $=id=>document.getElementById(id);
 const num=v=>v===''||v==null?null:Number(v);
+const txt=v=>{const s=String(v??'').trim();return s?s:null;};
+const fmt=(v,d=2)=>v==null||v===''||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 
-const fmt=(v,d=2)=>
-  v==null||!Number.isFinite(Number(v))
-    ?'—'
-    :Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+function status(m,t=''){const e=$('status');if(e){e.textContent=m;e.className='status '+t;}}
 
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({
-  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-}[c]));
-
-function status(m,t=''){
-  const e=$('status');
-  if(e){ e.textContent=m; e.className='status '+t; }
-}
-
-/* ---------- IndexedDB (fila offline) ---------- */
-
+/* ---------- IndexedDB (fila offline + cache) ---------- */
+let dbp=null;
 function db(){
-  return new Promise((ok,no)=>{
+  return dbp||(dbp=new Promise((ok,no)=>{
     const r=indexedDB.open(DB,1);
-    r.onupgradeneeded=()=>{
-      if(!r.result.objectStoreNames.contains(STORE)){
-        r.result.createObjectStore(STORE,{keyPath:'key'});
-      }
-    };
+    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'key'});};
     r.onsuccess=()=>ok(r.result);
-    r.onerror=()=>no(r.error);
-  });
+    r.onerror=()=>{dbp=null;no(r.error);};
+  }));
 }
-async function put(k,v){
+async function tx(mode,fn){
   const d=await db();
   return new Promise((ok,no)=>{
-    const r=d.transaction(STORE,'readwrite').objectStore(STORE).put({key:k,value:v});
-    r.onsuccess=()=>ok();
-    r.onerror=()=>no(r.error);
+    const t=d.transaction(STORE,mode);
+    const r=fn(t.objectStore(STORE));
+    t.oncomplete=()=>ok(r&&r.result);
+    t.onerror=()=>no(t.error);
+    t.onabort=()=>no(t.error);
   });
 }
-async function all(){
-  const d=await db();
-  return new Promise((ok,no)=>{
-    const r=d.transaction(STORE).objectStore(STORE).getAll();
-    r.onsuccess=()=>ok(r.result.map(x=>x.value));
-    r.onerror=()=>no(r.error);
-  });
-}
-async function get(k){
-  const d=await db();
-  return new Promise((ok,no)=>{
-    const r=d.transaction(STORE).objectStore(STORE).get(k);
-    r.onsuccess=()=>ok(r.result?.value??null);
-    r.onerror=()=>no(r.error);
-  });
-}
+const put=(k,v)=>tx('readwrite',s=>s.put({key:k,value:v}));
+const del=k=>tx('readwrite',s=>s.delete(k));
+const all=async()=>((await tx('readonly',s=>s.getAll()))||[]).map(x=>x.value);
+const get=async k=>{const r=await tx('readonly',s=>s.get(k));return r?.value??null;};
 
 /* ---------- Identificação do cliente ---------- */
-
 async function identificar(session){
   const whatsapp=(session.user.email||'').replace(/@app\.ndvi$/i,'').trim();
   if(!whatsapp) throw Error('Não foi possível identificar o WhatsApp do usuário.');
 
-  const {data:u,error:eu}=await sb.from('usuarios')
-    .select('cliente_id,nome').eq('whatsapp',whatsapp).maybeSingle();
+  const {data:u,error:eu}=await sb.from('usuarios').select('cliente_id,nome').eq('whatsapp',whatsapp).maybeSingle();
   if(eu) throw eu;
-
-  let clienteId=u?.cliente_id;
-  let nome=u?.nome||'Cliente';
+  let clienteId=u?.cliente_id, nome=u?.nome||'Cliente';
 
   if(!clienteId){
-    const {data:cd,error:ec}=await sb.from('clientes')
-      .select('id,nome').eq('whatsapp',whatsapp).maybeSingle();
+    const {data:cd,error:ec}=await sb.from('clientes').select('id,nome').eq('whatsapp',whatsapp).maybeSingle();
     if(ec) throw ec;
-    if(cd){ clienteId=cd.id; nome=cd.nome||nome; }
+    if(cd){clienteId=cd.id;nome=cd.nome||nome;}
   }
-  if(!clienteId) throw Error('Cliente não identificado. Verifique o vínculo do WhatsApp.');
+  if(!clienteId) throw new Fatal('Cliente não identificado. Verifique o vínculo do WhatsApp.');
 
-  const {data:c,error:ep}=await sb.from('clientes')
-    .select('id,nome,mod_colheita').eq('id',clienteId).single();
+  const {data:c,error:ep}=await sb.from('clientes').select('id,nome,mod_colheita').eq('id',clienteId).single();
   if(ep) throw ep;
+  if(c.mod_colheita!==true) throw new Fatal('Módulo Qualidade Colheita não habilitado para este cliente.');
+  return {cliente_id:c.id,nome:c.nome||nome,user_id:session.user.id};
+}
 
-  if(c.mod_colheita!==true){
-    throw Error('Módulo Qualidade Colheita não habilitado para este cliente.');
-  }
-
-  return { cliente_id:c.id, nome:c.nome||nome, user_id:session.user.id };
+async function carregarContexto(session){
+  const c=await identificar(session);
+  const {data:tal,error:et}=await sb.from('talhoes').select('id,codigo_talhao,codigo_bloco,nome_fazenda')
+    .eq('cliente_id',c.cliente_id).order('nome_fazenda').order('codigo_bloco').order('codigo_talhao');
+  if(et) throw et;
+  c.talhoes=tal||[];
+  const {data:saf,error:es}=await sb.from('safras').select('id,nome,ativa').eq('cliente_id',c.cliente_id).order('nome',{ascending:false});
+  const prev=await get('contexto');
+  c.safras=es?(prev&&prev.cliente_id===c.cliente_id?prev.safras||[]:[]):(saf||[]);
+  return c;
 }
 
 /* ---------- Inicialização ---------- */
-
 async function init(){
   const cached=await get('contexto');
-
   if(!window.supabase) throw Error('Biblioteca Supabase não carregada.');
-
   sb=window.supabase.createClient(SB_URL,SB_KEY,{
-    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},
+    global:{fetch:fetchComTimeout}
   });
 
-  const {data:{session},error}=await sb.auth.getSession();
-  if(error) throw error;
-
-  if(session && navigator.onLine){
-    ctx=await identificar(session);
-
-    const {data,error:et}=await sb.from('talhoes')
-      .select('id,codigo_talhao,codigo_bloco,nome_fazenda')
-      .eq('cliente_id',ctx.cliente_id)
-      .order('nome_fazenda').order('codigo_bloco').order('codigo_talhao');
-    if(et) throw et;
-
-    ctx.talhoes=data||[];
-    await put('contexto',ctx);
-
-  }else if(cached){
+  if(!navigator.onLine){
+    // Campo sem sinal: não depende de login nem de rede, usa o que foi salvo no aparelho
+    if(!cached) throw Error('Sem internet e sem dados salvos. Abra este módulo uma vez com internet neste aparelho.');
     ctx=cached;
   }else{
-    if(navigator.onLine) location.href='../../index.html';
-    throw Error('Conecte-se e faça login antes da primeira coleta offline.');
+    try{
+      const {data:{session},error}=await sb.auth.getSession();
+      if(error) throw error;
+      if(!session){location.href='../../index.html';return;}
+      ctx=await comTimeout(carregarContexto(session),12000);
+      await put('contexto',ctx);
+    }catch(e){
+      // "Online" no celular nem sempre significa internet de verdade: com sinal fraco, segue com o cache
+      if(e instanceof Fatal||!cached) throw e;
+      ctx=cached;
+      status('Sinal fraco ou instável: usando os dados salvos no aparelho.','warn');
+    }
   }
 
   if($('cliente-nome')) $('cliente-nome').textContent=ctx.nome||'';
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
-  if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  }
+  await carregarFaixasDados();
 
   if($('talhao_id')) preencherTalhoes();
-
+  if($('safra_id')) await preencherSafras();
+  if($('data_avaliacao')&&!$('data_avaliacao').value) $('data_avaliacao').value=hoje();
   if($('form-colheita')) $('form-colheita').addEventListener('submit',salvar);
+  if($('btn-cancelar-edicao')) $('btn-cancelar-edicao').addEventListener('click',()=>{sairEdicao();limparForm();});
+  if($('ultimos')) $('ultimos').addEventListener('click',aoClicarAcao);
+
+  const fe=$('filtros');
+  if(fe){
+    fe.addEventListener('change',ev=>{const k=ev.target.dataset.f;if(k){filtro[k]=ev.target.value;render();}});
+    fe.addEventListener('click',ev=>{if(ev.target.id==='filtro-limpar'){Object.keys(filtro).forEach(k=>filtro[k]='');montarFiltros();render();}});
+  }
+  ['mapa-ind','mapa-modo'].forEach(id=>{if($(id)) $(id).addEventListener('change',mapa);});
 
   await carregar();
 
   if(navigator.onLine){
-    sincronizar().then(carregar).catch(e=>status('Sincronização pendente: '+e.message,'warn'));
+    sincronizar().then(n=>n?carregar():null).catch(e=>status('Sincronização pendente: '+msgErro(e),'warn'));
   }
-
   window.addEventListener('online',async()=>{
-    try{
-      await sincronizar();
-      await carregar();
-      status('Dados sincronizados.','ok');
-    }catch(e){
-      status('Falha na sincronização: '+e.message,'warn');
-    }
+    try{await sincronizar();await carregar();status('Dados sincronizados.','ok');}
+    catch(e){status('Falha na sincronização: '+msgErro(e),'warn');}
   });
+  window.addEventListener('offline',()=>status('Sem internet: os lançamentos ficam salvos neste aparelho.','warn'));
 }
 
 function preencherTalhoes(){
   const s=$('talhao_id');
-  if(!s) return;
-  s.innerHTML='<option value="">Selecione o talhão</option>'+
-    (ctx.talhoes||[]).map(t=>
-      '<option value="'+esc(t.id)+'">'+
-      esc([t.nome_fazenda,t.codigo_bloco,t.codigo_talhao].filter(Boolean).join(' / '))+
-      '</option>'
-    ).join('');
+  s.innerHTML='<option value="">Selecione o talhão</option>'+(ctx.talhoes||[]).map(t=>
+    '<option value="'+esc(t.id)+'">'+esc([t.nome_fazenda,t.codigo_bloco,t.codigo_talhao].filter(Boolean).join(' / '))+'</option>').join('');
+}
+
+async function preencherSafras(){
+  const s=$('safra_id');
+  const lista=ctx.safras||[];
+  s.innerHTML=(lista.length?'<option value="">Selecione a safra</option>':'<option value="">Nenhuma safra cadastrada</option>')+
+    lista.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nome||'Safra sem nome')+(x.ativa===false?' (inativa)':'')+'</option>').join('');
+  s.required=lista.length>0;
+  const ult=await get('ultima_safra');
+  if(ult&&ult.cliente_id===ctx.cliente_id&&lista.some(x=>x.id===ult.safra_id)) s.value=ult.safra_id;
+  else{const a=lista.find(x=>x.ativa!==false);if(a) s.value=a.id;}
+}
+
+function limparForm(){
+  const f=$('form-colheita');if(!f) return;
+  f.reset();
+  $('data_avaliacao').value=hoje();
+  if($('safra_id')) preencherSafras();
 }
 
 /* ---------- GPS ---------- */
-
 function gps(){
   return new Promise((ok,no)=>{
     if(!navigator.geolocation) return no(Error('GPS não disponível.'));
     navigator.geolocation.getCurrentPosition(
       p=>ok({latitude:p.coords.latitude,longitude:p.coords.longitude}),
       e=>no(Error(e.code===1?'Permita o acesso à localização.':'Não foi possível obter GPS.')),
-      {enableHighAccuracy:true,timeout:25000,maximumAge:0}
-    );
+      {enableHighAccuracy:true,timeout:25000,maximumAge:0});
   });
 }
 
-/* ---------- Lançamento ---------- */
+/* ---------- Lançamento / edição ---------- */
+const perdaTotal=x=>{
+  const s=KS.reduce((a,k)=>a+Number(x[k+'_kg']||0),0);
+  return Number(x.total_ton_perda)>0?Number(x.total_ton_perda):s;
+};
+const pisoteioDe=x=>x.pisoteio_percentual!=null&&x.pisoteio_percentual!==''?Number(x.pisoteio_percentual):Number(x.ruas_pisadas)*10;
 
 async function salvar(ev){
   ev.preventDefault();
-
-  const f=ev.currentTarget;
-  const fd=new FormData(f);
+  const f=ev.currentTarget, fd=new FormData(f);
   const t=(ctx.talhoes||[]).find(x=>x.id===fd.get('talhao_id'));
   if(!t) return status('Selecione o talhão.','error');
 
+  const safraId=fd.get('safra_id')||null;
+  if((ctx.safras||[]).length&&!safraId) return status('Selecione a safra.','error');
+
   const ruas=Number(fd.get('ruas_pisadas'));
-  if(!Number.isInteger(ruas)||ruas<0||ruas>10){
-    return status('Informe de 0 a 10 ruas pisadas.','error');
-  }
+  if(!Number.isInteger(ruas)||ruas<0||ruas>10) return status('Informe de 0 a 10 ruas pisadas.','error');
 
   const pesos={};
-  for(const k of ['ponteiro','soqueira','inteira','tolete','pedaco','estilhaco']){
+  for(const k of KS){
     const v=num(fd.get(k+'_kg'));
-    if(v===null||!Number.isFinite(v)||v<0) return status('Informe um peso válido para '+k+'.','error');
+    if(v===null||!Number.isFinite(v)||v<0) return status('Informe um peso válido para '+NOME[k]+'.','error');
     pesos[k+'_kg']=v;
   }
+  const total=Math.round(KS.reduce((a,k)=>a+pesos[k+'_kg'],0)*1000)/1000;
 
-  const b=f.querySelector('[type=submit]');
-  b.disabled=true;
+  const campos={
+    talhao_id:t.id,nome_fazenda:t.nome_fazenda||'',codigo_bloco:t.codigo_bloco||'',codigo_talhao:t.codigo_talhao||'',
+    data_avaliacao:fd.get('data_avaliacao'),safra_id:safraId,
+    porte:txt(fd.get('porte')),turno:txt(fd.get('turno')),colhedora:txt(fd.get('colhedora')),
+    area_amostrada_m2:10,...pesos,total_ton_perda:total,
+    ruas_avaliadas:10,ruas_pisadas:ruas,pisoteio_percentual:ruas*10
+  };
 
+  const b=$('btn-salvar');
+  if(b) b.disabled=true;
+  let x;
   try{
-    status('Obtendo coordenadas GPS…');
-    const p=await gps();
-
-    const x={
-      local_id:crypto.randomUUID(),
-      cliente_id:ctx.cliente_id,
-      talhao_id:t.id,
-      nome_fazenda:t.nome_fazenda||'',
-      codigo_bloco:t.codigo_bloco||'',
-      codigo_talhao:t.codigo_talhao||'',
-      data_avaliacao:fd.get('data_avaliacao'),
-      area_amostrada_m2:10,
-      ...pesos,
-      ruas_avaliadas:10,
-      ruas_pisadas:ruas,
-      latitude:p.latitude,
-      longitude:p.longitude,
-      criado_por:ctx.user_id||null,
-      __pending:true
-    };
-
+    if(editando){
+      x={...editando,...campos,criado_por:ctx.user_id||null,__pending:true};
+    }else{
+      status('Obtendo coordenadas GPS…');
+      const p=await gps();
+      x={local_id:crypto.randomUUID(),cliente_id:ctx.cliente_id,...campos,
+         latitude:p.latitude,longitude:p.longitude,criado_por:ctx.user_id||null,__pending:true};
+    }
     await put('av:'+x.local_id,x);
-    f.reset();
-    $('data_avaliacao').value=new Date().toISOString().slice(0,10);
-
-    status(
-      navigator.onLine
-        ?'Avaliação salva. Sincronizando…'
-        :'Avaliação salva offline; será enviada quando houver internet.',
-      'ok'
-    );
-
-    await sincronizar();
-    await carregar();
-
+    if(safraId) await put('ultima_safra',{cliente_id:ctx.cliente_id,safra_id:safraId});
   }catch(e){
-    status('Registro local preservado, se já salvo. '+(e.message||e),'warn');
-  }finally{
-    b.disabled=false;
-    await pendentes();
+    status('Não foi possível salvar: '+(e.message||e),'error');
+    if(b) b.disabled=false;
+    return;
   }
+
+  const eraEdicao=!!editando;
+  sairEdicao();
+  limparForm();
+  if(b) b.disabled=false;                       // já pode registrar a próxima amostra
+  registros=[x,...registros.filter(r=>r.local_id!==x.local_id)];
+  render();                                      // aparece na lista na hora, mesmo sem internet
+  await pendentes();
+
+  if(!navigator.onLine){
+    status('Avaliação salva offline; será enviada quando houver internet.','ok');
+    return;
+  }
+  status('Avaliação salva. Enviando em segundo plano…','ok');
+  sincronizar()
+    .then(async n=>{
+      await carregar();
+      status(n?(eraEdicao?'Avaliação atualizada e sincronizada.':'Avaliação salva e sincronizada.'):'Avaliação salva.','ok');
+    })
+    .catch(async e=>{
+      await carregar().catch(()=>{});
+      status('Avaliação salva neste aparelho. Ainda não foi enviada ('+msgErro(e)+'); será reenviada automaticamente.','warn');
+    });
 }
 
+function entrarEdicao(r){
+  editando=r;
+  const set=(id,v)=>{const e=$(id);if(e) e.value=v??'';};
+  set('talhao_id',r.talhao_id);set('safra_id',r.safra_id);set('data_avaliacao',r.data_avaliacao);
+  set('porte',r.porte);set('turno',r.turno);set('colhedora',r.colhedora);
+  KS.forEach(k=>set(k+'_kg',r[k+'_kg']));
+  set('ruas_pisadas',r.ruas_pisadas);
+  if($('edit-banner')){$('edit-banner').hidden=false;$('edit-banner').textContent='Editando a avaliação de '+r.data_avaliacao+' — '+[r.nome_fazenda,r.codigo_bloco,r.codigo_talhao].filter(Boolean).join(' / ')+'. As coordenadas GPS originais são mantidas.';}
+  if($('btn-cancelar-edicao')) $('btn-cancelar-edicao').hidden=false;
+  if($('btn-salvar')) $('btn-salvar').textContent='Salvar alterações';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function sairEdicao(){
+  editando=null;
+  if($('edit-banner')) $('edit-banner').hidden=true;
+  if($('btn-cancelar-edicao')) $('btn-cancelar-edicao').hidden=true;
+  if($('btn-salvar')) $('btn-salvar').textContent='Salvar avaliação';
+}
+
+async function excluir(id){
+  const r=registros.find(x=>x.local_id===id);
+  if(!r) return;
+  if(!confirm('Excluir a avaliação de '+r.data_avaliacao+' ('+[r.nome_fazenda,r.codigo_bloco,r.codigo_talhao].filter(Boolean).join(' / ')+')? Esta ação não pode ser desfeita.')) return;
+  try{
+    if(!r.__pending){
+      if(!navigator.onLine||!sb) return status('Para excluir uma avaliação já sincronizada é preciso estar online.','warn');
+      const {data,error}=await sb.from('avaliacoes_colheita').delete().eq('local_id',id).select('local_id');
+      if(error) throw error;
+      if(!data||!data.length) status('O servidor não removeu nenhum registro (sem permissão ou já excluído).','warn');
+    }
+    await del('av:'+id);
+    if(editando&&editando.local_id===id){sairEdicao();limparForm();}
+    await carregar();
+    status('Avaliação excluída.','ok');
+  }catch(e){status('Não foi possível excluir: '+(e.message||e),'error');}
+}
+
+function aoClicarAcao(ev){
+  const b=ev.target.closest('button[data-act]');if(!b) return;
+  const id=b.dataset.id;
+  if(b.dataset.act==='excluir') return excluir(id);
+  if(b.dataset.act==='editar'){const r=registros.find(x=>x.local_id===id);if(r) entrarEdicao(r);}
+}
+
+/* ---------- Sincronização ---------- */
 async function pendentes(){
   const e=$('sync-count');
-  if(e){
-    e.textContent=(await all()).filter(
-      x=>x?.local_id && x.cliente_id===ctx?.cliente_id && x.__pending
-    ).length+' pendente(s)';
-  }
+  if(e&&ctx) e.textContent=(await all()).filter(x=>x?.local_id&&x.cliente_id===ctx.cliente_id&&x.__pending).length+' pendente(s)';
 }
 
 async function sincronizar(){
-  if(!sb||!navigator.onLine||!ctx) return;
+  if(!sb||!navigator.onLine||!ctx||sincronizando) return 0;
+  sincronizando=true;
+  try{
+    const fila=(await all()).filter(x=>x?.local_id&&x.__pending&&x.cliente_id===ctx.cliente_id);
+    const falhas=[];
+    let enviados=0;
+    for(const x of fila){
+      const p={};
+      COLS.forEach(c=>{if(x[c]!==undefined) p[c]=x[c];});
+      const {error}=await sb.from('avaliacoes_colheita').upsert(p,{onConflict:'local_id'});
+      if(error){falhas.push(error.message);continue;}
+      x.__pending=false;
+      await put('av:'+x.local_id,x);
+      enviados++;
+    }
+    await pendentes();
+    if(falhas.length) throw Error(falhas.length+' registro(s) não enviado(s): '+falhas[0]);
+    return enviados;
+  }finally{sincronizando=false;}
+}
 
-  const a=(await all()).filter(x=>x?.local_id && x.__pending && x.cliente_id===ctx.cliente_id);
-
-  for(const x of a){
-    const p={...x};
-    delete p.__pending;
-    const {error}=await sb.from('avaliacoes_colheita').upsert(p,{onConflict:'local_id'});
-    if(error) throw error;
-    x.__pending=false;
-    await put('av:'+x.local_id,x);
+async function carregarFaixasDados(){
+  if(navigator.onLine&&sb){
+    const {data,error}=await sb.from('qualidade_faixas')
+      .select('indicador,unidade,limite_critico_inferior,ideal_minimo,ideal_maximo,limite_critico_superior,ativo')
+      .eq('cliente_id',ctx.cliente_id).eq('modulo','colheita').eq('ativo',true);
+    if(!error){faixas=data||[];await put('faixas',{cliente_id:ctx.cliente_id,itens:faixas});return;}
+    status('Não foi possível carregar as faixas de qualidade: '+error.message,'warn');
   }
-  await pendentes();
+  const c=await get('faixas');
+  faixas=c&&c.cliente_id===ctx.cliente_id?(c.itens||[]):[];
 }
 
 async function carregar(){
-  const local=(await all()).filter(x=>x?.local_id && x.cliente_id===ctx?.cliente_id);
-  registros=local;
+  const local=(await all()).filter(x=>x?.local_id&&x.cliente_id===ctx?.cliente_id);
+  const cr=await get('remoto');
+  let base=cr&&cr.cliente_id===ctx.cliente_id?(cr.itens||[]):[];
+  let remotoOk=false;
 
-  if(navigator.onLine && sb){
-    let rem=[];
+  if(navigator.onLine&&sb){
+    let rem=[],ok=true;
     for(let i=0;;i+=1000){
-      const {data,error}=await sb.from('avaliacoes_colheita')
-        .select('*').eq('cliente_id',ctx.cliente_id)
-        .order('data_avaliacao',{ascending:false})
-        .range(i,i+999);
-      if(error){ status('Exibindo registros locais. '+error.message,'warn'); break; }
+      const {data,error}=await sb.from('avaliacoes_colheita').select('*').eq('cliente_id',ctx.cliente_id)
+        .order('data_avaliacao',{ascending:false}).order('created_at',{ascending:false}).range(i,i+999);
+      if(error){status('Exibindo registros salvos no aparelho. '+error.message,'warn');ok=false;break;}
       rem=rem.concat(data||[]);
       if(!data||data.length<1000) break;
     }
-
-    const m=new Map(rem.map(x=>[x.local_id,x]));
-    local.forEach(x=>{ if(x.__pending||!m.has(x.local_id)) m.set(x.local_id,x); });
-    registros=[...m.values()];
+    if(ok){base=rem;remotoOk=true;await put('remoto',{cliente_id:ctx.cliente_id,itens:rem});}
   }
 
+  const m=new Map(base.map(x=>[x.local_id,x]));
+  for(const x of local){
+    if(x.__pending) m.set(x.local_id,x);
+    else if(!m.has(x.local_id)){
+      if(remotoOk) await del('av:'+x.local_id);   // removido no servidor: some também do aparelho
+      else m.set(x.local_id,x);
+    }
+  }
+  registros=[...m.values()];
   await pendentes();
+  preencherListas();
+  montarFiltros();
   render();
 }
 
-/* ---------- Visualizações ---------- */
-
-const KS=['ponteiro','soqueira','inteira','tolete','pedaco','estilhaco'];
-const pisoteioDe=x=>x.pisoteio_percentual??Number(x.ruas_pisadas)*10;
-
-function avg(a){
-  const v=a.filter(x=>Number.isFinite(Number(x)));
-  return v.length ? v.reduce((s,n)=>s+Number(n),0)/v.length : null;
+function preencherListas(){
+  ['porte','turno','colhedora'].forEach(c=>{
+    const d=$('lista-'+c);if(!d) return;
+    d.innerHTML=[...new Set(registros.map(x=>x[c]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
+      .map(v=>'<option value="'+esc(v)+'">').join('');
+  });
 }
-function kpi(a,b){ return '<div class="kpi"><span>'+a+'</span><strong>'+b+'</strong></div>'; }
+
+/* ---------- Faixas / classificação ---------- */
+function faixaDe(ind){
+  const f=faixas.find(x=>x.indicador===ind);if(!f) return null;
+  const l=[f.limite_critico_inferior,f.ideal_minimo,f.ideal_maximo,f.limite_critico_superior].map(Number);
+  return l.every(Number.isFinite)?{ci:l[0],imin:l[1],imax:l[2],cs:l[3]}:null;
+}
+function classe(ind,v){
+  const f=faixaDe(ind);
+  if(!f||v==null||v===''||!Number.isFinite(Number(v))) return null;
+  v=Number(v);
+  if(v<f.ci) return 0; if(v<f.imin) return 1; if(v<=f.imax) return 2; if(v<=f.cs) return 3; return 4;
+}
+const tdFx=(ind,v,d=2,suf='')=>{const c=classe(ind,v);return '<td'+(c==null?'':' class="'+FX_CLASSE[c]+'" title="'+FX_NOMES[c]+'"')+'>'+fmt(v,d)+suf+'</td>';};
+function valorInd(x,k){return k==='pisoteio'?pisoteioDe(x):k==='perda'?perdaTotal(x):Number(x[k+'_kg']);}
+function legendaFaixas(){
+  return '<div class="legenda">'+[['fx0','Crítico'],['fx1','Atenção'],['fx2','Ideal']].map(([c,n])=>'<span class="chip '+c+'">'+n+'</span>').join('')+
+    '<span class="muted">Cores conforme as faixas definidas para este cliente.</span></div>';
+}
+
+/* ---------- Filtros ---------- */
+function filtrados(){
+  return registros.filter(x=>{
+    if(filtro.safra==='__sem'){if(x.safra_id) return false;}
+    else if(filtro.safra&&x.safra_id!==filtro.safra) return false;
+    if(filtro.fazenda&&(x.nome_fazenda||'')!==filtro.fazenda) return false;
+    if(filtro.de&&String(x.data_avaliacao)<filtro.de) return false;
+    if(filtro.ate&&String(x.data_avaliacao)>filtro.ate) return false;
+    return true;
+  });
+}
+function montarFiltros(){
+  const e=$('filtros');if(!e||!ctx) return;
+  const fazs=[...new Set(registros.map(x=>x.nome_fazenda).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const sel=(v,c)=>v===c?' selected':'';
+  e.innerHTML='<h2>Filtros</h2><div class="grid filtros-grid">'+
+    '<div class="field"><label>Safra</label><select data-f="safra"><option value="">Todas as safras</option>'+
+      (ctx.safras||[]).map(s=>'<option value="'+esc(s.id)+'"'+sel(filtro.safra,s.id)+'>'+esc(s.nome||'Safra sem nome')+'</option>').join('')+
+      (registros.some(x=>!x.safra_id)?'<option value="__sem"'+sel(filtro.safra,'__sem')+'>Sem safra vinculada</option>':'')+'</select></div>'+
+    '<div class="field"><label>Fazenda</label><select data-f="fazenda"><option value="">Todas as fazendas</option>'+
+      fazs.map(f=>'<option value="'+esc(f)+'"'+sel(filtro.fazenda,f)+'>'+esc(f)+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>De</label><input type="date" data-f="de" value="'+esc(filtro.de)+'"></div>'+
+    '<div class="field"><label>Até</label><input type="date" data-f="ate" value="'+esc(filtro.ate)+'"></div>'+
+  '</div><div class="actions"><button class="btn secondary" type="button" id="filtro-limpar">Limpar filtros</button></div>';
+}
+
+/* ---------- Visualizações ---------- */
+function avg(a){const v=a.filter(x=>x!=null&&x!==''&&Number.isFinite(Number(x)));return v.length?v.reduce((s,n)=>s+Number(n),0)/v.length:null;}
+function kpi(a,b){return '<div class="kpi"><span>'+a+'</span><strong>'+b+'</strong></div>';}
+const nomeSafra=id=>id?((ctx.safras||[]).find(s=>s.id===id)?.nome||'Safra não identificada'):'—';
 
 function render(){
   const page=document.body.dataset.page;
   if(page==='lancamentos') ultimos();
-  if(page==='resumo') resumo();
+  if(page==='resumo'){resumo();carregarFaixas();}
   if(page==='relatorios') relatorio();
   if(page==='mapa') mapa();
 }
 
 function ultimos(){
-  const e=$('ultimos');
-  if(!e) return;
-  const a=[...registros]
-    .sort((x,y)=>String(y.data_avaliacao).localeCompare(String(x.data_avaliacao)))
-    .slice(0,8);
-  e.innerHTML=a.length
-    ? a.map(x=>
-        '<tr>'+
-        '<td>'+esc(x.data_avaliacao)+'</td>'+
-        '<td>'+esc(x.nome_fazenda)+'</td>'+
-        '<td>'+esc((x.codigo_bloco||'')+' / '+(x.codigo_talhao||''))+'</td>'+
-        '<td>'+fmt(x.estilhaco_kg,3)+'</td>'+
-        '<td>'+fmt(pisoteioDe(x),0)+'%</td>'+
-        '<td>'+(x.__pending?'Pendente':'Sincronizado')+'</td>'+
-        '</tr>'
-      ).join('')
-    : '<tr><td colspan="6" class="empty">Nenhuma avaliação registrada.</td></tr>';
+  const e=$('ultimos');if(!e) return;
+  const a=[...registros].sort((x,y)=>String(y.data_avaliacao).localeCompare(String(x.data_avaliacao))).slice(0,15);
+  e.innerHTML=a.length?a.map(x=>
+    '<tr><td>'+esc(x.data_avaliacao)+'</td><td>'+esc(x.nome_fazenda)+'</td>'+
+    '<td>'+esc((x.codigo_bloco||'')+' / '+(x.codigo_talhao||''))+'</td>'+
+    '<td>'+esc(nomeSafra(x.safra_id))+'</td>'+
+    tdFx('estilhaco',x.estilhaco_kg,3)+
+    '<td>'+fmt(perdaTotal(x),3)+'</td>'+
+    tdFx('pisoteio',pisoteioDe(x),0,'%')+
+    '<td>'+(x.__pending?'Pendente':'Sincronizado')+'</td>'+
+    '<td class="acoes"><button type="button" class="btn secondary sm" data-act="editar" data-id="'+esc(x.local_id)+'">Editar</button> '+
+    '<button type="button" class="btn secondary sm" data-act="excluir" data-id="'+esc(x.local_id)+'">Excluir</button></td></tr>').join('')
+    :'<tr><td colspan="9" class="empty">Nenhuma avaliação registrada.</td></tr>';
 }
 
-function grupos(){
+function grupos(lista){
   const m=new Map();
-  registros.forEach(x=>{
-    const k=[x.nome_fazenda,x.codigo_bloco,x.codigo_talhao].join(' | ');
-    if(!m.has(k)) m.set(k,[]);
-    m.get(k).push(x);
-  });
+  lista.forEach(x=>{const k=[x.nome_fazenda,x.codigo_bloco,x.codigo_talhao].join(' | ');if(!m.has(k)) m.set(k,[]);m.get(k).push(x);});
   return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
 }
 
 function resumo(){
-  const e=$('painel-resumo');
-  if(!e) return;
-
+  const e=$('painel-resumo');if(!e) return;
+  const L=filtrados();
   e.innerHTML=
-    '<div class="kpis">'+
-      kpi('Avaliações',registros.length)+
-      kpi('Fazendas',new Set(registros.map(x=>x.nome_fazenda)).size)+
-      kpi('Estilhaço médio',fmt(avg(registros.map(x=>x.estilhaco_kg)))+' t/ha')+
-      kpi('Pisoteio médio',fmt(avg(registros.map(pisoteioDe)),1)+'%')+
-    '</div>'+
-    '<div class="table-wrap"><table><thead><tr>'+
-      '<th>Fazenda / Bloco / Talhão</th><th>Avaliações</th>'+
-      KS.map(k=>'<th>'+k+'</th>').join('')+
-      '<th>Pisoteio</th>'+
-    '</tr></thead><tbody>'+
-      grupos().map(([g,a])=>
-        '<tr>'+
-        '<td>'+esc(g)+'</td>'+
-        '<td>'+a.length+'</td>'+
-        KS.map(k=>'<td>'+fmt(avg(a.map(x=>x[k+'_kg'])))+'</td>').join('')+
-        '<td>'+fmt(avg(a.map(pisoteioDe)),1)+'%</td>'+
-        '</tr>'
-      ).join('')+
+    '<div class="kpis">'+kpi('Avaliações',L.length)+kpi('Fazendas',new Set(L.map(x=>x.nome_fazenda)).size)+
+      kpi('Perda total média',fmt(avg(L.map(perdaTotal)))+' t/ha')+kpi('Pisoteio médio',fmt(avg(L.map(pisoteioDe)),1)+'%')+'</div>'+
+    legendaFaixas()+
+    '<div class="table-wrap"><table><thead><tr><th>Fazenda / Bloco / Talhão</th><th>Avaliações</th>'+
+      KS.map(k=>'<th>'+NOME[k]+' (t/ha)</th>').join('')+'<th>Perda total</th><th>Pisoteio</th></tr></thead><tbody>'+
+    (L.length?grupos(L).map(([g,a])=>
+      '<tr><td>'+esc(g)+'</td><td>'+a.length+'</td>'+
+      KS.map(k=>tdFx(k,avg(a.map(x=>x[k+'_kg'])))).join('')+
+      '<td>'+fmt(avg(a.map(perdaTotal)))+'</td>'+tdFx('pisoteio',avg(a.map(pisoteioDe)),1,'%')+'</tr>').join('')
+      :'<tr><td colspan="10" class="empty">Nenhuma avaliação para os filtros selecionados.</td></tr>')+
     '</tbody></table></div>';
 }
 
 function chart(id,items,suffix=''){
-  const e=$(id);
-  if(!e) return;
+  const e=$(id);if(!e) return;
   const max=Math.max(1,...items.map(x=>Number(x.v)||0));
-  e.innerHTML='<div class="chart">'+
-    items.map(x=>
-      '<div class="chart-col">'+
-        '<b>'+fmt(x.v,1)+suffix+'</b>'+
-        '<i style="height:'+Math.max(2,(Number(x.v)||0)/max*135)+'px"></i>'+
-        '<small>'+esc(x.l)+'</small>'+
-      '</div>'
-    ).join('')+
-  '</div>';
+  e.innerHTML='<div class="chart">'+items.map(x=>
+    '<div class="chart-col"><b>'+fmt(x.v,1)+suffix+'</b><i style="height:'+Math.max(2,(Number(x.v)||0)/max*135)+'px"></i><small>'+esc(x.l)+'</small></div>').join('')+'</div>';
+}
+
+function distribuicao(L){
+  const itens=IND.filter(([k])=>faixaDe(k));
+  if(!itens.length) return '<p class="muted">Nenhuma faixa de qualidade configurada para este cliente. Peça ao administrador para configurar as faixas.</p>';
+  return itens.map(([k,n])=>{
+    const cont=[0,0,0,0,0];
+    L.forEach(x=>{const c=classe(k,valorInd(x,k));if(c!=null) cont[c]++;});
+    const tot=cont.reduce((a,b)=>a+b,0);
+    return '<div class="dist"><div class="dist-nome">'+n+' <small class="muted">('+tot+' avaliações)</small></div><div class="stack">'+
+      (tot?cont.map((q,i)=>q?'<div class="seg '+FX_CLASSE[i]+'" style="width:'+(q/tot*100)+'%" title="'+FX_NOMES[i]+': '+q+' ('+fmt(q/tot*100,1)+'%)">'+(q/tot>=.08?fmt(q/tot*100,0)+'%':'')+'</div>':'').join(''):'<div class="seg">sem dados</div>')+
+      '</div></div>';
+  }).join('')+'<div class="legenda">'+FX_NOMES.map((n,i)=>'<span class="chip '+FX_CLASSE[i]+'">'+n+'</span>').join('')+'</div>';
 }
 
 function relatorio(){
-  const e=$('painel-relatorios');
-  if(!e) return;
-
+  const e=$('painel-relatorios');if(!e) return;
+  const L=filtrados();
   e.innerHTML=
-    '<div class="kpis">'+
-      kpi('Avaliações',registros.length)+
-      kpi('Estilhaço médio',fmt(avg(registros.map(x=>x.estilhaco_kg)))+' t/ha')+
-      kpi('Pisoteio médio',fmt(avg(registros.map(pisoteioDe)),1)+'%')+
-      kpi('Peso médio total',fmt(avg(registros.map(x=>KS.reduce((s,k)=>s+Number(x[k+'_kg']||0),0))))+' t/ha')+
-    '</div>'+
-    '<div class="chart-grid">'+
-      '<div class="chart-card"><h3>Média dos materiais (t/ha)</h3><div id="grafico-materiais"></div></div>'+
-      '<div class="chart-card"><h3>Pisoteio por avaliação (%)</h3><div id="grafico-pisoteio"></div></div>'+
-    '</div>'+
-    '<div class="actions no-print">'+
-      '<button class="btn" id="csv">Baixar detalhamento CSV</button>'+
-      '<button class="btn secondary" onclick="window.print()">Imprimir / PDF</button>'+
-    '</div>'+
-    '<div class="table-wrap" style="margin-top:16px"><table><thead><tr>'+
-      '<th>Data</th><th>Fazenda</th><th>Bloco</th><th>Talhão</th>'+
-      KS.map(k=>'<th>'+k+'</th>').join('')+
-      '<th>Ruas pisadas</th><th>Pisoteio</th>'+
-    '</tr></thead><tbody>'+
-      registros.map(x=>
-        '<tr>'+
-        '<td>'+esc(x.data_avaliacao)+'</td>'+
-        '<td>'+esc(x.nome_fazenda)+'</td>'+
-        '<td>'+esc(x.codigo_bloco)+'</td>'+
-        '<td>'+esc(x.codigo_talhao)+'</td>'+
-        KS.map(k=>'<td>'+fmt(x[k+'_kg'],3)+'</td>').join('')+
-        '<td>'+x.ruas_pisadas+'/10</td>'+
-        '<td>'+fmt(pisoteioDe(x),0)+'%</td>'+
-        '</tr>'
-      ).join('')+
+    '<div class="kpis">'+kpi('Avaliações',L.length)+kpi('Estilhaço médio',fmt(avg(L.map(x=>x.estilhaco_kg)))+' t/ha')+
+      kpi('Pisoteio médio',fmt(avg(L.map(pisoteioDe)),1)+'%')+kpi('Perda total média',fmt(avg(L.map(perdaTotal)))+' t/ha')+'</div>'+
+    '<div class="chart-grid"><div class="chart-card"><h3>Média dos materiais (t/ha)</h3><div id="grafico-materiais"></div></div>'+
+      '<div class="chart-card"><h3>Pisoteio das últimas avaliações (%)</h3><div id="grafico-pisoteio"></div></div></div>'+
+    '<div class="chart-card" style="margin-top:15px"><h3>Distribuição por faixa de qualidade</h3>'+distribuicao(L)+'</div>'+
+    '<div class="actions no-print"><button class="btn" id="csv" type="button">Baixar detalhamento CSV</button>'+
+      '<button class="btn secondary" type="button" onclick="window.print()">Imprimir / PDF</button></div>'+
+    '<div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>Data</th><th>Safra</th><th>Fazenda</th><th>Bloco</th><th>Talhão</th>'+
+      '<th>Porte</th><th>Turno</th><th>Colhedora</th>'+KS.map(k=>'<th>'+NOME[k]+'</th>').join('')+'<th>Perda total</th><th>Ruas pisadas</th><th>Pisoteio</th></tr></thead><tbody>'+
+    (L.length?L.map(x=>
+      '<tr><td>'+esc(x.data_avaliacao)+'</td><td>'+esc(nomeSafra(x.safra_id))+'</td><td>'+esc(x.nome_fazenda)+'</td><td>'+esc(x.codigo_bloco)+'</td><td>'+esc(x.codigo_talhao)+'</td>'+
+      '<td>'+esc(x.porte||'—')+'</td><td>'+esc(x.turno||'—')+'</td><td>'+esc(x.colhedora||'—')+'</td>'+
+      KS.map(k=>tdFx(k,x[k+'_kg'],3)).join('')+'<td>'+fmt(perdaTotal(x),3)+'</td><td>'+esc(x.ruas_pisadas)+'/10</td>'+tdFx('pisoteio',pisoteioDe(x),0,'%')+'</tr>').join('')
+      :'<tr><td colspan="16" class="empty">Nenhuma avaliação para os filtros selecionados.</td></tr>')+
     '</tbody></table></div>';
 
-  chart('grafico-materiais', KS.map(k=>({l:k,v:avg(registros.map(x=>x[k+'_kg']))||0})));
-  chart('grafico-pisoteio',
-    registros.slice(0,10).reverse().map((x,i)=>({l:String(i+1),v:Number(pisoteioDe(x))||0})),
-    '%'
-  );
-
-  $('csv').onclick=csv;
+  chart('grafico-materiais',KS.map(k=>({l:NOME[k],v:avg(L.map(x=>x[k+'_kg']))||0})));
+  chart('grafico-pisoteio',L.slice(0,10).reverse().map((x,i)=>({l:String(i+1),v:Number(pisoteioDe(x))||0})),'%');
+  const b=$('csv');if(b) b.onclick=csv;
 }
 
 function csv(){
-  const ks=['data_avaliacao','nome_fazenda','codigo_bloco','codigo_talhao',
-    'ponteiro_kg','soqueira_kg','inteira_kg','tolete_kg','pedaco_kg','estilhaco_kg',
-    'ruas_pisadas','latitude','longitude'];
-  const rows=[
-    ks.join(';'),
-    ...registros.map(x=>ks.map(k=>String(x[k]??'').replace(/;/g,',')).join(';'))
-  ];
-  const b=new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
-  const u=URL.createObjectURL(b);
-  const a=document.createElement('a');
-  a.href=u; a.download='relatorio_colheita.csv'; a.click();
-  URL.revokeObjectURL(u);
+  const cel=v=>{
+    if(v==null) return '';
+    let s=typeof v==='number'?String(v).replace('.',','):String(v);
+    if(/[;"\n\r]/.test(s)) s='"'+s.replace(/"/g,'""')+'"';
+    return s;
+  };
+  const cab=['Data','Safra','Fazenda','Bloco','Talhão','Porte','Turno','Colhedora','Ponteiro (t/ha)','Soqueira (t/ha)','Inteira (t/ha)','Tolete (t/ha)','Pedaço (t/ha)','Estilhaço (t/ha)','Perda total (t/ha)','Ruas pisadas','Pisoteio (%)','Latitude','Longitude'];
+  const rows=[cab.join(';'),...filtrados().map(x=>[x.data_avaliacao,nomeSafra(x.safra_id),x.nome_fazenda,x.codigo_bloco,x.codigo_talhao,x.porte,x.turno,x.colhedora,
+    ...KS.map(k=>x[k+'_kg']!=null?Number(x[k+'_kg']):null),perdaTotal(x),x.ruas_pisadas,pisoteioDe(x),x.latitude,x.longitude].map(cel).join(';'))];
+  const b=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download='relatorio_colheita.csv';a.click();URL.revokeObjectURL(u);
 }
 
 /* ---------- Faixas (somente leitura para o cliente) ---------- */
-
-async function carregarFaixas(){
-  const e=$('faixas-lista');
-  if(!e) return;
-
-  if(navigator.onLine && sb){
-    const {data,error}=await sb.from('qualidade_faixas')
-      .select('indicador,unidade,limite_critico_inferior,ideal_minimo,ideal_maximo,limite_critico_superior,ativo')
-      .eq('cliente_id',ctx.cliente_id).eq('modulo','colheita').eq('ativo',true);
-    if(error){ status('Erro ao carregar parâmetros: '+error.message,'warn'); return; }
-    faixas=data||[];
-  }
-
-  e.innerHTML=
-    '<div class="table-wrap"><table><thead><tr>'+
-      '<th>Indicador</th><th>Unidade</th><th>Crítico inferior</th>'+
-      '<th>Ideal mín.</th><th>Ideal máx.</th><th>Crítico superior</th>'+
-    '</tr></thead><tbody>'+
-      IND.map(([id,n,u])=>{
-        const f=faixas.find(x=>x.indicador===id);
-        const c=f
-          ?[f.limite_critico_inferior,f.ideal_minimo,f.ideal_maximo,f.limite_critico_superior]
-          :[null,null,null,null];
-        return '<tr><td>'+n+'</td><td>'+u+'</td>'+
-          c.map(v=>'<td>'+(v==null?'Não configurado':fmt(v,3))+'</td>').join('')+
-        '</tr>';
-      }).join('')+
-    '</tbody></table></div>'+
-    '<p class="muted">Faixas definidas pelo administrador da plataforma.</p>';
+function carregarFaixas(){
+  const e=$('faixas-lista');if(!e) return;
+  e.innerHTML='<div class="table-wrap"><table><thead><tr><th>Indicador</th><th>Unidade</th><th>Crítico inferior</th><th>Ideal mín.</th><th>Ideal máx.</th><th>Crítico superior</th></tr></thead><tbody>'+
+    IND.map(([id,n,u])=>{
+      const f=faixas.find(x=>x.indicador===id);
+      const c=f?[f.limite_critico_inferior,f.ideal_minimo,f.ideal_maximo,f.limite_critico_superior]:[null,null,null,null];
+      return '<tr><td>'+n+'</td><td>'+u+'</td>'+c.map(v=>'<td>'+(v==null?'Não configurado':fmt(v,3))+'</td>').join('')+'</tr>';
+    }).join('')+'</tbody></table></div><p class="muted">Faixas definidas pelo administrador da plataforma.</p>';
 }
 
-/* ---------- Mapa ---------- */
-
+/* ---------- Mapa (pontos por faixa ou mapa de calor) ---------- */
 function mapa(){
-  const e=$('map');
-  if(!e) return;
-
-  if(!window.L){
-    e.textContent='Mapa indisponível sem conexão. Os pontos GPS continuam salvos.';
-    return;
-  }
-
-  if(mapaInstancia){ mapaInstancia.remove(); mapaInstancia=null; }
-
+  const e=$('map');if(!e) return;
+  if(!window.L){e.textContent='Mapa indisponível sem conexão. Os pontos GPS continuam salvos.';return;}
+  const ind=$('mapa-ind')?.value||'estilhaco';
+  let modo=$('mapa-modo')?.value||'calor';
+  const L2=filtrados();
+  if(mapaInstancia){mapaInstancia.remove();mapaInstancia=null;}
   mapaInstancia=L.map(e).setView([-21.1,-49.6],9);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'})
-    .addTo(mapaInstancia);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapaInstancia);
 
-  const pts=[];
-  registros.forEach(x=>{
-    const lat=Number(x.latitude), lng=Number(x.longitude);
-    if(Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180){
-      L.circleMarker([lat,lng],{radius:8,color:'#86efac',fillColor:'#22c55e',fillOpacity:.8,weight:2})
-        .addTo(mapaInstancia)
-        .bindPopup(
-          '<b>'+esc(x.nome_fazenda)+'</b><br>'+
-          'Bloco: '+esc(x.codigo_bloco)+'<br>'+
-          'Talhão: '+esc(x.codigo_talhao)+'<br>'+
-          'Estilhaço: '+fmt(x.estilhaco_kg)+' t/ha<br>'+
-          'Pisoteio: '+fmt(pisoteioDe(x),0)+'%'
-        );
-      pts.push([lat,lng]);
-    }
+  const temGps=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
+  const validos=L2.filter(x=>temGps(x.latitude)&&temGps(x.longitude))
+    .map(x=>({x,lat:Number(x.latitude),lng:Number(x.longitude),v:valorInd(x,ind)}))
+    .filter(p=>p.lat>=-90&&p.lat<=90&&p.lng>=-180&&p.lng<=180);
+  const pts=validos.map(p=>[p.lat,p.lng]);
+  const info=$('mapa-info');
+
+  if(modo==='calor'&&!L.heatLayer){modo='pontos';if(info) info.textContent='Camada de calor indisponível (sem conexão); exibindo pontos.';}
+  else if(info) info.textContent=validos.length+' ponto(s) com GPS — indicador: '+(NOME[ind]||ind);
+
+  if(modo==='calor'&&validos.length){
+    const max=Math.max(...validos.map(p=>Number.isFinite(p.v)?p.v:0),0);
+    L.heatLayer(validos.map(p=>[p.lat,p.lng,max>0&&Number.isFinite(p.v)?Math.max(.05,p.v/max):.3]),{radius:32,blur:24,maxZoom:15}).addTo(mapaInstancia);
+  }
+  // Os pontos sempre ficam clicáveis; no modo calor são discretos
+  validos.forEach(p=>{
+    const c=ind==='perda'?null:classe(ind,p.v);
+    const cor=c==null?'#60a5fa':FX_COR[c];
+    L.circleMarker([p.lat,p.lng],{radius:modo==='calor'?4:9,color:modo==='calor'?'#ffffff99':'#fff',fillColor:cor,fillOpacity:modo==='calor'?.6:.9,weight:modo==='calor'?1:2})
+      .addTo(mapaInstancia)
+      .bindPopup('<b>'+esc(p.x.nome_fazenda)+'</b><br>Bloco: '+esc(p.x.codigo_bloco)+' · Talhão: '+esc(p.x.codigo_talhao)+
+        '<br>Data: '+esc(p.x.data_avaliacao)+'<br>Safra: '+esc(nomeSafra(p.x.safra_id))+
+        '<br><b>'+(NOME[ind]||ind)+': '+fmt(p.v,ind==='pisoteio'?0:3)+(ind==='pisoteio'?'%':' t/ha')+'</b>'+(c==null?'':' — '+FX_NOMES[c])+
+        '<br>Estilhaço: '+fmt(p.x.estilhaco_kg,3)+' t/ha<br>Pisoteio: '+fmt(pisoteioDe(p.x),0)+'%');
   });
-
-  if(pts.length) mapaInstancia.fitBounds(pts,{padding:[25,25]});
-  setTimeout(()=>{ if(mapaInstancia) mapaInstancia.invalidateSize(); },100);
+  if(pts.length) mapaInstancia.fitBounds(pts,{padding:[25,25],maxZoom:16});
+  setTimeout(()=>{if(mapaInstancia) mapaInstancia.invalidateSize();},100);
 }
 
 /* ---------- API pública e boot ---------- */
-
-window.ColheitaAI={ sincronizar, carregar, csv, carregarFaixas };
+window.ColheitaAI={sincronizar,carregar,csv,carregarFaixas};
 
 document.addEventListener('DOMContentLoaded',()=>{
-  init().catch(e=>{
-    console.error(e);
-    status(e.message||String(e),'error');
-  });
+  init().catch(err=>{console.error(err);status(err.message||String(err),'error');});
 });
-
 })();

@@ -7,8 +7,11 @@
 
 <title>Agro Intelligence | Relatórios de colheita</title>
 
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10251a">
 <link rel="stylesheet" href="colheita.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
 
 <style>
 body > header.topbar {
@@ -105,6 +108,8 @@ body > header.topbar .top-actions {
     </div>
 
     <div id="status" class="status">Inicializando módulo…</div>
+
+    <section class="panel no-print" id="filtros"></section>
 
     <section class="panel">
 

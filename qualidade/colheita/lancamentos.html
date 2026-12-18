@@ -6,9 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <title>Agro Intelligence | Lançamento de avaliações</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10251a">
 <link rel="stylesheet" href="colheita.css">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
 
 <style>
 /* CABEÇALHO PADRONIZADO */
@@ -116,6 +119,8 @@ body > header.topbar .top-actions {
             o mesmo valor numérico será apresentado em t/ha.
         </p>
 
+        <div id="edit-banner" class="status warn" hidden></div>
+
         <form id="form-colheita">
 
             <div class="grid">
@@ -141,6 +146,31 @@ body > header.topbar .top-actions {
                 <div class="field">
                     <label>GPS</label>
                     <input value="Capturado automaticamente ao salvar" disabled>
+                </div>
+
+                <div class="field">
+                    <label for="safra_id">Safra</label>
+                    <select id="safra_id" name="safra_id">
+                        <option value="">Carregando safras…</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="porte">Porte (opcional)</label>
+                    <input id="porte" name="porte" type="text" maxlength="40" list="lista-porte" autocomplete="off">
+                    <datalist id="lista-porte"></datalist>
+                </div>
+
+                <div class="field">
+                    <label for="turno">Turno (opcional)</label>
+                    <input id="turno" name="turno" type="text" maxlength="40" list="lista-turno" autocomplete="off">
+                    <datalist id="lista-turno"></datalist>
+                </div>
+
+                <div class="field">
+                    <label for="colhedora">Colhedora (opcional)</label>
+                    <input id="colhedora" name="colhedora" type="text" maxlength="40" list="lista-colhedora" autocomplete="off">
+                    <datalist id="lista-colhedora"></datalist>
                 </div>
 
                 <div class="field">
@@ -203,7 +233,8 @@ body > header.topbar .top-actions {
             </div>
 
             <div class="actions">
-                <button class="btn" type="submit">Salvar avaliação</button>
+                <button class="btn" id="btn-salvar" type="submit">Salvar avaliação</button>
+                <button class="btn secondary" id="btn-cancelar-edicao" type="button" hidden>Cancelar edição</button>
                 <a class="btn secondary" href="relatorios.html">
                     Ver relatórios
                 </a>
@@ -224,15 +255,18 @@ body > header.topbar .top-actions {
                         <th>Data</th>
                         <th>Fazenda</th>
                         <th>Bloco / Talhão</th>
+                        <th>Safra</th>
                         <th>Estilhaço (t/ha)</th>
+                        <th>Perda total (t/ha)</th>
                         <th>Pisoteio</th>
                         <th>Status</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
 
                 <tbody id="ultimos">
                     <tr>
-                        <td colspan="6" class="empty">Carregando…</td>
+                        <td colspan="9" class="empty">Carregando…</td>
                     </tr>
                 </tbody>
             </table>
@@ -241,11 +275,6 @@ body > header.topbar .top-actions {
     </section>
 
 </main>
-
-<script>
-document.getElementById('data_avaliacao').value =
-    new Date().toISOString().slice(0,10);
-</script>
 
 <script src="colheita.js"></script>
 

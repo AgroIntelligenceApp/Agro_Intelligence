@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agro Intelligence | Faixas de qualidade — Colheita (administrador)</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
 <style>
 :root{--bg:#07130c;--tx:#e8f5ec;--mu:#b0c9ba;--ac:#4ade80;--bd:rgba(255,255,255,.12);--pn:rgba(255,255,255,.05)}
 *{box-sizing:border-box}
@@ -28,6 +29,8 @@ th{font-size:.72rem;color:var(--mu);text-transform:uppercase}
 .nota{font-size:.8rem;color:var(--mu);margin-top:10px;line-height:1.5}
 [hidden]{display:none!important}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10251a">
 </head>
 <body>
 <header>
@@ -59,7 +62,7 @@ th{font-size:.72rem;color:var(--mu);text-transform:uppercase}
 <script>
 (() => {
 'use strict';
-const sb = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+const sb = supabase.createClient(AGRO_CONFIG.SUPABASE_URL, AGRO_CONFIG.SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const IND = [
   ['ponteiro','Ponteiro','t/ha'], ['soqueira','Soqueira','t/ha'], ['inteira','Inteira','t/ha'],

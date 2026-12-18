@@ -7,8 +7,11 @@
 
 <title>Agro Intelligence | Resumo por fazenda, bloco e talhão</title>
 
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10251a">
 <link rel="stylesheet" href="colheita.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
 
 <style>
 body > header.topbar {
@@ -106,6 +109,8 @@ body > header.topbar .top-actions {
 
     <div id="status" class="status">Inicializando módulo…</div>
 
+    <section class="panel no-print" id="filtros"></section>
+
     <section class="panel">
         <h2>Consolidado da Colheita</h2>
 
@@ -118,6 +123,11 @@ body > header.topbar .top-actions {
         <div id="painel-resumo">
             <div class="empty">Carregando consolidação…</div>
         </div>
+    </section>
+
+    <section class="panel">
+        <h2>Faixas de qualidade</h2>
+        <div id="faixas-lista"></div>
     </section>
 
 </main>

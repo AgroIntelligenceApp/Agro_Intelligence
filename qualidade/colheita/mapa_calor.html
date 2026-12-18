@@ -7,14 +7,18 @@
 
 <title>Agro Intelligence | Mapa de avaliações de colheita</title>
 
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10251a">
 <link rel="stylesheet" href="colheita.css">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
 
 <link rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 
 <style>
 body > header.topbar {
@@ -112,14 +116,40 @@ body > header.topbar .top-actions {
 
     <div id="status" class="status">Inicializando módulo…</div>
 
+    <section class="panel no-print" id="filtros"></section>
+
     <section class="panel">
 
         <h2>Distribuição geográfica</h2>
 
         <p class="muted">
-            Cada marcador representa uma avaliação GPS. Clique no ponto para
-            consultar fazenda, bloco, talhão, estilhaço e pisoteio.
+            Cada ponto é uma avaliação GPS, colorido pela faixa do indicador escolhido
+            (vermelho = crítico, amarelo = atenção, verde = ideal). Clique no ponto para ver os detalhes.
         </p>
+
+        <div class="grid">
+            <div class="field">
+                <label for="mapa-ind">Indicador</label>
+                <select id="mapa-ind">
+                    <option value="estilhaco">Estilhaço</option>
+                    <option value="ponteiro">Ponteiro</option>
+                    <option value="soqueira">Soqueira</option>
+                    <option value="inteira">Inteira</option>
+                    <option value="tolete">Tolete</option>
+                    <option value="pedaco">Pedaço</option>
+                    <option value="pisoteio">Pisoteio</option>
+                    <option value="perda">Perda total</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="mapa-modo">Visualização</label>
+                <select id="mapa-modo">
+                    <option value="calor">Mapa de calor</option>
+                    <option value="pontos">Pontos por faixa</option>
+                </select>
+            </div>
+        </div>
+        <p class="muted" id="mapa-info"></p>
 
         <div id="map"></div>
 
