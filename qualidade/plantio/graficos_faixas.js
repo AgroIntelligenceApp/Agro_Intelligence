@@ -158,7 +158,7 @@
     const grid = $('gf-grid');
     if (!base.length) { grid.innerHTML = '<p class="gf-vazio">Ainda não há avaliações sincronizadas para este filtro.</p>'; return; }
     if (!Object.keys(faixas).length) {
-      grid.innerHTML = '<p class="gf-vazio"><b>Nenhuma faixa configurada ainda.</b> Importe a planilha de faixas para ver os gráficos: <a href="configurar_faixas.html">Configurar faixas</a>.</p>';
+      grid.innerHTML = '<p class="gf-vazio"><b>Nenhuma faixa configurada ainda.</b> Importe a planilha de faixas para ver os gráficos: <b>Configure as faixas na Central de Importação.</b>.</p>';
       return;
     }
     grid.innerHTML = INDICADORES.map((ind) => cartao(ind, base)).join('');
@@ -168,7 +168,7 @@
     const f = faixas[ind.k];
     if (!f) {
       return `<article class="gf-card"><h3>${ind.nome} <small>${ind.un}</small></h3>
-        <p class="gf-vazio">Faixas não configuradas para este indicador. <a href="configurar_faixas.html">Configurar faixas</a></p></article>`;
+        <p class="gf-vazio">Faixas não configuradas para este indicador. <b>Configure as faixas na Central de Importação.</b></p></article>`;
     }
     const vals = base.map((a) => numero(a[ind.campo])).filter((v) => v !== null);
     const cont = [0, 0, 0, 0, 0];
