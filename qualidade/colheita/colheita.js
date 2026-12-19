@@ -1,8 +1,8 @@
 (function(){
 'use strict';
 
-const SB_URL=window.AGRO_CONFIG.SUPABASE_URL;
-const SB_KEY=window.AGRO_CONFIG.SUPABASE_ANON_KEY;
+const SB_URL=window.AGRO_CONFIG?.SUPABASE_URL||null;
+const SB_KEY=window.AGRO_CONFIG?.SUPABASE_ANON_KEY||null;
 const DB='agro_colheita_offline', STORE='dados';
 
 // Materiais medidos em t/ha (amostra fixa de 10 m²: 1 kg na amostra = 1 t/ha) e pisoteio em %
@@ -114,6 +114,7 @@ async function carregarContexto(session){
 
 /* ---------- Inicialização ---------- */
 async function init(){
+  if(!SB_URL) throw Error('Arquivo config.js não encontrado na raiz do site. Envie o config.js para a raiz do repositório.');
   const cached=await get('contexto');
   if(!window.supabase) throw Error('Biblioteca Supabase não carregada.');
   sb=window.supabase.createClient(SB_URL,SB_KEY,{
