@@ -7,6 +7,7 @@
 <script src="../config.js"></script>
 <script src="supabase.min.js"></script>
 <style>
+html,body{margin:0;min-height:100%;background:#07130c;color:#e8f5ec;font-family:"Segoe UI",system-ui,Arial,sans-serif;color-scheme:dark}
 .ai-module{max-width:1100px;margin:auto;padding:28px 20px}
 .ai-top{display:flex;justify-content:center;align-items:center;gap:12px;margin:15px 0 30px}
 .ai-top img{width:48px;height:48px;object-fit:contain}
@@ -16,15 +17,18 @@
 .ai-intro h1{margin:8px 0}
 .ai-intro p{opacity:.8}
 .ai-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
-.ai-menu .navcard{display:flex;flex-direction:column;gap:9px;padding:22px;min-height:105px;border-radius:14px;border:1px solid rgba(120,150,130,.28);background:rgba(20,35,28,.48);color:inherit;text-decoration:none}
+.ai-menu .navcard{display:flex;flex-direction:column;gap:9px;padding:22px;min-height:105px;border-radius:14px;border:1px solid rgba(120,150,130,.28);background:rgba(20,35,28,.72);color:#e8f5ec;text-decoration:none}
 .ai-menu .navcard:hover{border-color:#36b878}
 .ai-menu .navcard span{opacity:.8;font-size:.92rem}
 .ai-menu .navcard em{font-style:normal;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-top:auto;color:#9ab3a3}
+.ai-menu .navcard strong{color:#ffffff}
 .ai-menu .navcard.ativo em{color:#4ade80}
 .ai-menu .navcard.blocked{opacity:.4;pointer-events:none;filter:grayscale(1)}
 .ai-status{text-align:center;margin:18px auto;padding:12px}
 .ai-status.error{color:#ffb4a9;background:rgba(150,30,30,.16);border-radius:10px}
-.ai-back{display:block;text-align:center;margin:28px 0;color:inherit;text-decoration:none}
+.ai-back{display:block;text-align:center;margin:28px 0;color:#4ade80;text-decoration:none}
+.ai-top a{color:#e8f5ec}
+.eyebrow{color:#4ade80;font-weight:700;letter-spacing:.06em;font-size:.8rem}
 </style>
 </head>
 <body>
