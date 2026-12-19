@@ -1,7 +1,7 @@
 /* Agro Intelligence — Qualidade / Plantio
    Gráficos por faixa (5 barras) usando os limites configurados por cada cliente.
    Arquivo independente: não altera o plantio.js. Lê:
-   - public.qualidade_faixas   (limites do cliente; ver sql/002_faixas_qualidade.sql)
+   - public.qualidade_faixas   (limites do cliente; ver banco/001_faixas_qualidade_plantio.sql)
    - public.avaliacoes_plantio (avaliações já sincronizadas com o servidor)            */
 (function () {
   'use strict';
@@ -98,7 +98,7 @@
       const { data: fx, error: fe } = await sb.from('qualidade_faixas')
         .select('indicador,limite_critico_inferior,ideal_minimo,ideal_maximo,limite_critico_superior')
         .eq('cliente_id', cliente).eq('modulo', 'plantio').eq('ativo', true);
-      if (fe) throw new Error('Não foi possível ler as faixas (' + fe.message + '). Rode o arquivo 002_faixas_qualidade.sql no Supabase.');
+      if (fe) throw new Error('Não foi possível ler as faixas (' + fe.message + '). Rode o arquivo banco/001_faixas_qualidade_plantio.sql no Supabase.');
       faixas = {};
       (fx || []).forEach((f) => { faixas[f.indicador] = { limite_critico_inferior: Number(f.limite_critico_inferior), ideal_minimo: Number(f.ideal_minimo), ideal_maximo: Number(f.ideal_maximo), limite_critico_superior: Number(f.limite_critico_superior) }; });
 
