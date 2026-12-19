@@ -9,7 +9,8 @@ const DB='agro_colheita_offline', STORE='dados';
 const IND=[
   ['ponteiro','Ponteiro','t/ha'],['soqueira','Soqueira','t/ha'],['inteira','Inteira','t/ha'],
   ['tolete','Tolete','t/ha'],['pedaco','Pedaço','t/ha'],['estilhaco','Estilhaço','t/ha'],
-  ['pisoteio','Pisoteio','%']
+  ['pisoteio','Pisoteio','%'],
+  ['perda','Perda total','t/ha']
 ];
 const KS=['ponteiro','soqueira','inteira','tolete','pedaco','estilhaco'];
 const NOME={ponteiro:'Ponteiro',soqueira:'Soqueira',inteira:'Inteira',tolete:'Tolete',pedaco:'Pedaço',estilhaco:'Estilhaço',pisoteio:'Pisoteio',perda:'Perda total'};
@@ -359,7 +360,7 @@ async function sincronizar(){
 async function carregarFaixasDados(){
   if(navigator.onLine&&sb){
     const {data,error}=await sb.from('qualidade_faixas')
-      .select('indicador,unidade,limite_critico_inferior,ideal_minimo,ideal_maximo,limite_critico_superior,ativo')
+      .select('indicador,unidade,limite_critico_inferior,ideal_minimo,ideal_maximo,limite_critico_superior,limite_atencao,ativo')
       .eq('cliente_id',ctx.cliente_id).eq('modulo','colheita').eq('ativo',true);
     if(!error){faixas=data||[];await put('faixas',{cliente_id:ctx.cliente_id,itens:faixas});return;}
     status('Não foi possível carregar as faixas de qualidade: '+error.message,'warn');
@@ -413,12 +414,17 @@ function preencherListas(){
 function faixaDe(ind){
   const f=faixas.find(x=>x.indicador===ind);if(!f) return null;
   const l=[f.limite_critico_inferior,f.ideal_minimo,f.ideal_maximo,f.limite_critico_superior].map(Number);
-  return l.every(Number.isFinite)?{ci:l[0],imin:l[1],imax:l[2],cs:l[3]}:null;
+  if(!l.every(Number.isFinite)) return null;
+  const at=f.limite_atencao==null?null:Number(f.limite_atencao);
+  return {ci:l[0],imin:l[1],imax:l[2],cs:l[3],at:Number.isFinite(at)?at:null};
 }
+/* Colheita: 0 = crítico (vermelho, a partir do crítico), 1 = amarelo (entre o bom e o crítico), 2 = bom (verde, até o bom).
+   Faixas de 4 limites (plantio/legado): 5 zonas, como antes. */
 function classe(ind,v){
   const f=faixaDe(ind);
   if(!f||v==null||v===''||!Number.isFinite(Number(v))) return null;
   v=Number(v);
+  if(f.at!=null){ if(v<=f.imax) return 2; if(v<f.cs) return 1; return 0; }   // verde até o bom; amarelo até o crítico; vermelho a partir do crítico
   if(v<f.ci) return 0; if(v<f.imin) return 1; if(v<=f.imax) return 2; if(v<=f.cs) return 3; return 4;
 }
 const tdFx=(ind,v,d=2,suf='')=>{const c=classe(ind,v);return '<td'+(c==null?'':' class="'+FX_CLASSE[c]+'" title="'+FX_NOMES[c]+'"')+'>'+fmt(v,d)+suf+'</td>';};
@@ -563,10 +569,10 @@ function csv(){
 /* ---------- Faixas (somente leitura para o cliente) ---------- */
 function carregarFaixas(){
   const e=$('faixas-lista');if(!e) return;
-  e.innerHTML='<div class="table-wrap"><table><thead><tr><th>Indicador</th><th>Unidade</th><th>Crítico inferior</th><th>Ideal mín.</th><th>Ideal máx.</th><th>Crítico superior</th></tr></thead><tbody>'+
+  e.innerHTML='<div class="table-wrap"><table><thead><tr><th>Indicador</th><th>Unidade</th><th>Bom (até)</th><th>Atenção (até)</th><th>Crítico (limite)</th></tr></thead><tbody>'+
     IND.map(([id,n,u])=>{
       const f=faixas.find(x=>x.indicador===id);
-      const c=f?[f.limite_critico_inferior,f.ideal_minimo,f.ideal_maximo,f.limite_critico_superior]:[null,null,null,null];
+      const c=f?[f.ideal_maximo,f.limite_atencao,f.limite_critico_superior]:[null,null,null];
       return '<tr><td>'+n+'</td><td>'+u+'</td>'+c.map(v=>'<td>'+(v==null?'Não configurado':fmt(v,3))+'</td>').join('')+'</tr>';
     }).join('')+'</tbody></table></div><p class="muted">Faixas definidas pelo administrador da plataforma.</p>';
 }
