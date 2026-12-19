@@ -25,7 +25,7 @@
 </main>
 <script>
 'use strict';
-const supabaseClient=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJrZWl5ZGd5b3VudHN1emp5YnNuZyIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+const supabaseClient=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
 let allSamples=[],talhoes=[],clientId=null,clientName='';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function dateOnly(s){return s?String(s).slice(0,10):''}function dateFmt(s){const x=dateOnly(s);return x?new Date(x+'T12:00:00').toLocaleDateString('pt-BR'):'—'}function pctFmt(n){return n==null?'—':Number(n).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'}function plotName(id){const t=talhoes.find(x=>String(x.id)===String(id));return t?[t.codigo_bloco,t.codigo_talhao].filter(Boolean).join('-')||String(id):'Talhão'}

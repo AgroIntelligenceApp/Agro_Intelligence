@@ -20,7 +20,7 @@
 <script>
 'use strict';
 // Configuração Supabase copiada do módulo_pragas.html.
-const supabaseClient = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+const supabaseClient = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
 const $=id=>document.getElementById(id);let all=[],visible=[],selectedId=null;
 const SVG='http://www.w3.org/2000/svg';let baseView={x:0,y:0,w:1000,h:700},view={...baseView},drag=null;
 function setState(message,type=''){const s=$('state');s.textContent=message;s.className='state'+(type?' '+type:'');s.classList.toggle('loading',type==='loading');}

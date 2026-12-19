@@ -2,10 +2,10 @@
 const CACHE_NAME = 'agro-intelligence-pragas-v1';
 const APP_FILES = [
   './supabase.min.js',
-  './logo.png',
+  '../../logo.png',
   './offline-db.js',
   './lancamento_sphenophorus.html',
-  './modulo_pragas.html',
+  '../modulo_pragas.html',
   './relatorio_sphenophorus.html',
   './mapa_sphenophorus.html'
 ];
