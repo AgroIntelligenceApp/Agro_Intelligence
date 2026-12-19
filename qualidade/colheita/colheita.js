@@ -17,7 +17,7 @@ const NOME={ponteiro:'Ponteiro',soqueira:'Soqueira',inteira:'Inteira',tolete:'To
 // Colunas que existem em public.avaliacoes_colheita (nada além disso é enviado ao servidor)
 const COLS=['local_id','cliente_id','safra_id','talhao_id','nome_fazenda','codigo_bloco','codigo_talhao','data_avaliacao',
   'porte','turno','colhedora','area_amostrada_m2','ponteiro_kg','soqueira_kg','inteira_kg','tolete_kg','pedaco_kg','estilhaco_kg',
-  'total_ton_perda','ruas_avaliadas','ruas_pisadas','pisoteio_percentual','latitude','longitude','criado_por'];
+  'total_ton_perda','ruas_avaliadas','ruas_pisadas','latitude','longitude','criado_por'];   // pisoteio_percentual é coluna gerada: não é enviada
 const FX_NOMES=['Crítico inferior','Atenção inferior','Ideal','Atenção superior','Crítico superior'];
 const FX_CLASSE=['fx0','fx1','fx2','fx1','fx0'];
 const FX_COR=['#ef4444','#f59e0b','#22c55e','#f59e0b','#ef4444'];
