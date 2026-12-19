@@ -60,10 +60,6 @@
             <strong>Mapa de calor</strong>
             <span>Visualizar espacialmente as avaliações.</span>
         </a>
-        <a class="navcard" id="cardFaixas" href="colheita/configurar_faixas.html" hidden>
-            <strong>Faixas de qualidade</strong>
-            <span>Administrador: definir limites crítico, atenção e ideal por cliente.</span>
-        </a>
     </section>
 
     <a class="ai-back" href="index.html">← Voltar à seleção de módulos</a>
@@ -76,8 +72,7 @@
 const SUPABASE_URL = AGRO_CONFIG.SUPABASE_URL;
 const SUPABASE_ANON_KEY = AGRO_CONFIG.SUPABASE_ANON_KEY;
 const statusEl = document.getElementById('statusAcesso');
-const cards = [...document.querySelectorAll('#menuModulo .navcard:not(#cardFaixas)')];
-const cardFaixas = document.getElementById('cardFaixas');
+const cards = [...document.querySelectorAll('#menuModulo .navcard')];
 let admin = false;
 
 function bloquear(mensagem) {
@@ -113,7 +108,6 @@ async function validarAcesso() {
         try {
             const {data:ehAdmin} = await client.rpc('agro_sou_admin');
             admin = ehAdmin === true;
-            cardFaixas.hidden = !admin;
         } catch (_) { admin = false; }
 
         // Mesmo critério do banco (RLS) e do módulo: o login é o texto antes de @app.ndvi, sem alterações
