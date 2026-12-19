@@ -1,0 +1,6 @@
+-- JÁ APLICADO no projeto de produção (migração "faixas_colheita_com_atencao_e_perda_total").
+-- 1) qualidade_faixas ganha limite_atencao (nulo para o plantio). Regra: ideal_maximo <= atencao <= critico.
+-- 2) Indicador 'perda' (perda total, t/ha) entra nas faixas da colheita.
+-- 3) colheita_salvar_faixa(p_cliente, p_indicador, p_ci, p_imin, p_imax, p_cs, p_atencao default null).
+--    Na colheita de 3 níveis: p_ci = 0, p_imin = 0, p_imax = bom, p_atencao = atenção, p_cs = crítico.
+-- Cores: valor <= bom = verde; abaixo do crítico = amarelo; a partir do crítico = vermelho (atenção é informativo).
