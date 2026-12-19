@@ -646,7 +646,7 @@ function dashboard(){
     /* Diário: altura = perda TCH do dia, segmentos = participação de cada material */
     const porDia=new Map();
     L.forEach(x=>{const k=x.data_avaliacao;if(!porDia.has(k)) porDia.set(k,[]);porDia.get(k).push(x);});
-    const dias=[...porDia.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,a])=>{
+    const dias=[...porDia.entries()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-5).map(([k,a])=>{   // só os 5 últimos dias com coleta
         const medias=KS.map(m=>avg(a.map(x=>x[m+'_kg']))||0);
         const tot=medias.reduce((s,v)=>s+v,0)||1;
         return {k,total:avg(a.map(perdaTotal)),segs:KS.map((m,i)=>({m,share:medias[i]/tot*100}))};
