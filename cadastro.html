@@ -232,6 +232,24 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div><div class="module-icon">🐛</div><h3>Monitoramento de Pragas</h3><p>Importação conforme os modelos específicos de cada praga cadastrada no sistema.</p></div>
                 <div class="card-status">Em desenvolvimento</div>
             </article>
+            <article class="module-card" id="card-talhoes-dados">
+                <div>
+                    <div class="module-icon">📋</div>
+                    <h3>Dados dos talhões</h3>
+                    <p>Cadastro básico: fazenda, talhão, área, variedade, ambiente de produção, tipo de plantio, corte, datas e maturação.</p>
+                </div>
+                <div class="card-status">Disponível</div>
+                <button id="btn-talhoes-dados" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar dados dos talhões</button>
+            </article>
+            <article class="module-card" id="card-tch">
+                <div>
+                    <div class="module-icon">⚖️</div>
+                    <h3>TCH e ATR por safra</h3>
+                    <p>Produtividade (TCH) e ATR planejados e realizados, por talhão e safra. Usados no painel de colheita para calcular a perda em %.</p>
+                </div>
+                <div class="card-status">Disponível</div>
+                <button id="btn-tch" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar TCH/ATR</button>
+            </article>
             <article class="module-card" id="card-kml">
                 <div>
                     <div class="module-icon">🗺️</div>
@@ -246,6 +264,68 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div class="card-status">Em desenvolvimento</div>
             </article>
         </div>
+    </section>
+
+    <section id="area-talhoes-dados" class="panel import-area" style="display:none">
+        <div class="section-title">
+            <div><div class="eyebrow">Cadastro de talhões</div><h2>Dados dos talhões</h2></div>
+            <button id="btn-fechar-talhoes-dados" class="btn btn-secondary" type="button">Fechar</button>
+        </div>
+        <p class="panel-description">Aceita a base de cadastro (BLOCO = código, FAZENDA = nome, TALHÃO, ÁREA TOTAL, VARIEDADE, ULTIMO CORTE, DATA PLANTIO, ESTAGIO CORTE, MATURAÇÃO, AMBIENTE NOVO) e o modelo com FAZENDA = código. ESTAGIO CORTE: 1C→corte 1, PLANTIO→corte 0. Campos vazios não apagam o que já está cadastrado.</p>
+        <div class="dropzone">
+            <strong>Selecione a planilha</strong>
+            <p>Formatos aceitos: XLSX, XLS e CSV. A primeira aba é lida.</p>
+            <input id="arquivo-talhoes-dados" type="file" accept=".xlsx,.xls,.csv">
+            <div id="nome-arquivo-talhoes-dados" class="file-name">Nenhum arquivo selecionado.</div>
+        </div>
+        <div class="toolbar">
+            <button id="btn-talhoes-analisar" class="btn btn-primary" type="button">Analisar planilha</button>
+            <button id="btn-talhoes-limpar" class="btn btn-secondary" type="button">Limpar</button>
+        </div>
+        <div id="status-talhoes-dados" class="status"></div>
+        <div id="area-talhoes-previa" class="hidden">
+            <div class="section-title" style="margin-top:25px"><h2>Conferência</h2></div>
+            <div id="resumo-talhoes-dados" class="summary"></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Situação</th><th>Talhão</th><th>Fazenda</th><th>Resumo</th><th>Observação</th></tr></thead>
+                <tbody id="corpo-talhoes-dados"></tbody>
+            </table></div>
+            <div class="toolbar" style="margin-top:20px">
+                <button id="btn-talhoes-confirmar" class="btn btn-primary" type="button" disabled>Confirmar importação</button>
+            </div>
+        </div>
+        <div id="resultado-talhoes-dados" class="status"></div>
+    </section>
+
+    <section id="area-tch" class="panel import-area" style="display:none">
+        <div class="section-title">
+            <div><div class="eyebrow">Cadastro de talhões</div><h2>TCH e ATR por safra</h2></div>
+            <button id="btn-fechar-tch" class="btn btn-secondary" type="button">Fechar</button>
+        </div>
+        <p class="panel-description">Colunas: FAZENDA, TALHÃO, TCH PLANEJADO, TCH REALIZADO, ATR PLANEJADO e ATR REALIZADO. Os talhões precisam estar cadastrados. Campos vazios mantêm o valor já gravado para a safra escolhida.</p>
+        <div class="dropzone">
+            <strong>Selecione a planilha</strong>
+            <p>Formatos aceitos: XLSX, XLS e CSV. A primeira aba é lida.</p>
+            <input id="arquivo-tch" type="file" accept=".xlsx,.xls,.csv">
+            <div id="nome-arquivo-tch" class="file-name">Nenhum arquivo selecionado.</div>
+        </div>
+        <div class="toolbar">
+            <button id="btn-tch-analisar" class="btn btn-primary" type="button">Analisar planilha</button>
+            <button id="btn-tch-limpar" class="btn btn-secondary" type="button">Limpar</button>
+        </div>
+        <div id="status-tch" class="status"></div>
+        <div id="area-tch-previa" class="hidden">
+            <div class="section-title" style="margin-top:25px"><h2>Conferência</h2></div>
+            <div id="resumo-tch" class="summary"></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Linha</th><th>Situação</th><th>Talhão</th><th>TCH plan.</th><th>TCH real.</th><th>ATR plan.</th><th>ATR real.</th><th>Observação</th></tr></thead>
+                <tbody id="corpo-tch"></tbody>
+            </table></div>
+            <div class="toolbar" style="margin-top:20px">
+                <button id="btn-tch-confirmar" class="btn btn-primary" type="button" disabled>Confirmar importação</button>
+            </div>
+        </div>
+        <div id="resultado-tch" class="status"></div>
     </section>
 
     <section id="area-kml" class="panel import-area" style="display:none">
@@ -1418,6 +1498,207 @@ $('arquivo-colheita').addEventListener('change',()=>{$('nome-arquivo-colheita').
 const atualizarBotaoColheita=()=>{$('btn-colheita').disabled=!($('cliente').value&&$('safra').value);};
 $('cliente').addEventListener('change',atualizarBotaoColheita);
 $('safra').addEventListener('change',atualizarBotaoColheita);
+
+/* TALHOES:INICIO — leitura e validação do cadastro básico e do TCH por safra (funções puras) */
+const TAL_DADOS_CAMPOS={
+    codigo_bloco:['FAZENDA'], codigo_talhao:['TALHAO'], nome_fazenda:['NOMEDAFAZENDA','NOMEFAZENDA','NOME'],
+    area_hectares:['AREAHA','AREA','AREATOTAL','AREAHECTARES'], variedade:['VARIEDADE'], ambiente_producao:['AMBIENTEDEPRODUCAO','AMBIENTE','AMBIENTENOVO'],
+    tipo_plantio:['TIPODEPLANTIO','TIPOPLANTIO'], numero_corte:['NUMERODOCORTE','CORTE','NUMEROCORTE','ESTAGIOCORTE'],
+    data_plantio:['DATADEPLANTIO','DATAPLANTIO'], data_ultimo_corte:['DATAULTIMOCORTE','ULTIMOCORTE'], maturacao:['MATURACAO']
+};
+const TAL_TCH_CAMPOS={
+    codigo_bloco:['FAZENDA'], codigo_talhao:['TALHAO'], tch_planejado:['TCHPLANEJADO'], tch_realizado:['TCHREALIZADO'],
+    atr_planejado:['ATRPLANEJADO'], atr_realizado:['ATRREALIZADO']
+};
+function talMapear(cabecalhos,campos){
+    const norm=cabecalhos.map(colhNormalizar), mapa={};
+    for(const [c,aliases] of Object.entries(campos)){
+        const i=norm.findIndex(h=>aliases.includes(h)); if(i>=0) mapa[c]=i;
+    }
+    return {mapa,faltando:['codigo_bloco','codigo_talhao'].filter(c=>mapa[c]===undefined)};
+}
+function talMapearDados(cabecalhos){
+    const norm=cabecalhos.map(colhNormalizar);
+    const base=talMapear(cabecalhos,TAL_DADOS_CAMPOS).mapa;
+    const iBloco=norm.indexOf('BLOCO');
+    if(iBloco>=0){
+        // base de cadastro: BLOCO é o código e FAZENDA é o nome
+        base.codigo_bloco=iBloco;
+        const iFaz=norm.indexOf('FAZENDA');
+        if(iFaz>=0) base.nome_fazenda=iFaz;
+    }else{
+        // planilha em que FAZENDA é o código: o nome só vem de NOME DA FAZENDA
+        const iNome=norm.findIndex(h=>['NOMEDAFAZENDA','NOMEFAZENDA'].includes(h));
+        if(iNome>=0) base.nome_fazenda=iNome; else delete base.nome_fazenda;
+    }
+    return {mapa:base,faltando:['codigo_bloco','codigo_talhao'].filter(c=>base[c]===undefined)};
+}
+/* ESTAGIO CORTE: 1C→1 ... 7C→7; PLANTIO→0. Número puro também é aceito. Retorna null se vazio, NaN se inválido. */
+function talCorte(v){
+    if(v===null||v===undefined||String(v).trim()==='') return null;
+    if(typeof v==='number') return Number.isInteger(v)&&v>=0?v:NaN;
+    const s=String(v).trim().toUpperCase();
+    if(/PLANTIO/.test(s)) return 0;
+    const m=s.match(/^(\d+)\s*C?$/);
+    return m?Number(m[1]):NaN;
+}
+function talAnalisarDados(linhas,mapa,existentes){
+    return linhas.map((r,i)=>{
+        if(!r||r.every(v=>v===null||v===undefined||String(v).trim()==='')) return null;
+        const g=c=>mapa[c]===undefined?null:r[mapa[c]];
+        const erros=[];
+        const bloco=colhCodigo(g('codigo_bloco')), talhao=colhCodigo(g('codigo_talhao'));
+        if(!bloco||!talhao) erros.push('Fazenda ou talhão em branco');
+        const chave=`${bloco.toUpperCase()}-${talhao.toUpperCase()}`;
+        const nova=bloco&&talhao&&!existentes.has(chave);
+        const nome=colhTexto(g('nome_fazenda'));
+        if(nova&&!nome) erros.push('Talhão novo: informe o nome da fazenda');
+        const area=colhNumero(g('area_hectares'));
+        if(area!==null&&(Number.isNaN(area)||area<=0)) erros.push('Área inválida');
+        const corte=talCorte(g('numero_corte'));
+        if(corte!==null&&Number.isNaN(corte)) erros.push('Estágio/corte inválido (use 1C, 2C… ou PLANTIO)');
+        const dp=g('data_plantio')===null?null:colhData(g('data_plantio'));
+        if(g('data_plantio')!==null&&!dp) erros.push('Data de plantio inválida');
+        const du=g('data_ultimo_corte')===null?null:colhData(g('data_ultimo_corte'));
+        if(g('data_ultimo_corte')!==null&&!du) erros.push('Data do último corte inválida');
+        const payload={codigo_bloco:bloco,codigo_talhao:talhao,nome_fazenda:nome,
+            area_hectares:area===null||Number.isNaN(area)?null:area,
+            variedade:colhTexto(g('variedade')),ambiente_producao:colhTexto(g('ambiente_producao')),
+            tipo_plantio:colhTexto(g('tipo_plantio')),numero_corte:corte===null||Number.isNaN(corte)?null:corte,
+            data_plantio:dp,data_ultimo_corte:du,maturacao:colhTexto(g('maturacao'))};
+        return {linha:i+2,situacao:erros.length?'erro':(nova?'novo':'atualizar'),erros,payload,nova,
+                resumo:`${nova?'Novo':'Atualiza'} · área ${payload.area_hectares??'—'} · ${payload.variedade??'—'} · ${payload.ambiente_producao??'—'}`};
+    }).filter(Boolean);
+}
+function talAnalisarTch(linhas,mapa,existentes){
+    return linhas.map((r,i)=>{
+        if(!r||r.every(v=>v===null||v===undefined||String(v).trim()==='')) return null;
+        const g=c=>mapa[c]===undefined?null:r[mapa[c]];
+        const erros=[];
+        const bloco=colhCodigo(g('codigo_bloco')), talhao=colhCodigo(g('codigo_talhao'));
+        if(!bloco||!talhao) erros.push('Fazenda ou talhão em branco');
+        const chave=`${bloco.toUpperCase()}-${talhao.toUpperCase()}`;
+        if(bloco&&talhao&&!existentes.has(chave)) erros.push(`Talhão ${bloco}-${talhao} não cadastrado: cadastre primeiro em "Dados dos talhões"`);
+        const v={};
+        ['tch_planejado','tch_realizado','atr_planejado','atr_realizado'].forEach(k=>{
+            const n=colhNumero(g(k));
+            if(n!==null&&(Number.isNaN(n)||n<0)) erros.push(k.replace('_',' ')+' inválido');
+            v[k]=n===null||Number.isNaN(n)?null:n;
+        });
+        if(!Object.values(v).some(x=>x!==null)) erros.push('Nenhum valor de TCH/ATR preenchido');
+        return {linha:i+2,situacao:erros.length?'erro':'ok',erros,bloco,talhao,...v,
+                payload:{codigo_bloco:bloco,codigo_talhao:talhao,...v}};
+    }).filter(Boolean);
+}
+/* TALHOES:FIM */
+
+let talLinhas=[], talTipo=null, talClienteId=null, talSafraId=null;
+const TAL_TIPOS={
+    dados:{area:'area-talhoes-dados',status:'status-talhoes-dados',arq:'arquivo-talhoes-dados',nome:'nome-arquivo-talhoes-dados',
+           previa:'area-talhoes-previa',resumo:'resumo-talhoes-dados',corpo:'corpo-talhoes-dados',btn:'btn-talhoes-confirmar',res:'resultado-talhoes-dados'},
+    tch:{area:'area-tch',status:'status-tch',arq:'arquivo-tch',nome:'nome-arquivo-tch',
+         previa:'area-tch-previa',resumo:'resumo-tch',corpo:'corpo-tch',btn:'btn-tch-confirmar',res:'resultado-tch'}
+};
+function abrirTal(tipo){
+    if(!clienteSelecionado||(tipo==='tch'&&!safraSelecionada)){alert(tipo==='tch'?'Selecione o cliente e a safra.':'Selecione o cliente.');return;}
+    const a=$(TAL_TIPOS[tipo].area); a.style.display='block'; a.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function fecharTal(tipo){$(TAL_TIPOS[tipo].area).style.display='none';limparTal(tipo);}
+function limparTal(tipo){
+    const c=TAL_TIPOS[tipo];
+    if(talTipo===tipo){talLinhas=[];talTipo=null;}
+    $(c.arq).value=''; $(c.nome).textContent='Nenhum arquivo selecionado.';
+    $(c.previa).classList.add('hidden'); $(c.corpo).innerHTML='';
+    $(c.btn).disabled=true; $(c.status).className='status'; $(c.status).textContent='';
+    $(c.res).className='status'; $(c.res).textContent='';
+}
+async function analisarTal(tipo){
+    const c=TAL_TIPOS[tipo], f=$(c.arq).files[0];
+    if(!clienteSelecionado||(tipo==='tch'&&!safraSelecionada)) return mensagem($(c.status),'Selecione o cliente'+(tipo==='tch'?' e a safra':'')+'.','error');
+    if(!f) return mensagem($(c.status),'Selecione a planilha.','error');
+    try{
+        mensagem($(c.status),'Lendo a planilha…','info');
+        $(c.nome).textContent=f.name;
+        const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true,type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const matriz=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+        if(!matriz.length) throw new Error('A planilha está vazia.');
+        const campos=tipo==='dados'?TAL_DADOS_CAMPOS:TAL_TCH_CAMPOS;
+        const {mapa,faltando}= tipo==='dados'?talMapearDados(matriz[0]):talMapear(matriz[0],campos);
+        if(faltando.length) throw new Error('Colunas obrigatórias não encontradas: FAZENDA/BLOCO e TALHÃO.');
+        const existentes=new Map([...(await carregarTalhoesParaKml())].map(([k])=>[k.toUpperCase().replace(/\s+/g,''),true]));
+        const linhas=tipo==='dados'?talAnalisarDados(matriz.slice(1),mapa,existentes):talAnalisarTch(matriz.slice(1),mapa,existentes);
+        if(!linhas.length) throw new Error('Nenhuma linha com dados encontrada.');
+        talLinhas=linhas; talTipo=tipo; talClienteId=clienteSelecionado; talSafraId=safraSelecionada;
+        renderTal(tipo);
+        const erros=linhas.filter(l=>l.situacao==='erro').length;
+        mensagem($(c.status),erros?`Planilha analisada. ${erros} linha(s) com erro não serão gravadas.`:'Planilha analisada. Confira antes de confirmar.',erros?'warn':'ok');
+    }catch(e){ talLinhas=[]; $(c.previa).classList.add('hidden'); mensagem($(c.status),e.message||String(e),'error'); }
+}
+function renderTal(tipo){
+    const c=TAL_TIPOS[tipo], ok=talLinhas.filter(l=>l.situacao!=='erro');
+    const erros=talLinhas.length-ok.length;
+    if(tipo==='dados'){
+        const novos=talLinhas.filter(l=>l.situacao==='novo').length, att=talLinhas.filter(l=>l.situacao==='atualizar').length;
+        $(c.resumo).innerHTML=`<div class="summary-item"><span>Atualizar</span><strong>${att}</strong></div><div class="summary-item"><span>Novos</span><strong>${novos}</strong></div><div class="summary-item"><span>Com erro</span><strong class="bad">${erros}</strong></div>`;
+        $(c.corpo).innerHTML=talLinhas.map(l=>`<tr class="${l.situacao==='erro'?'off':''}"><td>${l.linha}</td><td>${l.situacao==='erro'?'<span class="bad">Erro</span>':(l.nova?'Novo':'Atualiza')}</td><td>${escapar(l.payload.codigo_bloco)}-${escapar(l.payload.codigo_talhao)}</td><td>${escapar(l.payload.nome_fazenda||'—')}</td><td>${escapar(l.resumo)}</td><td class="small">${escapar(l.erros.join(' '))}</td></tr>`).join('');
+    }else{
+        const f=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2});
+        $(c.resumo).innerHTML=`<div class="summary-item"><span>Prontas</span><strong>${ok.length}</strong></div><div class="summary-item"><span>Com erro</span><strong class="bad">${erros}</strong></div>`;
+        $(c.corpo).innerHTML=talLinhas.map(l=>`<tr class="${l.situacao==='erro'?'off':''}"><td>${l.linha}</td><td>${l.situacao==='erro'?'<span class="bad">Erro</span>':'OK'}</td><td>${escapar(l.bloco||'')}-${escapar(l.talhao||'')}</td><td>${f(l.tch_planejado)}</td><td>${f(l.tch_realizado)}</td><td>${f(l.atr_planejado)}</td><td>${f(l.atr_realizado)}</td><td class="small">${escapar(l.erros.join(' '))}</td></tr>`).join('');
+    }
+    $(c.previa).classList.remove('hidden');
+    $(c.btn).disabled=!ok.length;
+    $(c.btn).textContent=ok.length?`Confirmar importação (${ok.length})`:'Confirmar importação';
+}
+async function confirmarTal(tipo){
+    const c=TAL_TIPOS[tipo];
+    if(talTipo!==tipo||talClienteId!==clienteSelecionado||(tipo==='tch'&&talSafraId!==safraSelecionada))
+        return mensagem($(c.res),'Cliente ou safra mudou depois da análise. Analise a planilha novamente.','error');
+    const ok=talLinhas.filter(l=>l.situacao!=='erro');
+    if(!ok.length) return;
+    const erros=talLinhas.length-ok.length;
+    if(!confirm(`Confirma a importação de ${ok.length} linha(s)?\n\nCliente: ${$('cliente').selectedOptions[0].text}${tipo==='tch'?'\nSafra: '+$('safra').selectedOptions[0].text:''}\n\n${erros?erros+' linha(s) com erro NÃO serão gravadas.\n':''}Campos vazios na planilha mantêm o valor atual.`)) return;
+    const botao=$(c.btn); botao.disabled=true;
+    const TAM=200; let total={gravados:0,criados:0,atualizados:0,ignorados:0,nao_encontrados:0}; const falhas=[];
+    try{
+        for(let i=0;i<ok.length;i+=TAM){
+            const lote=ok.slice(i,i+TAM).map(l=>l.payload);
+            botao.textContent=`Gravando ${Math.min(i+TAM,ok.length)} de ${ok.length}…`;
+            const {data,error}= tipo==='dados'
+                ? await sb.rpc('agro_importar_talhoes_cadastro',{p_cliente_id:clienteSelecionado,p_linhas:lote})
+                : await sb.rpc('agro_importar_talhao_safra',{p_cliente_id:clienteSelecionado,p_safra_id:safraSelecionada,p_linhas:lote});
+            if(error) throw error;
+            total.criados+=data?.criados||0; total.atualizados+=data?.atualizados||0;
+            total.ignorados+=data?.ignorados||0; total.nao_encontrados+=data?.talhoes_nao_encontrados||0;
+            total.gravados+=data?.gravados||0;
+        }
+    }catch(e){ falhas.push(e.message||String(e)); }
+    botao.textContent='Confirmar importação';
+    const r=$(c.res);
+    if(falhas.length) mensagem(r,`Importação interrompida. Motivo: ${falhas[0]}. Reenviar é seguro: o que já foi gravado não se duplica.`,'error');
+    else if(tipo==='dados') mensagem(r,`Concluído: ${total.atualizados} atualizado(s), ${total.criados} criado(s)${total.ignorados?`, ${total.ignorados} ignorado(s) por falta de nome`:''}.`,'ok');
+    else mensagem(r,`Concluído: ${total.gravados} registro(s) de TCH/ATR gravado(s)${total.nao_encontrados?`, ${total.nao_encontrados} talhão(ões) não encontrado(s)`:''}.`,'ok');
+    botao.disabled=false;
+}
+$('btn-talhoes-dados').addEventListener('click',()=>abrirTal('dados'));
+$('btn-tch').addEventListener('click',()=>abrirTal('tch'));
+$('btn-fechar-talhoes-dados').addEventListener('click',()=>fecharTal('dados'));
+$('btn-fechar-tch').addEventListener('click',()=>fecharTal('tch'));
+$('btn-talhoes-analisar').addEventListener('click',()=>analisarTal('dados'));
+$('btn-talhoes-limpar').addEventListener('click',()=>limparTal('dados'));
+$('btn-tch-analisar').addEventListener('click',()=>analisarTal('tch'));
+$('btn-tch-limpar').addEventListener('click',()=>limparTal('tch'));
+$('btn-talhoes-confirmar').addEventListener('click',()=>confirmarTal('dados'));
+$('btn-tch-confirmar').addEventListener('click',()=>confirmarTal('tch'));
+$('arquivo-talhoes-dados').addEventListener('change',()=>{$('nome-arquivo-talhoes-dados').textContent=$('arquivo-talhoes-dados').files[0]?.name||'Nenhum arquivo selecionado.';});
+$('arquivo-tch').addEventListener('change',()=>{$('nome-arquivo-tch').textContent=$('arquivo-tch').files[0]?.name||'Nenhum arquivo selecionado.';});
+const atualizarCartoesTal=()=>{
+    $('btn-talhoes-dados').disabled=!$('cliente').value;
+    $('btn-tch').disabled=!($('cliente').value&&$('safra').value);
+};
+$('cliente').addEventListener('change',atualizarCartoesTal);
+$('safra').addEventListener('change',atualizarCartoesTal);
 
 $('cliente').addEventListener('change',async()=>{
     try{
