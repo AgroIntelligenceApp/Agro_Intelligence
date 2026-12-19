@@ -1,7 +1,7 @@
 /* Service worker da Qualidade da Colheita (offline). Escopo: /qualidade/colheita/ */
-const CACHE = 'agro-colheita-v4';
+const CACHE = 'agro-colheita-v5';
 const ASSETS = [
-  './lancamentos.html', './resumo.html', './dashboard.html', './relatorios.html', './configurar_faixas.html', './mapa_calor.html',
+  './lancamentos.html', './resumo.html', './relatorios.html', './configurar_faixas.html', './mapa_calor.html',
   './colheita.css', './colheita.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   '../supabase.min.js', '../../config.js', '../../logo.png', '../modulo_qualidade_colheita.html'
 ];

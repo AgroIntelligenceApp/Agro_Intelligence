@@ -106,6 +106,8 @@ async function carregarContexto(session){
   const {data:saf,error:es}=await sb.from('safras').select('id,nome,ativa').eq('cliente_id',c.cliente_id).order('nome',{ascending:false});
   const prev=await get('contexto');
   c.safras=es?(prev&&prev.cliente_id===c.cliente_id?prev.safras||[]:[]):(saf||[]);
+  const {data:tch,error:etch}=await sb.from('talhao_safra').select('talhao_id,safra_id,tch_realizado').eq('cliente_id',c.cliente_id);
+  c.tchs=etch?(prev&&prev.cliente_id===c.cliente_id?prev.tchs||[]:[]):(tch||[]).filter(x=>x.tch_realizado!=null).map(x=>[`${x.talhao_id}|${x.safra_id}`,Number(x.tch_realizado)]);
   return c;
 }
 
@@ -155,7 +157,6 @@ async function init(){
     fe.addEventListener('click',ev=>{if(ev.target.id==='filtro-limpar'){Object.keys(filtro).forEach(k=>filtro[k]='');montarFiltros();render();}});
   }
   ['mapa-ind','mapa-modo'].forEach(id=>{if($(id)) $(id).addEventListener('change',mapa);});
-  if($('tch-base')) $('tch-base').addEventListener('input',()=>{if(document.body.dataset.page==='dashboard') dashboard();});
 
   await carregar();
 
@@ -464,7 +465,7 @@ function render(){
   if(page==='resumo'){resumo();carregarFaixas();}
   if(page==='relatorios') relatorio();
   if(page==='mapa') mapa();
-  if(page==='dashboard') dashboard();
+  if(page==='relatorios'){dashboard();relatorio();}
 }
 
 function ultimos(){
@@ -530,11 +531,7 @@ function relatorio(){
   const e=$('painel-relatorios');if(!e) return;
   const L=filtrados();
   e.innerHTML=
-    '<div class="kpis">'+kpi('Avaliações',L.length)+kpi('Estilhaço médio',fmt(avg(L.map(x=>x.estilhaco_kg)))+' t/ha')+
-      kpi('Pisoteio médio',fmt(avg(L.map(pisoteioDe)),1)+'%')+kpi('Perda total média',fmt(avg(L.map(perdaTotal)))+' t/ha')+'</div>'+
-    '<div class="chart-grid"><div class="chart-card"><h3>Média dos materiais (t/ha)</h3><div id="grafico-materiais"></div></div>'+
-      '<div class="chart-card"><h3>Pisoteio das últimas avaliações (%)</h3><div id="grafico-pisoteio"></div></div></div>'+
-    '<div class="chart-card" style="margin-top:15px"><h3>Distribuição por faixa de qualidade</h3>'+distribuicao(L)+'</div>'+
+    '<div class="chart-card" style="margin-bottom:14px"><h3>Distribuição por faixa de qualidade</h3>'+distribuicao(L)+'</div>'+
     '<div class="actions no-print"><button class="btn" id="csv" type="button">Baixar detalhamento CSV</button>'+
       '<button class="btn secondary" type="button" onclick="window.print()">Imprimir / PDF</button></div>'+
     '<div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>Data</th><th>Safra</th><th>Fazenda</th><th>Bloco</th><th>Talhão</th>'+
@@ -545,9 +542,6 @@ function relatorio(){
       KS.map(k=>tdFx(k,x[k+'_kg'],3)).join('')+'<td>'+fmt(perdaTotal(x),3)+'</td><td>'+esc(x.ruas_pisadas)+'/10</td>'+tdFx('pisoteio',pisoteioDe(x),0,'%')+'</tr>').join('')
       :'<tr><td colspan="16" class="empty">Nenhuma avaliação para os filtros selecionados.</td></tr>')+
     '</tbody></table></div>';
-
-  chart('grafico-materiais',KS.map(k=>({l:NOME[k],v:avg(L.map(x=>x[k+'_kg']))||0})));
-  chart('grafico-pisoteio',L.slice(0,10).reverse().map((x,i)=>({l:String(i+1),v:Number(pisoteioDe(x))||0})),'%');
   const b=$('csv');if(b) b.onclick=csv;
 }
 
@@ -582,7 +576,16 @@ function carregarFaixas(){
 const COR_MAT={ponteiro:'#f59e0b',soqueira:'#ef4444',inteira:'#22c55e',tolete:'#3b82f6',pedaco:'#a855f7',estilhaco:'#14b8a6'};
 const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const dData=s=>{const [y,m,d]=String(s).split('-').map(Number);return {mes:MES[m-1],dia:String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')};};
-function tchBase(){const v=Number($('tch-base')?.value);return v>0?v:null;}
+function tchDe(x){
+    const m=new Map(ctx?.tchs||[]);
+    return m.get(`${x.talhao_id}|${x.safra_id}`)||null;
+}
+/* perda % de cada avaliação: pelo TCH do banco (talhão + safra); se não houver, pelo TCH informado na tela */
+function pctDe(x,base){
+    const v=tchDe(x)||base;
+    return v?perdaTotal(x)/v*100:null;
+}
+function tchBase(){return null;}   // TCH vem somente do banco (talhao_safra)
 const pct=(perda,base)=>base?perda/base*100:null;
 const fp=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
 const ft=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -590,9 +593,12 @@ const ft=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{m
 function dashboard(){
     const e=$('dash');if(!e) return;
     const L=filtrados(), base=tchBase(), n=L.length;
+    const temBanco=L.some(x=>tchDe(x));
     if(!n){e.innerHTML='<p class="empty">Nenhuma avaliação para os filtros selecionados.</p>';return;}
     const perdaMed=avg(L.map(perdaTotal));
     const pisoMed=avg(L.map(pisoteioDe));
+    const pctMed=avg(L.map(x=>pctDe(x,base)));
+    const tchMed=avg(L.map(tchDe).filter(v=>v!=null));
     const mats=KS.map(k=>({k,nome:NOME[k],v:avg(L.map(x=>x[k+'_kg']))||0}));
     const somaMats=mats.reduce((a,m)=>a+m.v,0)||1;
     mats.forEach(m=>m.share=m.v/somaMats*100);
@@ -601,7 +607,7 @@ function dashboard(){
     const kpiCard=(titulo,valor,sub)=>`<div class="kpi-dash"><small>${titulo}</small><strong>${valor}</strong>${sub?`<em>${sub}</em>`:''}</div>`;
     $('dash-kpis').innerHTML=
         kpiCard('Perda média (TCH)',ft(perdaMed)+' t/ha',`${n} avaliações`)+
-        kpiCard('Perda %',base?fp(pct(perdaMed,base)):'—',base?`sobre ${ft(base,1)} t/ha`:'Informe o TCH da safra acima')+
+        kpiCard('Perda %',fp(pctMed),temBanco?`TCH do banco: ${ft(tchMed,1)} t/ha`:'Sem TCH cadastrado para esta safra')+
         kpiCard('Pisoteio médio',fp(pisoMed,1),'ruas pisadas × 10')+
         kpiCard('Estilhaço médio',ft(avg(L.map(x=>x.estilhaco_kg)))+' t/ha','material de maior atenção');
 
@@ -616,13 +622,14 @@ function dashboard(){
     const porMes=new Map();
     L.forEach(x=>{const k=String(x.data_avaliacao).slice(0,7);if(!porMes.has(k)) porMes.set(k,[]);porMes.get(k).push(x);});
     const meses=[...porMes.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,a])=>{
-        const [y,m]=k.split('-');const p=avg(a.map(perdaTotal));
-        return {l:MES[+m-1]+'/'+y.slice(2),v:base?pct(p,base):p,n:a.length};
+        const [y,m]=k.split('-');
+        const pc=avg(a.map(x=>pctDe(x,base)));
+        return {l:MES[+m-1]+'/'+y.slice(2),v:pc!=null?pc:avg(a.map(perdaTotal)),pc:pc!=null,n:a.length};
     });
     const maxMes=Math.max(...meses.map(x=>x.v||0),0.0001);
-    $('dash-mensal-titulo').textContent=base?'Perda média mensal (%)':'Perda média mensal (t/ha) — informe o TCH para ver em %';
+    $('dash-mensal-titulo').textContent=L.some(x=>pctDe(x,base)!=null)?'Perda média mensal (%)':'Perda média mensal (t/ha) — cadastre o TCH para ver em %';
     $('dash-mensal').innerHTML='<div class="cols">'+meses.map(x=>
-        `<div class="col"><b>${base?fp(x.v,1):ft(x.v)}</b><i style="height:${Math.max(2,(x.v||0)/maxMes*140)}px"></i><small>${x.l}</small></div>`).join('')+'</div>';
+        `<div class="col"><b>${x.pc?fp(x.v,1):ft(x.v)}</b><i style="height:${Math.max(2,(x.v||0)/maxMes*140)}px"></i><small>${x.l}</small></div>`).join('')+'</div>';
 
     /* Diário: altura = perda TCH do dia, segmentos = participação de cada material */
     const porDia=new Map();
@@ -651,7 +658,7 @@ function dashboard(){
         return `<div class="frota">`+
             `<div class="frota-head"><span>Colhedora ${esc(k)}</span><em>${a.length} av.</em></div>`+
             `<div class="frota-kpis"><div><small>TCH perda</small><strong>${ft(p)}</strong></div>`+
-            `<div><small>Perda %</small><strong>${base?fp(pct(p,base)):'—'}</strong></div>`+
+            `<div><small>Perda %</small><strong>${fp(avg(a.map(x=>pctDe(x,base))))}</strong></div>`+
             `<div><small>Pisoteio</small><strong>${fp(pi,1)}</strong></div></div>`+
             `<div class="frota-mats">`+mm.map(x=>`<div><span>${NOME[x.m]}</span><div class="fm-track"><i style="width:${(x.v/mx*100).toFixed(1)}%;background:${COR_MAT[x.m]}"></i></div><b>${ft(x.v,3)}</b></div>`).join('')+
             `</div></div>`;
