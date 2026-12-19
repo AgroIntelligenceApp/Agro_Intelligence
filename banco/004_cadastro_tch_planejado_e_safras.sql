@@ -1,0 +1,6 @@
+-- JÁ APLICADO no projeto de produção (migração "cadastro_talhao_com_tch_planejado").
+-- A importação de dados do talhão aceita TCH PLANEJADO, gravado em talhao_safra para a safra escolhida.
+-- Assinatura atual: agro_importar_talhoes_cadastro(p_cliente_id uuid, p_linhas jsonb, p_safra_id uuid default null)
+-- Permissões: somente usuários autenticados; apenas o administrador executa (verificação dentro da função).
+-- Gerenciamento de safras: usa a tabela public.safras, já protegida por políticas de administrador
+-- (insert, update e delete para agro_sou_admin()). Safras são desativadas, não excluídas.
