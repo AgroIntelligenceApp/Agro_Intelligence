@@ -259,9 +259,14 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div class="card-status">Disponível</div>
                 <button id="btn-kml" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar KML/KMZ</button>
             </article>
-            <article class="module-card disabled">
-                <div><div class="module-icon">📅</div><h3>Gerenciamento de Safras</h3><p>Consulta e gerenciamento das safras cadastradas para cada cliente.</p></div>
-                <div class="card-status">Em desenvolvimento</div>
+            <article class="module-card" id="card-safras">
+                <div>
+                    <div class="module-icon">📅</div>
+                    <h3>Gerenciamento de Safras</h3>
+                    <p>Cria, renomeia e ativa ou desativa as safras de cada cliente, com a quantidade de registros em cada uma.</p>
+                </div>
+                <div class="card-status">Disponível</div>
+                <button id="btn-safras" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Gerenciar safras</button>
             </article>
         </div>
     </section>
@@ -271,7 +276,7 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
             <div><div class="eyebrow">Cadastro de talhões</div><h2>Dados dos talhões</h2></div>
             <button id="btn-fechar-talhoes-dados" class="btn btn-secondary" type="button">Fechar</button>
         </div>
-        <p class="panel-description">Aceita a base de cadastro (BLOCO = código, FAZENDA = nome, TALHÃO, ÁREA TOTAL, VARIEDADE, ULTIMO CORTE, DATA PLANTIO, ESTAGIO CORTE, MATURAÇÃO, AMBIENTE NOVO) e o modelo com FAZENDA = código. ESTAGIO CORTE: 1C→corte 1, PLANTIO→corte 0. Campos vazios não apagam o que já está cadastrado.</p>
+        <p class="panel-description">Aceita a base de cadastro (BLOCO = código, FAZENDA = nome, TALHÃO, ÁREA TOTAL, VARIEDADE, ULTIMO CORTE, DATA PLANTIO, ESTAGIO CORTE, MATURAÇÃO, AMBIENTE NOVO) e o modelo com FAZENDA = código. Coluna opcional TCH PLANEJADO: exige safra selecionada e é gravada nela. ESTAGIO CORTE: 1C→corte 1, PLANTIO→corte 0. Campos vazios não apagam o que já está cadastrado.</p>
         <div class="dropzone">
             <strong>Selecione a planilha</strong>
             <p>Formatos aceitos: XLSX, XLS e CSV. A primeira aba é lida.</p>
@@ -302,7 +307,7 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
             <div><div class="eyebrow">Cadastro de talhões</div><h2>TCH e ATR por safra</h2></div>
             <button id="btn-fechar-tch" class="btn btn-secondary" type="button">Fechar</button>
         </div>
-        <p class="panel-description">Colunas: FAZENDA, TALHÃO, TCH PLANEJADO, TCH REALIZADO, ATR PLANEJADO e ATR REALIZADO. Os talhões precisam estar cadastrados. Campos vazios mantêm o valor já gravado para a safra escolhida.</p>
+        <p class="panel-description">Colunas: FAZENDA, TALHÃO, TCH REALIZADO, ATR PLANEJADO e ATR REALIZADO. O TCH planejado fica no cartão Dados dos talhões. Os talhões precisam estar cadastrados. Campos vazios mantêm o valor já gravado para a safra escolhida.</p>
         <div class="dropzone">
             <strong>Selecione a planilha</strong>
             <p>Formatos aceitos: XLSX, XLS e CSV. A primeira aba é lida.</p>
@@ -318,7 +323,7 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
             <div class="section-title" style="margin-top:25px"><h2>Conferência</h2></div>
             <div id="resumo-tch" class="summary"></div>
             <div class="table-wrap"><table>
-                <thead><tr><th>Linha</th><th>Situação</th><th>Talhão</th><th>TCH plan.</th><th>TCH real.</th><th>ATR plan.</th><th>ATR real.</th><th>Observação</th></tr></thead>
+                <thead><tr><th>Linha</th><th>Situação</th><th>Talhão</th><th>TCH real.</th><th>ATR plan.</th><th>ATR real.</th><th>Observação</th></tr></thead>
                 <tbody id="corpo-tch"></tbody>
             </table></div>
             <div class="toolbar" style="margin-top:20px">
@@ -326,6 +331,23 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
             </div>
         </div>
         <div id="resultado-tch" class="status"></div>
+    </section>
+
+    <section id="area-safras" class="panel import-area" style="display:none">
+        <div class="section-title">
+            <div><div class="eyebrow">Cadastro de safras</div><h2>Gerenciamento de Safras</h2></div>
+            <button id="btn-fechar-safras" class="btn btn-secondary" type="button">Fechar</button>
+        </div>
+        <p class="panel-description">Safras desativadas somem das importações e dos lançamentos novos, mas os dados já gravados continuam guardados. Uma safra com registros não pode ser excluída; por isso o sistema trabalha com ativar e desativar.</p>
+        <div class="toolbar">
+            <input id="gs-nova" type="text" maxlength="40" placeholder="Nova safra (ex.: 2027/2028)" style="max-width:280px">
+            <button id="btn-gs-criar" class="btn btn-primary" type="button">+ Criar safra</button>
+        </div>
+        <div id="status-safras" class="status"></div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Safra</th><th>Situação</th><th>Avaliações de plantio</th><th>Avaliações de colheita</th><th>Talhões com TCH</th><th>Ações</th></tr></thead>
+            <tbody id="corpo-safras"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody>
+        </table></div>
     </section>
 
     <section id="area-kml" class="panel import-area" style="display:none">
@@ -1504,10 +1526,11 @@ const TAL_DADOS_CAMPOS={
     codigo_bloco:['FAZENDA'], codigo_talhao:['TALHAO'], nome_fazenda:['NOMEDAFAZENDA','NOMEFAZENDA','NOME'],
     area_hectares:['AREAHA','AREA','AREATOTAL','AREAHECTARES'], variedade:['VARIEDADE'], ambiente_producao:['AMBIENTEDEPRODUCAO','AMBIENTE','AMBIENTENOVO'],
     tipo_plantio:['TIPODEPLANTIO','TIPOPLANTIO'], numero_corte:['NUMERODOCORTE','CORTE','NUMEROCORTE','ESTAGIOCORTE'],
-    data_plantio:['DATADEPLANTIO','DATAPLANTIO'], data_ultimo_corte:['DATAULTIMOCORTE','ULTIMOCORTE'], maturacao:['MATURACAO']
+    data_plantio:['DATADEPLANTIO','DATAPLANTIO'], data_ultimo_corte:['DATAULTIMOCORTE','ULTIMOCORTE'], maturacao:['MATURACAO'],
+    tch_planejado:['TCHPLANEJADO']
 };
 const TAL_TCH_CAMPOS={
-    codigo_bloco:['FAZENDA'], codigo_talhao:['TALHAO'], tch_planejado:['TCHPLANEJADO'], tch_realizado:['TCHREALIZADO'],
+    codigo_bloco:['FAZENDA'], codigo_talhao:['TALHAO'], tch_realizado:['TCHREALIZADO'],
     atr_planejado:['ATRPLANEJADO'], atr_realizado:['ATRREALIZADO']
 };
 function talMapear(cabecalhos,campos){
@@ -1561,13 +1584,15 @@ function talAnalisarDados(linhas,mapa,existentes){
         if(g('data_plantio')!==null&&!dp) erros.push('Data de plantio inválida');
         const du=g('data_ultimo_corte')===null?null:colhData(g('data_ultimo_corte'));
         if(g('data_ultimo_corte')!==null&&!du) erros.push('Data do último corte inválida');
-        const payload={codigo_bloco:bloco,codigo_talhao:talhao,nome_fazenda:nome,
+        const tchPl=colhNumero(g('tch_planejado'));
+        if(tchPl!==null&&(Number.isNaN(tchPl)||tchPl<0)) erros.push('TCH planejado inválido');
+        const payload={codigo_bloco:bloco,codigo_talhao:talhao,nome_fazenda:nome,tch_planejado:tchPl===null||Number.isNaN(tchPl)?null:tchPl,
             area_hectares:area===null||Number.isNaN(area)?null:area,
             variedade:colhTexto(g('variedade')),ambiente_producao:colhTexto(g('ambiente_producao')),
             tipo_plantio:colhTexto(g('tipo_plantio')),numero_corte:corte===null||Number.isNaN(corte)?null:corte,
             data_plantio:dp,data_ultimo_corte:du,maturacao:colhTexto(g('maturacao'))};
         return {linha:i+2,situacao:erros.length?'erro':(nova?'novo':'atualizar'),erros,payload,nova,
-                resumo:`${nova?'Novo':'Atualiza'} · área ${payload.area_hectares??'—'} · ${payload.variedade??'—'} · ${payload.ambiente_producao??'—'}`};
+                resumo:`${nova?'Novo':'Atualiza'} · área ${payload.area_hectares??'—'} · ${payload.variedade??'—'} · ${payload.ambiente_producao??'—'}${payload.tch_planejado!=null?' · TCH plan. '+payload.tch_planejado:''}`};
     }).filter(Boolean);
 }
 function talAnalisarTch(linhas,mapa,existentes){
@@ -1580,14 +1605,14 @@ function talAnalisarTch(linhas,mapa,existentes){
         const chave=`${bloco.toUpperCase()}-${talhao.toUpperCase()}`;
         if(bloco&&talhao&&!existentes.has(chave)) erros.push(`Talhão ${bloco}-${talhao} não cadastrado: cadastre primeiro em "Dados dos talhões"`);
         const v={};
-        ['tch_planejado','tch_realizado','atr_planejado','atr_realizado'].forEach(k=>{
+        ['tch_realizado','atr_planejado','atr_realizado'].forEach(k=>{
             const n=colhNumero(g(k));
             if(n!==null&&(Number.isNaN(n)||n<0)) erros.push(k.replace('_',' ')+' inválido');
             v[k]=n===null||Number.isNaN(n)?null:n;
         });
         if(!Object.values(v).some(x=>x!==null)) erros.push('Nenhum valor de TCH/ATR preenchido');
         return {linha:i+2,situacao:erros.length?'erro':'ok',erros,bloco,talhao,...v,
-                payload:{codigo_bloco:bloco,codigo_talhao:talhao,...v}};
+                payload:{codigo_bloco:bloco,codigo_talhao:talhao,...v,tch_planejado:null}};
     }).filter(Boolean);
 }
 /* TALHOES:FIM */
@@ -1625,6 +1650,7 @@ async function analisarTal(tipo){
         if(!matriz.length) throw new Error('A planilha está vazia.');
         const campos=tipo==='dados'?TAL_DADOS_CAMPOS:TAL_TCH_CAMPOS;
         const {mapa,faltando}= tipo==='dados'?talMapearDados(matriz[0]):talMapear(matriz[0],campos);
+        if(tipo==='dados'&&mapa.tch_planejado!==undefined&&!safraSelecionada) throw new Error('Selecione a safra: o TCH planejado é gravado por safra.');
         if(faltando.length) throw new Error('Colunas obrigatórias não encontradas: FAZENDA/BLOCO e TALHÃO.');
         const existentes=new Map([...(await carregarTalhoesParaKml())].map(([k])=>[k.toUpperCase().replace(/\s+/g,''),true]));
         const linhas=tipo==='dados'?talAnalisarDados(matriz.slice(1),mapa,existentes):talAnalisarTch(matriz.slice(1),mapa,existentes);
@@ -1645,7 +1671,7 @@ function renderTal(tipo){
     }else{
         const f=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2});
         $(c.resumo).innerHTML=`<div class="summary-item"><span>Prontas</span><strong>${ok.length}</strong></div><div class="summary-item"><span>Com erro</span><strong class="bad">${erros}</strong></div>`;
-        $(c.corpo).innerHTML=talLinhas.map(l=>`<tr class="${l.situacao==='erro'?'off':''}"><td>${l.linha}</td><td>${l.situacao==='erro'?'<span class="bad">Erro</span>':'OK'}</td><td>${escapar(l.bloco||'')}-${escapar(l.talhao||'')}</td><td>${f(l.tch_planejado)}</td><td>${f(l.tch_realizado)}</td><td>${f(l.atr_planejado)}</td><td>${f(l.atr_realizado)}</td><td class="small">${escapar(l.erros.join(' '))}</td></tr>`).join('');
+        $(c.corpo).innerHTML=talLinhas.map(l=>`<tr class="${l.situacao==='erro'?'off':''}"><td>${l.linha}</td><td>${l.situacao==='erro'?'<span class="bad">Erro</span>':'OK'}</td><td>${escapar(l.bloco||'')}-${escapar(l.talhao||'')}</td><td>${f(l.tch_realizado)}</td><td>${f(l.atr_planejado)}</td><td>${f(l.atr_realizado)}</td><td class="small">${escapar(l.erros.join(' '))}</td></tr>`).join('');
     }
     $(c.previa).classList.remove('hidden');
     $(c.btn).disabled=!ok.length;
@@ -1666,18 +1692,19 @@ async function confirmarTal(tipo){
             const lote=ok.slice(i,i+TAM).map(l=>l.payload);
             botao.textContent=`Gravando ${Math.min(i+TAM,ok.length)} de ${ok.length}…`;
             const {data,error}= tipo==='dados'
-                ? await sb.rpc('agro_importar_talhoes_cadastro',{p_cliente_id:clienteSelecionado,p_linhas:lote})
+                ? await sb.rpc('agro_importar_talhoes_cadastro',{p_cliente_id:clienteSelecionado,p_linhas:lote,p_safra_id:talSafraId})
                 : await sb.rpc('agro_importar_talhao_safra',{p_cliente_id:clienteSelecionado,p_safra_id:safraSelecionada,p_linhas:lote});
             if(error) throw error;
             total.criados+=data?.criados||0; total.atualizados+=data?.atualizados||0;
             total.ignorados+=data?.ignorados||0; total.nao_encontrados+=data?.talhoes_nao_encontrados||0;
             total.gravados+=data?.gravados||0;
+            total.tch_pl=(total.tch_pl||0)+(data?.tch_planejado_gravados||0);
         }
     }catch(e){ falhas.push(e.message||String(e)); }
     botao.textContent='Confirmar importação';
     const r=$(c.res);
     if(falhas.length) mensagem(r,`Importação interrompida. Motivo: ${falhas[0]}. Reenviar é seguro: o que já foi gravado não se duplica.`,'error');
-    else if(tipo==='dados') mensagem(r,`Concluído: ${total.atualizados} atualizado(s), ${total.criados} criado(s)${total.ignorados?`, ${total.ignorados} ignorado(s) por falta de nome`:''}.`,'ok');
+    else if(tipo==='dados') mensagem(r,`Concluído: ${total.atualizados} atualizado(s), ${total.criados} criado(s)${total.ignorados?`, ${total.ignorados} ignorado(s) por falta de nome`:''}${total.tch_pl?`, ${total.tch_pl} TCH planejado(s) gravado(s)`:''}.`,'ok');
     else mensagem(r,`Concluído: ${total.gravados} registro(s) de TCH/ATR gravado(s)${total.nao_encontrados?`, ${total.nao_encontrados} talhão(ões) não encontrado(s)`:''}.`,'ok');
     botao.disabled=false;
 }
@@ -1699,6 +1726,72 @@ const atualizarCartoesTal=()=>{
 };
 $('cliente').addEventListener('change',atualizarCartoesTal);
 $('safra').addEventListener('change',atualizarCartoesTal);
+
+
+/* SAFRAS: gerenciamento (criar, renomear, ativar/desativar) */
+async function contarPorSafra(tabela,safraId){
+    const {count,data,error}=await sb.from(tabela).select('id',{count:'exact',head:true}).eq('safra_id',safraId);
+    if(error) return '—';
+    return count!=null?count:(data?.length??0);
+}
+async function carregarGerenciamentoSafras(){
+    const corpo=$('corpo-safras');
+    const {data,error}=await sb.from('safras').select('id,nome,ativa').eq('cliente_id',clienteSelecionado).order('nome');
+    if(error){ mensagem($('status-safras'),'Não foi possível listar as safras: '+error.message,'error'); return; }
+    if(!(data||[]).length){ corpo.innerHTML='<tr><td colspan="6" class="muted">Nenhuma safra cadastrada para este cliente.</td></tr>'; return; }
+    const linhas=await Promise.all(data.map(async s=>({
+        s, plantio: await contarPorSafra('avaliacoes_plantio',s.id), colheita: await contarPorSafra('avaliacoes_colheita',s.id),
+        tch: await contarPorSafra('talhao_safra',s.id)
+    })));
+    corpo.innerHTML=linhas.map(({s,plantio,colheita,tch})=>`<tr class="${s.ativa?'':'off'}">`+
+        `<td>${escapar(s.nome)}</td><td>${s.ativa?'<span class="ok-text">Ativa</span>':'Desativada'}</td>`+
+        `<td>${plantio}</td><td>${colheita}</td><td>${tch}</td>`+
+        `<td><button class="btn secondary sm" data-gs-renomear="${escapar(s.id)}" data-gs-nome="${escapar(s.nome)}">Renomear</button> `+
+        `<button class="btn secondary sm" data-gs-ativa="${escapar(s.id)}" data-gs-valor="${s.ativa?'0':'1'}">${s.ativa?'Desativar':'Reativar'}</button></td></tr>`).join('');
+}
+async function criarSafraGerenciada(){
+    const nome=$('gs-nova').value.trim();
+    if(nome.length<3) return mensagem($('status-safras'),'Informe o nome da safra (ex.: 2027/2028).','error');
+    const b=$('btn-gs-criar'); b.disabled=true;
+    try{
+        const {error}=await sb.from('safras').insert({cliente_id:clienteSelecionado,nome,ativa:true});
+        if(error){ if(error.code==='23505') throw new Error('Esta safra já existe para este cliente.'); throw error; }
+        $('gs-nova').value='';
+        mensagem($('status-safras'),`Safra "${nome}" criada.`,'ok');
+        await carregarGerenciamentoSafras(); await carregarSafras();
+    }catch(e){ mensagem($('status-safras'),e.message||String(e),'error'); }
+    b.disabled=false;
+}
+async function acaoSafra(ev){
+    const r=ev.target.closest('button[data-gs-renomear],button[data-gs-ativa]'); if(!r) return;
+    if(r.dataset.gsRenomear){
+        const novo=(prompt('Novo nome da safra:',r.dataset.gsNome)||'').trim();
+        if(!novo||novo===r.dataset.gsNome) return;
+        if(novo.length<3) return mensagem($('status-safras'),'Nome muito curto.','error');
+        const {error}=await sb.from('safras').update({nome:novo}).eq('id',r.dataset.gsRenomear);
+        if(error) return mensagem($('status-safras'),error.code==='23505'?'Já existe uma safra com este nome.':error.message,'error');
+        mensagem($('status-safras'),'Safra renomeada.','ok');
+    }else{
+        const ativar=r.dataset.gsValor==='1';
+        if(!ativar&&!confirm('Desativar esta safra? Ela deixa de aparecer nas importações e nos lançamentos novos. Os dados já gravados são preservados.')) return;
+        const {error}=await sb.from('safras').update({ativa:ativar}).eq('id',r.dataset.gsAtiva);
+        if(error) return mensagem($('status-safras'),error.message,'error');
+        mensagem($('status-safras'),ativar?'Safra reativada.':'Safra desativada.','ok');
+    }
+    await carregarGerenciamentoSafras(); await carregarSafras();
+    if(safraSelecionada&&!$('safra').querySelector(`option[value="${safraSelecionada}"]`)){ safraSelecionada=null; selecionarSafra(); }
+}
+$('btn-safras').addEventListener('click',async()=>{
+    if(!clienteSelecionado) return alert('Selecione o cliente.');
+    $('area-safras').style.display='block';
+    $('area-safras').scrollIntoView({behavior:'smooth',block:'start'});
+    await carregarGerenciamentoSafras();
+});
+$('btn-fechar-safras').addEventListener('click',()=>{$('area-safras').style.display='none';});
+$('btn-gs-criar').addEventListener('click',criarSafraGerenciada);
+$('corpo-safras').addEventListener('click',acaoSafra);
+const atualizarCartaoSafras=()=>{ $('btn-safras').disabled=!$('cliente').value; };
+$('cliente').addEventListener('change',atualizarCartaoSafras);
 
 $('cliente').addEventListener('change',async()=>{
     try{
