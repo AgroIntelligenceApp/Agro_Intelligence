@@ -11,7 +11,7 @@
 
 ## Banco de dados (Supabase)
 Tabela `avaliacoes_colheita` (única por `local_id`), coluna `clientes.mod_colheita`, funções `colheita_salvar_faixa`,
-`agro_importar_avaliacoes_colheita`, `agro_cliente_id`, `agro_sou_admin`. Políticas e privilégios: `002_colheita_politicas_e_privilegios.sql`.
+`agro_importar_avaliacoes_colheita`, `agro_cliente_id`, `agro_sou_admin`. Políticas e privilégios: `banco/002_colheita_politicas_privilegios.sql`.
 Não desative o RLS.
 
 ## Habilitar o módulo para um cliente
