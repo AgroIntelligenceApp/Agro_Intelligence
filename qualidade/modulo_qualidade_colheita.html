@@ -69,8 +69,8 @@
 (() => {
 'use strict';
 
-const SUPABASE_URL = AGRO_CONFIG.SUPABASE_URL;
-const SUPABASE_ANON_KEY = AGRO_CONFIG.SUPABASE_ANON_KEY;
+const SUPABASE_URL = window.AGRO_CONFIG?.SUPABASE_URL || null;
+const SUPABASE_ANON_KEY = window.AGRO_CONFIG?.SUPABASE_ANON_KEY || null;
 const statusEl = document.getElementById('statusAcesso');
 const cards = [...document.querySelectorAll('#menuModulo .navcard')];
 let admin = false;
@@ -88,6 +88,11 @@ function bloquear(mensagem) {
 }
 
 async function validarAcesso() {
+    if (!SUPABASE_URL) {
+        statusEl.textContent = 'Arquivo config.js não encontrado na raiz do site. Envie o config.js para a raiz do repositório (mesmo nível de index.html).';
+        statusEl.classList.add('error');
+        return;
+    }
     if (!navigator.onLine) {
         statusEl.textContent = 'Modo offline: acesso liberado com os dados salvos neste aparelho.';
         statusEl.classList.remove('error');
