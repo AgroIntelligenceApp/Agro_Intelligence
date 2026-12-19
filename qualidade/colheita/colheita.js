@@ -147,6 +147,11 @@ async function init(){
 
   if($('talhao_id')) preencherTalhoes();
   if($('safra_id')) await preencherSafras();
+  // Diagnóstico visível: o usuário sabe se o módulo carregou os dados
+  const nT=(ctx.talhoes||[]).length, nS=(ctx.safras||[]).length;
+  if(!nT) status('Nenhum talhão encontrado para este cliente. Peça ao administrador para cadastrar os talhões.','warn');
+  else if(!nS) status(`${nT} talhão(ões) carregados, mas nenhuma safra ativa. Peça ao administrador para cadastrar a safra.`,'warn');
+  else status(`Pronto: ${nT} talhão(ões) e ${nS} safra(s) carregados.`,'ok');
   if($('data_avaliacao')&&!$('data_avaliacao').value) $('data_avaliacao').value=hoje();
   if($('form-colheita')) $('form-colheita').addEventListener('submit',salvar);
   if($('btn-cancelar-edicao')) $('btn-cancelar-edicao').addEventListener('click',()=>{sairEdicao();limparForm();});
