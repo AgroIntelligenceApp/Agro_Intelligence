@@ -250,6 +250,15 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div class="card-status">Disponível</div>
                 <button id="btn-tch" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar TCH/ATR</button>
             </article>
+            <article class="module-card" id="card-faixas">
+                <div>
+                    <div class="module-icon">🎯</div>
+                    <h3>Faixas de qualidade</h3>
+                    <p>Limites crítico, atenção e ideal de cada indicador, por cliente, para colorir os relatórios de plantio e de colheita.</p>
+                </div>
+                <div class="card-status">Disponível</div>
+                <button id="btn-faixas" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Configurar faixas</button>
+            </article>
             <article class="module-card" id="card-kml">
                 <div>
                     <div class="module-icon">🗺️</div>
@@ -348,6 +357,29 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
             <thead><tr><th>Safra</th><th>Situação</th><th>Avaliações de plantio</th><th>Avaliações de colheita</th><th>Talhões com TCH</th><th>Ações</th></tr></thead>
             <tbody id="corpo-safras"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody>
         </table></div>
+    </section>
+
+    <section id="area-faixas" class="panel import-area" style="display:none">
+        <div class="section-title">
+            <div><div class="eyebrow">Configuração por cliente</div><h2>Faixas de qualidade</h2></div>
+            <button id="btn-fechar-faixas" class="btn btn-secondary" type="button">Fechar</button>
+        </div>
+        <p class="panel-description">Escolha o módulo e preencha os quatro limites de cada indicador. Plantio exige os cinco indicadores preenchidos. Na colheita, campos em branco mantêm a configuração atual.</p>
+        <div class="toolbar">
+            <label for="faixas-modulo" style="margin:0">Módulo</label>
+            <select id="faixas-modulo" style="max-width:240px">
+                <option value="colheita">Qualidade — Colheita</option>
+                <option value="plantio">Qualidade — Plantio</option>
+            </select>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Indicador</th><th>Unidade</th><th>Crítico inferior</th><th>Ideal mínimo</th><th>Ideal máximo</th><th>Crítico superior</th></tr></thead>
+            <tbody id="corpo-faixas"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody>
+        </table></div>
+        <div class="toolbar" style="margin-top:18px">
+            <button id="btn-faixas-salvar" class="btn btn-primary" type="button">Salvar faixas deste cliente</button>
+        </div>
+        <div id="status-faixas" class="status"></div>
     </section>
 
     <section id="area-kml" class="panel import-area" style="display:none">
@@ -1792,6 +1824,90 @@ $('btn-gs-criar').addEventListener('click',criarSafraGerenciada);
 $('corpo-safras').addEventListener('click',acaoSafra);
 const atualizarCartaoSafras=()=>{ $('btn-safras').disabled=!$('cliente').value; };
 $('cliente').addEventListener('change',atualizarCartaoSafras);
+
+
+/* FAIXAS DE QUALIDADE (plantio e colheita, por cliente) */
+const FAIXAS_MODULOS={
+    colheita:{parcial:true,ind:[['ponteiro','Ponteiro','t/ha'],['soqueira','Soqueira','t/ha'],['inteira','Inteira','t/ha'],['tolete','Tolete','t/ha'],['pedaco','Pedaço','t/ha'],['estilhaco','Estilhaço','t/ha'],['pisoteio','Pisoteio','%']]},
+    plantio:{parcial:false,ind:[['gemas_totais','Gemas totais','unidades'],['gemas_viaveis','Gemas viáveis','unidades'],['espacamento','Espaçamento','m'],['cobricao','Cobrição','cm'],['profundidade_sulco','Profundidade do sulco','cm']]}
+};
+const FAIXA_CAMPOS=['limite_critico_inferior','ideal_minimo','ideal_maximo','limite_critico_superior'];
+async function carregarFaixasTela(silencioso=false){
+    const modulo=$('faixas-modulo').value, cfg=FAIXAS_MODULOS[modulo];
+    const {data,error}=await sb.from('qualidade_faixas')
+        .select('indicador,limite_critico_inferior,ideal_minimo,ideal_maximo,limite_critico_superior,ativo')
+        .eq('cliente_id',clienteSelecionado).eq('modulo',modulo);
+    if(error) return mensagem($('status-faixas'),'Não foi possível ler as faixas: '+error.message,'error');
+    const m=new Map((data||[]).filter(x=>x.ativo).map(x=>[x.indicador,x]));
+    $('corpo-faixas').innerHTML=cfg.ind.map(([k,n,u])=>{
+        const f=m.get(k)||{};
+        const orig=FAIXA_CAMPOS.map(c=>f[c]??'');
+        return `<tr data-k="${k}" data-orig="${escapar(JSON.stringify(orig))}"><td><b>${n}</b></td><td>${u}</td>`+
+            FAIXA_CAMPOS.map((c,i)=>`<td><input type="number" step="any" min="0" data-c="${c}" value="${orig[i]}"></td>`).join('')+'</tr>';
+    }).join('');
+    if(!silencioso) mensagem($('status-faixas'),m.size?'Faixas atuais carregadas. Altere o que precisar.':'Ainda não há faixas para este módulo e cliente.','info');
+}
+function coletarFaixasTela(modulo){
+    const cfg=FAIXAS_MODULOS[modulo], erros=[], pend=[];
+    document.querySelectorAll('#corpo-faixas tr').forEach(tr=>{
+        const k=tr.dataset.k, cfgInd=cfg.ind.find(x=>x[0]===k), nome=cfgInd[1], unidade=cfgInd[2];
+        const vals=[...tr.querySelectorAll('input')].map(i=>i.value===''?null:Number(i.value));
+        const preench=vals.filter(v=>v!==null).length;
+        const orig=JSON.parse(tr.dataset.orig||'[]').map(v=>v===''?null:Number(v));
+        const mudou=vals.some((v,i)=>v!==orig[i]);
+        if(cfg.parcial&&!mudou) return;   // colheita: sem alteração, não regrava; plantio valida sempre os 5
+        if(preench===0){ if(!cfg.parcial) erros.push(`${nome}: preencha os quatro limites.`); return; }
+        if(preench<4) return erros.push(`${nome}: preencha os quatro limites ou deixe todos em branco.`);
+        if(vals.some(v=>!Number.isFinite(v)||v<0)) return erros.push(`${nome}: valores devem ser números não negativos.`);
+        const [ci,imin,imax,cs]=vals;
+        if(!(ci<=imin&&imin<=imax&&imax<=cs)) return erros.push(`${nome}: os limites devem estar em ordem crescente.`);
+        pend.push({k,nome,unidade,ci,imin,imax,cs});
+    });
+    return {pend,erros};
+}
+async function salvarFaixasTela(){
+    const modulo=$('faixas-modulo').value;
+    const {pend,erros}=coletarFaixasTela(modulo);
+    if(erros.length) return mensagem($('status-faixas'),'Corrija antes de salvar: '+erros.join(' '),'error');
+    if(!pend.length) return mensagem($('status-faixas'),'Nenhum indicador preenchido.','info');
+    if(!confirm(`Confirma a gravação de ${pend.length} indicador(es) de ${modulo === 'plantio' ? 'Plantio' : 'Colheita'} para este cliente?`)) return;
+    const b=$('btn-faixas-salvar'); b.disabled=true; b.textContent='Salvando…';
+    try{
+        if(modulo==='plantio'){
+            const {data:cli,error:ec}=await sb.from('clientes').select('whatsapp').eq('id',clienteSelecionado);
+            if(ec) throw ec;
+            const {data,error}=await sb.rpc('qualidade_importar_faixas',{
+                p_modulo:'plantio',
+                p_whatsapp:cli?.[0]?.whatsapp||null,
+                p_itens:pend.map(p=>({indicador:p.k,unidade:p.unidade,limite_critico_inferior:p.ci,ideal_minimo:p.imin,ideal_maximo:p.imax,limite_critico_superior:p.cs}))
+            });
+            if(error) throw error;
+            if(!data||data.ok!==true) throw new Error('O banco não confirmou a gravação.');
+            mensagem($('status-faixas'),`Faixas do Plantio salvas: ${data.gravados} indicador(es).`,'ok');
+        }else{
+            const falhas=[]; let ok=0;
+            for(const p of pend){
+                const {error}=await sb.rpc('colheita_salvar_faixa',{p_cliente:clienteSelecionado,p_indicador:p.k,p_ci:p.ci,p_imin:p.imin,p_imax:p.imax,p_cs:p.cs});
+                if(error) falhas.push(`${p.nome}: ${error.message}`); else ok++;
+            }
+            if(falhas.length) return mensagem($('status-faixas'),`${ok} salvo(s). Falhas: ${falhas.join(' | ')}`,'error');
+            mensagem($('status-faixas'),`Faixas da Colheita salvas: ${ok} indicador(es).`,'ok');
+        }
+        await carregarFaixasTela(true);
+    }catch(e){ mensagem($('status-faixas'),e.message||String(e),'error'); }
+    finally{ b.disabled=false; b.textContent='Salvar faixas deste cliente'; }
+}
+$('btn-faixas').addEventListener('click',async()=>{
+    if(!clienteSelecionado) return alert('Selecione o cliente.');
+    $('area-faixas').style.display='block';
+    $('area-faixas').scrollIntoView({behavior:'smooth',block:'start'});
+    await carregarFaixasTela();
+});
+$('btn-fechar-faixas').addEventListener('click',()=>{$('area-faixas').style.display='none';});
+$('faixas-modulo').addEventListener('change',carregarFaixasTela);
+$('btn-faixas-salvar').addEventListener('click',salvarFaixasTela);
+const atualizarCartaoFaixas=()=>{ $('btn-faixas').disabled=!$('cliente').value; };
+$('cliente').addEventListener('change',atualizarCartaoFaixas);
 
 $('cliente').addEventListener('change',async()=>{
     try{
