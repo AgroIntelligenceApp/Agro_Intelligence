@@ -1,0 +1,6 @@
+-- JÁ APLICADO no projeto de produção (migração "pragas_cigarrinha_e_importacoes_sph_cig").
+-- Cigarrinha: tabela public.pragas_cigarrinha (ninfas e adultos por ponto; ninfas_por_metro = ninfas / pontos).
+-- Funções (somente administrador, com verificação de safra e cliente):
+--   agro_importar_cigarrinha(p_cliente_id, p_safra_id, p_linhas)   -> grava em pragas_cigarrinha (idempotente por local_id)
+--   agro_importar_sphenophorus(p_cliente_id, p_safra_id, p_linhas) -> grava em monitoramentos_pragas com praga='sphenophorus'
+--      (idempotente por id_offline). Resultado: Não observado (0 atacados), Baixo (<=5%), Moderado (<=15%), Alto (>15%).
