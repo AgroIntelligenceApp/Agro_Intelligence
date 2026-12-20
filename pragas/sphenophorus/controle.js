@@ -78,5 +78,28 @@ SP.csvCampo=function(aptos,ultimaAmostra){
     return '\ufeff'+[cab.join(';'),...linhas].join('\r\n');
 };
 
+
+/* Centro do talhão (média dos vértices do anel externo) */
+SP.centroide=function(geom){
+    if(!geom) return null;
+    const anel=geom.type==='MultiPolygon'?geom.coordinates[0][0]:geom.coordinates[0];
+    if(!anel||!anel.length) return null;
+    return {lat:anel.reduce((s,p)=>s+p[1],0)/anel.length,lng:anel.reduce((s,p)=>s+p[0],0)/anel.length};
+};
+/* Pontos do mapa de calor: amostra com GPS usa o GPS; sem GPS usa o centro do talhão.
+   Valor = % de tocos atacados agregado por ponto. */
+SP.pontosMapa=function(lista,talhaoPorId){
+    const porLocal=new Map();
+    lista.forEach(s=>{
+        let p=null;
+        if(s.latitude!=null&&s.longitude!=null) p={lat:Number(s.latitude),lng:Number(s.longitude),chave:'gps:'+s.latitude+','+s.longitude};
+        else{const t=talhaoPorId.get(s.talhao_id); const c=t?SP.centroide(t.geom):null; if(c) p={...c,chave:'talhao:'+s.talhao_id};}
+        if(!p) return;
+        if(!porLocal.has(p.chave)) porLocal.set(p.chave,{lat:p.lat,lng:p.lng,lista:[]});
+        porLocal.get(p.chave).lista.push(s);
+    });
+    return [...porLocal.values()].map(v=>({lat:v.lat,lng:v.lng,valor:SP.agregar(v.lista).pct??0,n:v.lista.length}));
+};
+
 if(typeof module!=='undefined'&&module.exports) module.exports=SP; else window.SP=SP;
 })();

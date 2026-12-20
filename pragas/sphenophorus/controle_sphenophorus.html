@@ -65,14 +65,15 @@ select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d
     </section>
 
     <div class="grid2">
-        <section class="panel"><h2>Área monitorada (talhões aptos)</h2><div id="velocimetro"></div></section>
+        <section class="panel"><h2>Área apta ao monitoramento (total)</h2><div id="velocimetro-total"></div></section>
+        <section class="panel"><h2>Área já monitorada (aumenta conforme as amostragens)</h2><div id="velocimetro-liberado"></div></section>
         <section class="panel"><h2>Infestação por estágio de corte (do mais infestado ao menos)</h2><div id="ranking-corte"></div></section>
     </div>
 
     <section class="panel">
         <h2>Mapa de calor e talhões</h2>
         <div id="mapa"></div>
-        <p class="sub" style="font-size:.8rem">Contornos: verde = menos atacado, vermelho = mais atacado, cinza = sem amostra. Calor por cima indica onde há mais tocos atacados. Toque ou passe o mouse sobre um talhão para ver os detalhes.</p>
+        <p class="sub" style="font-size:.8rem">Contornos: verde = menos atacado, vermelho = mais atacado, cinza = sem amostra. Calor por cima indica onde há mais tocos atacados: amostras com GPS usam o local da coleta; as demais usam o centro do talhão. Toque ou passe o mouse sobre um talhão para ver os detalhes.</p>
     </section>
 
     <section class="panel">
@@ -110,22 +111,25 @@ function corDano(v,max){
     const g=f<0.5?Math.round(197+(158-197)*(f*2)):Math.round(158-(158-68)*((f-0.5)*2));
     return `rgb(${r},${g},${f<0.5?94:11})`;
 }
-function velocimetro(v){
-    const p=Math.max(0,Math.min(100,v.pct));
+function velocimetro(el,pctValor,titulo,texto,rodape){
+    const p=Math.max(0,Math.min(100,pctValor));
     const ang=Math.PI*(1-p/100), cx=150, cy=130, r=110;
     const arco=(a1,a2)=>{const x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy-r*Math.sin(a2);return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`;};
     const x=cx+r*Math.cos(ang), y=cy-r*Math.sin(ang);
-    $('velocimetro').innerHTML=`<svg viewBox="0 0 300 160" style="width:100%;max-width:340px;display:block;margin:auto">
+    el.innerHTML=`<svg viewBox="0 0 300 160" style="width:100%;max-width:340px;display:block;margin:auto">
         <path d="${arco(Math.PI,0)}" fill="none" stroke="#173124" stroke-width="22" stroke-linecap="round"/>
         ${p>0?`<path d="${arco(Math.PI,ang)}" fill="none" stroke="#22c55e" stroke-width="22" stroke-linecap="round"/>`:''}
         <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
         <circle cx="${cx}" cy="${cy}" r="8" fill="#fff"/>
-        <text x="${cx}" y="${cy-26}" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">${fmt(p,1)}%</text></svg>
-        <div style="display:flex;justify-content:space-around;text-align:center;margin-top:8px">
-            <div><small class="sub">Monitorado</small><br><strong>${fmt(v.feito_ha,1)} ha</strong></div>
-            <div><small class="sub">Falta monitorar</small><br><strong>${fmt(v.falta_ha,1)} ha</strong></div>
-            <div><small class="sub">Área apta</small><br><strong>${fmt(v.total_ha,1)} ha</strong></div></div>
-        <p class="sub" style="font-size:.8rem;text-align:center">${v.talhoes_feitos} de ${v.talhoes_total} talhões aptos com amostragem.</p>`;
+        <text x="${cx}" y="${cy-26}" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">${texto}</text></svg>
+        <p class="sub" style="font-size:.85rem;text-align:center;margin:6px 0 0">${titulo}</p>
+        <p class="sub" style="font-size:.8rem;text-align:center">${rodape}</p>`;
+}
+function atualizarVelocimetros(area){
+    velocimetro($('velocimetro-total'),100,'Área apta total',`${fmt(area.total_ha,1)} ha`,
+        `${area.talhoes_total} talhões aptos ao monitoramento.`);
+    velocimetro($('velocimetro-liberado'),area.pct,'Área monitorada / área apta',`${fmt(area.pct,1)}%`,
+        `${fmt(area.feito_ha,1)} ha monitorados · faltam ${fmt(area.falta_ha,1)} ha · ${area.talhoes_feitos} de ${area.talhoes_total} talhões.`);
 }
 function barras(el,lista){
     if(!lista.length){el.innerHTML='<div class="vazio">Sem dados para os filtros selecionados.</div>';return;}
@@ -152,7 +156,7 @@ function mapaCalor(){
             onEachFeature:(f,layer)=>{const p=f.properties;layer.bindTooltip(`<b>${esc(p.codigo)}</b>${p.fazenda?' · '+esc(p.fazenda):''}<br>`+(p.valor==null?'Sem amostra no filtro':`Tocos atacados: ${pct(p.valor)}<br>${p.n} amostra(s)`),{sticky:true});}
         }).addTo(mapa);
     }
-    const pts=L2.filter(s=>s.latitude!=null&&s.longitude!=null).map(s=>[Number(s.latitude),Number(s.longitude),(SP.pctAtaque(s)||0)]);
+    const pts=SP.pontosMapa(L2,talhaoPorId).map(p=>[p.lat,p.lng,p.valor]);
     if(pts.length){
         const m=Math.max(...pts.map(p=>p[2]),0.0001);
         camadaCalor=L.heatLayer(pts.map(p=>[p[0],p[1],p[2]/m]),{radius:26,blur:20,maxZoom:15}).addTo(mapa);
@@ -168,7 +172,7 @@ function atualizar(){
     $('k-aptos').textContent=fmt(aptos.length,0);
     const area=SP.areaMonitorada(aptos,L2);
     $('k-aptos-sub').textContent=`${fmt(area.total_ha,1)} ha aptos`;
-    velocimetro(area);
+    atualizarVelocimetros(area);
     barras($('ranking-corte'),SP.ranking(L2.map(s=>({...s,c:talhaoPorId.get(s.talhao_id)?.numero_corte})),s=>s.c===null||s.c===undefined?null:s.c).map(r=>({nome:SP.rotuloCorte(r.chave),pct:r.pct,n:r.n})));
     barras($('ranking-variedade'),SP.ranking(L2.map(s=>({...s,v:talhaoPorId.get(s.talhao_id)?.variedade})),s=>s.v).map(r=>({nome:r.chave,pct:r.pct,n:r.n})));
     mapaCalor();
