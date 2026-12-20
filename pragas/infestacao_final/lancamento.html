@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10251a">
+<title>Agro Intelligence | Infestação Final — Lançamento</title>
+<link rel="manifest" href="manifest.webmanifest">
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
+<script src="infestacao.js"></script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec;padding:14px}
+main{max-width:620px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+header a{color:#4ade80;text-decoration:none;font-weight:700;font-size:.9rem}
+h1{font-size:1.3rem;margin:6px 0}
+.panel{background:rgba(20,35,28,.8);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:12px 0}
+label{display:block;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:#9ab3a3;margin:12px 0 5px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff;font-size:1rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prev{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.prev div{background:#0a1a11;border-radius:10px;padding:12px;text-align:center}
+.prev small{display:block;color:#9ab3a3;font-size:.7rem;text-transform:uppercase}
+.prev strong{font-size:1.4rem;color:#fff}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:#22a05a;color:#fff;font-weight:800;font-size:1rem;margin-top:14px}
+.btn:disabled{opacity:.5}
+.status{padding:11px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:12px 0}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+.status.warn{border-color:#8b7132;background:#30260f;color:#ffe8a6}
+.status.ok{border-color:#2e8050}
+.pill{display:inline-block;padding:4px 10px;border:1px solid #3b674a;border-radius:99px;font-size:.78rem;color:#bde8c9}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:8px;border-bottom:1px solid #294936;text-align:left}
+th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
+.pend{color:#ffe08a}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <a href="../modulo_pragas.html">‹ Pragas</a>
+        <span id="sync-count" class="pill">—</span>
+        <a href="relatorio.html">Relatório ›</a>
+    </header>
+    <h1>Infestação Final — lançamento</h1>
+    <div id="cliente-nome" style="color:#9ab3a3;font-size:.9rem">—</div>
+    <div id="status" class="status">Inicializando…</div>
+
+    <section class="panel" id="form-area">
+        <label for="safra">Safra</label>
+        <select id="safra"></select>
+        <label for="talhao">Talhão</label>
+        <select id="talhao"><option value="">Selecione o talhão</option></select>
+        <label for="data">Data da amostragem</label>
+        <input id="data" type="date">
+
+        <div class="grid2">
+            <div>
+                <label for="total_canas">Total de canas</label>
+                <input id="total_canas" type="number" min="1" inputmode="numeric" value="10">
+            </div>
+            <div>
+                <label for="canas_brocadas">Canas brocadas</label>
+                <input id="canas_brocadas" type="number" min="0" inputmode="numeric">
+            </div>
+            <div>
+                <label for="total_entrenos">Total de entrenos</label>
+                <input id="total_entrenos" type="number" min="0" inputmode="numeric">
+            </div>
+            <div>
+                <label for="entrenos_brocados">Entrenos brocados</label>
+                <input id="entrenos_brocados" type="number" min="0" inputmode="numeric">
+            </div>
+        </div>
+
+        <div class="prev">
+            <div><small>% canas brocadas</small><strong id="p-canas">—</strong></div>
+            <div><small>% entrenos brocados</small><strong id="p-entrenos">—</strong></div>
+        </div>
+
+        <button id="btn-salvar" class="btn" type="button">Salvar amostra</button>
+        <div id="gps-info" style="font-size:.8rem;color:#9ab3a3;margin-top:8px"></div>
+    </section>
+
+    <section class="panel">
+        <strong>Últimas amostras</strong>
+        <div style="overflow-x:auto;margin-top:8px">
+            <table>
+                <thead><tr><th>Data</th><th>Talhão</th><th>% entrenos</th><th>Situação</th></tr></thead>
+                <tbody id="ultimas"><tr><td colspan="4" style="color:#9ab3a3">Nenhuma amostra ainda.</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const SB_URL=window.AGRO_CONFIG?.SUPABASE_URL||null, SB_KEY=window.AGRO_CONFIG?.SUPABASE_ANON_KEY||null;
+const DB='agro_infestacao_offline', STORE='dados';
+let sb=null, ctx=null, amostras=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function status(m,t=''){const e=$('status');e.textContent=m;e.className='status '+t;}
+const fmtPct=v=>v==null?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+
+/* ---------- armazenamento local (fila offline e cache) ---------- */
+let dbp=null;
+function db(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE,{keyPath:'key'});};r.onsuccess=()=>ok(r.result);r.onerror=()=>{dbp=null;no(r.error);};}));}
+async function tx(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(STORE,mode);const r=fn(t.objectStore(STORE));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);});}
+const put=(k,v)=>tx('readwrite',s=>s.put({key:k,value:v}));
+const del=k=>tx('readwrite',s=>s.delete(k));
+const todos=async()=>((await tx('readonly',s=>s.getAll()))||[]).map(x=>x.value);
+const lerChave=async k=>{const r=await tx('readonly',s=>s.get(k));return r?r.value:null;};
+
+/* ---------- identificação do cliente (mesma regra dos outros módulos) ---------- */
+async function identificar(session){
+    const whatsapp=(session.user.email||'').replace(/@app\.ndvi$/i,'').trim();
+    const {data:u}=await sb.from('usuarios').select('cliente_id').eq('whatsapp',whatsapp).maybeSingle();
+    let cid=u?.cliente_id;
+    if(!cid){const {data:c}=await sb.from('clientes').select('id').eq('whatsapp',whatsapp).maybeSingle();cid=c?.id;}
+    if(!cid) throw new Error('Cliente não identificado. Fale com o administrador.');
+    const {data:cli}=await sb.from('clientes').select('id,nome,mod_pragas').eq('id',cid).maybeSingle();
+    if(!cli||cli.mod_pragas!==true) throw new Error('O módulo Pragas não está habilitado para este cliente.');
+    return {cliente_id:cli.id,nome:cli.nome};
+}
+async function carregarContexto(session){
+    const c=await identificar(session);
+    const {data:tal}=await sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares').eq('cliente_id',c.cliente_id).order('nome_fazenda').order('codigo_talhao');
+    const {data:saf}=await sb.from('safras').select('id,nome,ativa').eq('cliente_id',c.cliente_id).order('nome',{ascending:false});
+    c.talhoes=tal||[]; c.safras=(saf||[]).filter(s=>s.ativa!==false);
+    return c;
+}
+async function init(){
+    if(!SB_URL) throw new Error('Arquivo config.js não encontrado na raiz do site.');
+    if(!window.supabase) throw new Error('Biblioteca Supabase não carregou.');
+    const cache=await lerChave('contexto');
+    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+    if(!navigator.onLine){
+        if(!cache) throw new Error('Sem internet e sem dados salvos. Abra esta tela uma vez com internet neste aparelho.');
+        ctx=cache;
+    }else{
+        try{
+            const {data:{session}}=await sb.auth.getSession();
+            if(!session){location.href='../../index.html';return;}
+            ctx=await carregarContexto(session);
+            await put('contexto',ctx);
+        }catch(e){
+            if(!cache||/não está habilitado|não identificado/.test(e.message)) throw e;
+            ctx=cache; status('Sinal fraco: usando os dados salvos neste aparelho.','warn');
+        }
+    }
+    $('cliente-nome').textContent=ctx.nome||'';
+    preencherSelects();
+    $('data').value=hoje();
+    amostras=await todos().then(l=>l.filter(x=>x&&x.local_id&&x.cliente_id===ctx.cliente_id));
+    await sincronizar().catch(()=>{});
+    await atualizar();
+    if(!$('status').className.includes('warn')) status('Pronto para lançar amostras.','ok');
+    if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+function preencherSelects(){
+    $('safra').innerHTML=(ctx.safras||[]).map(s=>`<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('')||'<option value="">Nenhuma safra ativa</option>';
+    $('talhao').innerHTML='<option value="">Selecione o talhão</option>'+(ctx.talhoes||[]).map(t=>`<option value="${esc(t.id)}">${esc([t.nome_fazenda,t.codigo_bloco,t.codigo_talhao].filter(Boolean).join(' / '))}</option>`).join('');
+}
+
+/* ---------- GPS obrigatório (como na colheita) ---------- */
+function gps(){
+    return new Promise((ok,no)=>{
+        if(!navigator.geolocation) return no(new Error('Este aparelho não tem GPS disponível.'));
+        navigator.geolocation.getCurrentPosition(
+            p=>ok({latitude:p.coords.latitude,longitude:p.coords.longitude,precisao_m:p.coords.accuracy}),
+            e=>no(new Error(e.code===1?'Permita o acesso à localização para salvar a amostra.':'Não foi possível obter o GPS. Tente em local aberto.')),
+            {enableHighAccuracy:true,timeout:25000,maximumAge:0});
+    });
+}
+
+/* ---------- formulário ---------- */
+function lerFormulario(){
+    return {
+        total_canas:Number($('total_canas').value),canas_brocadas:Number($('canas_brocadas').value),
+        total_entrenos:Number($('total_entrenos').value),entrenos_brocados:Number($('entrenos_brocados').value)
+    };
+}
+function atualizarPrevia(){
+    const v=lerFormulario();
+    $('p-canas').textContent=fmtPct(IF.pctCanas(v.canas_brocadas,v.total_canas));
+    $('p-entrenos').textContent=fmtPct(IF.pctEntrenos(v.entrenos_brocados,v.total_entrenos));
+}
+function validar(){
+    const v=lerFormulario(), t=$('talhao').value;
+    if(!$('safra').value) return 'Selecione a safra.';
+    if(!t) return 'Selecione o talhão.';
+    if(!$('data').value) return 'Informe a data.';
+    if(!Number.isInteger(v.total_canas)||v.total_canas<=0) return 'Informe o total de canas.';
+    if(!Number.isInteger(v.canas_brocadas)||v.canas_brocadas<0) return 'Informe as canas brocadas.';
+    if(!Number.isInteger(v.total_entrenos)||v.total_entrenos<=0) return 'Informe o total de entrenos.';
+    if(!Number.isInteger(v.entrenos_brocados)||v.entrenos_brocados<0) return 'Informe os entrenos brocados.';
+    if(v.canas_brocadas>v.total_canas) return 'Canas brocadas não podem ser maiores que o total de canas.';
+    if(v.entrenos_brocados>v.total_entrenos) return 'Entrenos brocados não podem ser maiores que o total de entrenos.';
+    return null;
+}
+async function salvar(){
+    const erro=validar();
+    if(erro) return status(erro,'error');
+    const b=$('btn-salvar'); b.disabled=true;
+    try{
+        status('Obtendo o GPS…','warn');
+        const p=await gps();
+        const v=lerFormulario();
+        const t=ctx.talhoes.find(x=>x.id===$('talhao').value);
+        const amostra={
+            local_id:crypto.randomUUID(), cliente_id:ctx.cliente_id, safra_id:$('safra').value, talhao_id:t.id,
+            codigo_bloco:t.codigo_bloco, codigo_talhao:t.codigo_talhao, data_amostragem:$('data').value,
+            ...v, latitude:p.latitude, longitude:p.longitude, precisao_m:p.precisao_m,
+            origem:'campo', __pending:true, criado_em:new Date().toISOString()
+        };
+        await put('am:'+amostra.local_id,amostra);
+        status('Amostra salva neste aparelho.','ok');
+        $('canas_brocadas').value=''; $('entrenos_brocados').value=''; $('total_entrenos').value='';
+        atualizarPrevia();
+        amostras=await todos().then(l=>l.filter(x=>x&&x.local_id&&x.cliente_id===ctx.cliente_id));
+        await atualizar();
+        if(navigator.onLine){
+            status('Amostra salva. Enviando…','ok');
+            await sincronizar();
+            status('Amostra salva e sincronizada.','ok');
+        }else status('Amostra salva offline; será enviada quando houver internet.','ok');
+    }catch(e){ status(e.message||String(e),'error'); }
+    finally{ b.disabled=false; }
+}
+async function sincronizar(){
+    if(!sb||!navigator.onLine) return 0;
+    const fila=amostras.filter(x=>x.__pending);
+    let enviados=0, falhas=[];
+    for(const x of fila){
+        const {__pending,criado_em,...p}=x;
+        const {error}=await sb.from('pragas_infestacao_final').upsert({...p,criado_por:(await sb.auth.getUser()).data.user?.id||null},{onConflict:'local_id'});
+        if(error){ falhas.push(error.message); continue; }
+        x.__pending=false; await put('am:'+x.local_id,x); enviados++;
+    }
+    if(falhas.length) throw new Error(falhas.length+' amostra(s) ainda não enviada(s): '+falhas[0]);
+    return enviados;
+}
+async function atualizar(){
+    const pend=amostras.filter(x=>x.__pending).length;
+    $('sync-count').textContent=pend?pend+' pendente(s)':'Sincronizado';
+    $('sync-count').className='pill'+(pend?' pend':'');
+    const ult=[...amostras].sort((a,b)=>String(b.data_amostragem).localeCompare(String(a.data_amostragem))||String(b.criado_em).localeCompare(String(a.criado_em))).slice(0,10);
+    $('ultimas').innerHTML=ult.length?ult.map(x=>{
+        const t=(ctx.talhoes||[]).find(y=>y.id===x.talhao_id);
+        return `<tr><td>${esc(x.data_amostragem)}</td><td>${esc(t?`${t.codigo_bloco}-${t.codigo_talhao}`:x.codigo_bloco+'-'+x.codigo_talhao)}</td>`+
+            `<td>${fmtPct(IF.pctEntrenos(x.entrenos_brocados,x.total_entrenos))}</td>`+
+            `<td class="${x.__pending?'pend':''}">${x.__pending?'Pendente':'Enviada'}</td></tr>`;}).join('')
+        :'<tr><td colspan="4" style="color:#9ab3a3">Nenhuma amostra ainda.</td></tr>';
+}
+
+['total_canas','canas_brocadas','total_entrenos','entrenos_brocados'].forEach(id=>$(id).addEventListener('input',atualizarPrevia));
+$('btn-salvar').addEventListener('click',salvar);
+window.addEventListener('online',async()=>{try{await sincronizar();await atualizar();status('Conexão voltou: amostras enviadas.','ok');}catch(e){status(e.message,'warn');}});
+window.addEventListener('offline',()=>status('Sem internet: as amostras ficam salvas neste aparelho.','warn'));
+document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>status(e.message||String(e),'error'));});
+})();
+</script>
+</body>
+</html>

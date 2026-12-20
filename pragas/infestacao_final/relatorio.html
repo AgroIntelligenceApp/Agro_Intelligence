@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Infestação Final — Relatório</title>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
+<script src="infestacao.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec;padding:16px}
+main{max-width:1100px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+header a{color:#4ade80;text-decoration:none;font-weight:700}
+h1{font-size:1.4rem;margin:8px 0}
+.sub{color:#9ab3a3}
+.panel{background:rgba(20,35,28,.85);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:14px 0}
+.panel h2{font-size:1rem;margin:0 0 12px}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#9ab3a3;margin-bottom:4px}
+select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{background:linear-gradient(145deg,#153524,#0c1d14);border:1px solid #2f5b40;border-radius:14px;padding:14px}
+.kpi small{color:#9bc7a8;font-size:.72rem;text-transform:uppercase}
+.kpi strong{display:block;font-size:1.6rem;color:#fff;margin-top:4px}
+.kpi em{font-style:normal;color:#9bc7a8;font-size:.8rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+#mapa{height:420px;border-radius:12px;background:#0a1a11}
+.barra{display:grid;grid-template-columns:150px 1fr 110px;gap:10px;align-items:center;margin:8px 0;font-size:.9rem}
+.trilha{background:#173124;border-radius:6px;height:16px;overflow:hidden}
+.trilha i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#22c55e,#ef4444)}
+.barra b{text-align:right;color:#fff}
+.colunas{display:flex;align-items:flex-end;gap:8px;min-height:200px;overflow-x:auto;padding-top:8px}
+.coluna{display:flex;flex-direction:column;align-items:center;min-width:56px;flex:1}
+.coluna i{display:block;width:70%;max-width:46px;background:linear-gradient(#4ade80,#166534);border-radius:6px 6px 0 0}
+.coluna b{font-size:.75rem;color:#fff;margin-bottom:4px}
+.coluna small{font-size:.72rem;color:#9ab3a3;margin-top:6px;text-align:center}
+.status{padding:11px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:12px 0}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+.vazio{color:#9ab3a3;padding:12px}
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <a href="../modulo_pragas.html">‹ Pragas</a>
+        <a href="lancamento.html">Lançar amostra ›</a>
+    </header>
+    <h1>Infestação Final — relatório</h1>
+    <div id="cliente-nome" class="sub">—</div>
+    <div id="status" class="status">Carregando…</div>
+
+    <section class="panel">
+        <div class="filtros">
+            <div><label for="f-safra">Safra</label><select id="f-safra"></select></div>
+            <div><label for="f-fazenda">Fazenda</label><select id="f-fazenda"><option value="">Todas</option></select></div>
+            <div><label for="f-de">De</label><input id="f-de" type="date"></div>
+            <div><label for="f-ate">Até</label><input id="f-ate" type="date"></div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="kpis">
+            <div class="kpi"><small>Entrenos brocados (safra)</small><strong id="k-entrenos">—</strong><em id="k-entrenos-sub"></em></div>
+            <div class="kpi"><small>Canas brocadas (safra)</small><strong id="k-canas">—</strong><em id="k-canas-sub"></em></div>
+            <div class="kpi"><small>Amostras</small><strong id="k-amostras">—</strong><em id="k-talhoes-sub"></em></div>
+        </div>
+    </section>
+
+    <div class="grid2">
+        <section class="panel">
+            <h2>Área realizada</h2>
+            <div id="velocimetro"></div>
+        </section>
+        <section class="panel">
+            <h2>Média mensal de entrenos brocados (%)</h2>
+            <div id="mensal"></div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <h2>Mapa de calor: onde houve mais dano</h2>
+        <div id="mapa"></div>
+        <p class="sub" style="font-size:.8rem">Amostras com GPS usam o local da coleta. Amostras importadas usam o centro do talhão. Quanto mais quente, maior a % de entrenos brocados.</p>
+    </section>
+
+    <div class="grid2">
+        <section class="panel">
+            <h2>Classificação por variedade (do mais infestado ao menos)</h2>
+            <div id="ranking-variedade"></div>
+        </section>
+        <section class="panel">
+            <h2>Estágio de corte (do mais infestado ao menos)</h2>
+            <div id="ranking-corte"></div>
+        </section>
+    </div>
+</main>
+
+<script>
+(function(){
+'use strict';
+const SB_URL=window.AGRO_CONFIG?.SUPABASE_URL||null, SB_KEY=window.AGRO_CONFIG?.SUPABASE_ANON_KEY||null;
+let sb=null, ctx={talhoes:[],safras:[]}, amostras=[], mapa=null, camadaCalor=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(v,d=2)=>v==null?'—':fmt(v,d)+'%';
+const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+function status(m,t=''){const e=$('status');e.textContent=m;e.className='status '+t;e.style.display=m?'block':'none';}
+
+/* ---------- dados ---------- */
+async function identificar(session){
+    const whatsapp=(session.user.email||'').replace(/@app\.ndvi$/i,'').trim();
+    const {data:u}=await sb.from('usuarios').select('cliente_id').eq('whatsapp',whatsapp).maybeSingle();
+    let cid=u?.cliente_id;
+    if(!cid){const {data:c}=await sb.from('clientes').select('id').eq('whatsapp',whatsapp).maybeSingle();cid=c?.id;}
+    if(!cid) throw new Error('Cliente não identificado. Fale com o administrador.');
+    const {data:cli}=await sb.from('clientes').select('id,nome,mod_pragas').eq('id',cid).maybeSingle();
+    if(!cli||cli.mod_pragas!==true) throw new Error('O módulo Pragas não está habilitado para este cliente.');
+    return cli;
+}
+async function carregarTudo(cid){
+    const {data:tal}=await sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,geom').eq('cliente_id',cid);
+    const {data:saf}=await sb.from('safras').select('id,nome,ativa').eq('cliente_id',cid).order('nome',{ascending:false});
+    let todas=[];
+    for(let i=0;;i+=1000){
+        const {data,error}=await sb.from('pragas_infestacao_final').select('*').eq('cliente_id',cid).order('data_amostragem').range(i,i+999);
+        if(error) throw error;
+        todas=todas.concat(data||[]);
+        if(!data||data.length<1000) break;
+    }
+    return {talhoes:tal||[],safras:saf||[],amostras:todas};
+}
+
+/* ---------- filtros ---------- */
+function filtrar(){
+    const safra=$('f-safra').value, faz=$('f-fazenda').value, de=$('f-de').value, ate=$('f-ate').value;
+    return amostras.filter(x=>{
+        if(safra&&x.safra_id!==safra) return false;
+        if(faz&&(talhaoPorId.get(x.talhao_id)?.nome_fazenda||'')!==faz) return false;
+        if(de&&String(x.data_amostragem)<de) return false;
+        if(ate&&String(x.data_amostragem)>ate) return false;
+        return true;
+    });
+}
+let talhaoPorId=new Map();
+
+/* ---------- velocímetro (área realizada) ---------- */
+function velocimetro(ar){
+    const p=Math.max(0,Math.min(100,ar.pct));
+    const ang=Math.PI*(1-p/100);
+    const cx=150,cy=130,r=110;
+    const x=cx+r*Math.cos(ang), y=cy-r*Math.sin(ang);
+    const arco=(a1,a2)=>{const x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy-r*Math.sin(a2);return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`;};
+    $('velocimetro').innerHTML=`
+        <svg viewBox="0 0 300 160" style="width:100%;max-width:340px;display:block;margin:auto">
+            <path d="${arco(Math.PI,0)}" fill="none" stroke="#173124" stroke-width="22" stroke-linecap="round"/>
+            ${p>0?`<path d="${arco(Math.PI,ang)}" fill="none" stroke="#22c55e" stroke-width="22" stroke-linecap="round"/>`:''}
+            <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="${cx}" cy="${cy}" r="8" fill="#fff"/>
+            <text x="${cx}" y="${cy-26}" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">${fmt(p,1)}%</text>
+        </svg>
+        <div style="display:flex;justify-content:space-around;text-align:center;margin-top:8px">
+            <div><small class="sub">Realizado</small><br><strong>${fmt(ar.feito_ha,1)} ha</strong></div>
+            <div><small class="sub">Falta amostrar</small><br><strong>${fmt(ar.falta_ha,1)} ha</strong></div>
+            <div><small class="sub">Área total</small><br><strong>${fmt(ar.total_ha,1)} ha</strong></div>
+        </div>
+        <p class="sub" style="font-size:.8rem;text-align:center">${ar.talhoes_feitos} de ${ar.talhoes_total} talhões com pelo menos uma amostra.</p>`;
+}
+
+/* ---------- gráficos ---------- */
+function barras(el,lista,rotulo){
+    if(!lista.length){el.innerHTML='<div class="vazio">Sem dados para os filtros selecionados.</div>';return;}
+    const max=Math.max(...lista.map(x=>x.valor||0),0.0001);
+    el.innerHTML=lista.map(x=>`<div class="barra"><span>${esc(x.nome)}</span><div class="trilha"><i style="width:${(x.valor/max*100).toFixed(1)}%"></i></div><b>${pct(x.valor)}<br><small style="color:#9ab3a3;font-weight:400">${x.n} amostra(s)</small></b></div>`).join('');
+}
+function colunas(el,lista){
+    if(!lista.length){el.innerHTML='<div class="vazio">Sem dados para os filtros selecionados.</div>';return;}
+    const max=Math.max(...lista.map(x=>x.valor||0),0.0001);
+    el.innerHTML='<div class="colunas">'+lista.map(x=>`<div class="coluna"><b>${pct(x.valor,1)}</b><i style="height:${Math.max(3,x.valor/max*170)}px"></i><small>${esc(x.nome)}</small></div>`).join('')+'</div>';
+}
+function mapaCalor(L){
+    if(!window.L){$('mapa').innerHTML='<div class="vazio">Mapa indisponível sem conexão.</div>';return;}
+    if(!mapa){mapa=L.map('mapa').setView([-21.1,-49.6],9);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapa);}
+    if(camadaCalor){mapa.removeLayer(camadaCalor);camadaCalor=null;}
+    const pts=IF.pontosMapa(filtrar(),talhaoPorId);
+    if(!pts.length) return;
+    const max=Math.max(...pts.map(p=>p.valor),0.0001);
+    camadaCalor=L.heatLayer(pts.map(p=>[p.lat,p.lng,p.valor/max]),{radius:28,blur:22,maxZoom:15}).addTo(mapa);
+    mapa.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[20,20],maxZoom:15});
+}
+
+/* ---------- atualização ---------- */
+function atualizar(){
+    const L=filtrar();
+    const ag=IF.agregar(L);
+    $('k-entrenos').textContent=pct(ag.pct_entrenos);
+    $('k-entrenos-sub').textContent=`${fmt(ag.eb,0)} de ${fmt(ag.te,0)} entrenos`;
+    $('k-canas').textContent=pct(ag.pct_canas);
+    $('k-canas-sub').textContent=`${fmt(ag.cb,0)} de ${fmt(ag.tc,0)} canas`;
+    $('k-amostras').textContent=fmt(L.length,0);
+    const tal=[...talhaoPorId.values()].filter(t=>!$('f-fazenda').value||t.nome_fazenda===$('f-fazenda').value);
+    const ar=IF.areaRealizada(tal,L);
+    $('k-talhoes-sub').textContent=`${ar.talhoes_feitos} talhão(ões) avaliado(s)`;
+    velocimetro(ar);
+    colunas($('mensal'),IF.porMes(L).map(m=>({nome:MES[+m.mes.slice(5,7)-1]+'/'+m.mes.slice(2,4),valor:m.pct_entrenos,n:m.n})));
+    const porVar=IF.rankingPor(L.map(x=>({...x,v:talhaoPorId.get(x.talhao_id)?.variedade})),x=>x.v);
+    barras($('ranking-variedade'),porVar.map(r=>({nome:r.chave,valor:r.pct_entrenos,n:r.n})));
+    const porCorte=IF.rankingPor(L.map(x=>({...x,c:talhaoPorId.get(x.talhao_id)?.numero_corte})),x=>x.c===undefined||x.c===null?null:x.c);
+    barras($('ranking-corte'),porCorte.map(r=>({nome:IF.rotuloCorte(r.chave),valor:r.pct_entrenos,n:r.n})));
+    mapaCalor(window.L);
+}
+
+async function init(){
+    if(!SB_URL) throw new Error('Arquivo config.js não encontrado na raiz do site.');
+    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true}});
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return;}
+    const cli=await identificar(session);
+    $('cliente-nome').textContent=cli.nome||'';
+    const dados=await carregarTudo(cli.id);
+    amostras=dados.amostras; talhaoPorId=new Map(dados.talhoes.map(t=>[t.id,t]));
+    $('f-safra').innerHTML=dados.safras.map(s=>`<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('');
+    const fazs=[...new Set(dados.talhoes.map(t=>t.nome_fazenda).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    $('f-fazenda').innerHTML='<option value="">Todas</option>'+fazs.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');
+    ['f-safra','f-fazenda','f-de','f-ate'].forEach(id=>$(id).addEventListener('change',atualizar));
+    status(amostras.length?'':'Ainda não há amostras cadastradas. Importe a planilha ou faça lançamentos de campo.',amostras.length?'':'');
+    atualizar();
+}
+document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>status(e.message||String(e),'error'));});
+})();
+</script>
+</body>
+</html>
