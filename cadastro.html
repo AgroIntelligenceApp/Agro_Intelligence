@@ -9,6 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="pragas/infestacao_final/infestacao.js"></script>
 
 <style>
 :root {
@@ -250,6 +251,15 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div class="card-status">Disponível</div>
                 <button id="btn-tch" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar TCH/ATR</button>
             </article>
+            <article class="module-card" id="card-infestacao">
+                <div>
+                    <div class="module-icon">🪲</div>
+                    <h3>Infestação Final</h3>
+                    <p>Importação das avaliações de broca (colmos e entrenos brocados) de planilhas anteriores.</p>
+                </div>
+                <div class="card-status">Disponível</div>
+                <button id="btn-infestacao" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar Infestação Final</button>
+            </article>
             <article class="module-card" id="card-faixas">
                 <div>
                     <div class="module-icon">🎯</div>
@@ -359,6 +369,37 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
         </table></div>
     </section>
 
+    <section id="area-infestacao" class="panel import-area" style="display:none">
+        <div class="section-title">
+            <div><div class="eyebrow">Importação histórica</div><h2>Infestação Final</h2></div>
+            <button id="btn-fechar-infestacao" class="btn btn-secondary" type="button">Fechar</button>
+        </div>
+        <p class="panel-description">Colunas: DATA AMOSTRA, BLOCO, TALHÃO, TOTAL CANAS, CANAS BROCADAS, TOTAL ENTRENOS e ENTRENOS BROCADOS. As porcentagens são calculadas pelo sistema. Os talhões precisam estar cadastrados e a safra precisa estar selecionada.</p>
+        <div class="dropzone">
+            <strong>Selecione a planilha de infestação</strong>
+            <p>Formatos aceitos: XLSX, XLS e CSV.</p>
+            <input id="arquivo-infestacao" type="file" accept=".xlsx,.xls,.csv">
+            <div id="nome-arquivo-infestacao" class="file-name">Nenhum arquivo selecionado.</div>
+        </div>
+        <div class="toolbar">
+            <button id="btn-infestacao-analisar" class="btn btn-primary" type="button">Analisar planilha</button>
+            <button id="btn-infestacao-limpar" class="btn btn-secondary" type="button">Limpar</button>
+        </div>
+        <div id="status-infestacao" class="status"></div>
+        <div id="area-infestacao-previa" class="hidden">
+            <div class="section-title" style="margin-top:25px"><h2>Conferência dos dados</h2></div>
+            <div id="resumo-infestacao" class="summary"></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Linha</th><th>Data</th><th>Fazenda</th><th>Talhão</th><th>Canas (brocadas/total)</th><th>Entrenos (brocados/total)</th><th>% entrenos</th><th>Situação</th><th>Observação</th></tr></thead>
+                <tbody id="corpo-infestacao"></tbody>
+            </table></div>
+            <div class="toolbar" style="margin-top:20px">
+                <button id="btn-infestacao-confirmar" class="btn btn-primary" type="button" disabled>Confirmar importação</button>
+            </div>
+        </div>
+        <div id="resultado-infestacao" class="status"></div>
+    </section>
+
     <section id="area-faixas" class="panel import-area" style="display:none">
         <div class="section-title">
             <div><div class="eyebrow">Configuração por cliente</div><h2>Faixas de qualidade</h2></div>
@@ -373,10 +414,11 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
             </select>
         </div>
         <div class="table-wrap"><table>
-            <thead><tr><th>Indicador</th><th>Unidade</th><th>Crítico inferior</th><th>Ideal mínimo</th><th>Ideal máximo</th><th>Crítico superior</th></tr></thead>
+            <thead id="faixas-cabecalho"></thead>
             <tbody id="corpo-faixas"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody>
         </table></div>
         <div class="toolbar" style="margin-top:18px">
+            <button id="btn-faixas-padrao" class="btn btn-secondary" type="button" hidden>Preencher com a tabela padrão</button>
             <button id="btn-faixas-salvar" class="btn btn-primary" type="button">Salvar faixas deste cliente</button>
         </div>
         <div id="status-faixas" class="status"></div>
@@ -1828,40 +1870,65 @@ $('cliente').addEventListener('change',atualizarCartaoSafras);
 
 /* FAIXAS DE QUALIDADE (plantio e colheita, por cliente) */
 const FAIXAS_MODULOS={
-    colheita:{parcial:true,ind:[['ponteiro','Ponteiro','t/ha'],['soqueira','Soqueira','t/ha'],['inteira','Inteira','t/ha'],['tolete','Tolete','t/ha'],['pedaco','Pedaço','t/ha'],['estilhaco','Estilhaço','t/ha'],['pisoteio','Pisoteio','%']]},
-    plantio:{parcial:false,ind:[['gemas_totais','Gemas totais','unidades'],['gemas_viaveis','Gemas viáveis','unidades'],['espacamento','Espaçamento','m'],['cobricao','Cobrição','cm'],['profundidade_sulco','Profundidade do sulco','cm']]}
+    colheita:{parcial:true,
+        campos:[{c:'bom',n:'Bom (até)'},{c:'atencao',n:'Atenção (até)'},{c:'critico',n:'Crítico (limite)'}],
+        ind:[['ponteiro','Ponteiro','t/ha'],['soqueira','Soqueira','t/ha'],['inteira','Inteira','t/ha'],['tolete','Tolete','t/ha'],['pedaco','Pedaço','t/ha'],['estilhaco','Estilhaço','t/ha'],['pisoteio','Pisoteio','%'],['perda','Perda total','t/ha']],
+        padrao:{ponteiro:[0.16,0.20,0.24],soqueira:[0.28,0.35,0.42],inteira:[0.8,1.0,1.2],tolete:[0.28,0.35,0.42],pedaco:[0.24,0.30,0.36],estilhaco:[0.24,0.30,0.36],perda:[2.0,2.5,3.0]}},
+    plantio:{parcial:false,
+        campos:[{c:'limite_critico_inferior',n:'Crítico inferior'},{c:'ideal_minimo',n:'Ideal mínimo'},{c:'ideal_maximo',n:'Ideal máximo'},{c:'limite_critico_superior',n:'Crítico superior'}],
+        ind:[['gemas_totais','Gemas totais','unidades'],['gemas_viaveis','Gemas viáveis','unidades'],['espacamento','Espaçamento','m'],['cobricao','Cobrição','cm'],['profundidade_sulco','Profundidade do sulco','cm']]}
 };
-const FAIXA_CAMPOS=['limite_critico_inferior','ideal_minimo','ideal_maximo','limite_critico_superior'];
+function faixasCabecalho(modulo){
+    return '<tr><th>Indicador</th><th>Unidade</th>'+FAIXAS_MODULOS[modulo].campos.map(c=>`<th>${c.n}</th>`).join('')+'</tr>';
+}
 async function carregarFaixasTela(silencioso=false){
     const modulo=$('faixas-modulo').value, cfg=FAIXAS_MODULOS[modulo];
+    $('faixas-cabecalho').innerHTML=faixasCabecalho(modulo);
+    $('btn-faixas-padrao').hidden=modulo!=='colheita';
     const {data,error}=await sb.from('qualidade_faixas')
-        .select('indicador,limite_critico_inferior,ideal_minimo,ideal_maximo,limite_critico_superior,ativo')
+        .select('indicador,limite_critico_inferior,ideal_minimo,ideal_maximo,limite_critico_superior,limite_atencao,ativo')
         .eq('cliente_id',clienteSelecionado).eq('modulo',modulo);
     if(error) return mensagem($('status-faixas'),'Não foi possível ler as faixas: '+error.message,'error');
     const m=new Map((data||[]).filter(x=>x.ativo).map(x=>[x.indicador,x]));
+    const valoresDe=f=>modulo==='colheita'
+        ?[f.ideal_maximo,f.limite_atencao,f.limite_critico_superior]
+        :[f.limite_critico_inferior,f.ideal_minimo,f.ideal_maximo,f.limite_critico_superior];
     $('corpo-faixas').innerHTML=cfg.ind.map(([k,n,u])=>{
         const f=m.get(k)||{};
-        const orig=FAIXA_CAMPOS.map(c=>f[c]??'');
+        const orig=f.indicador?valoresDe(f).map(v=>v??''):cfg.campos.map(()=>'');
         return `<tr data-k="${k}" data-orig="${escapar(JSON.stringify(orig))}"><td><b>${n}</b></td><td>${u}</td>`+
-            FAIXA_CAMPOS.map((c,i)=>`<td><input type="number" step="any" min="0" data-c="${c}" value="${orig[i]}"></td>`).join('')+'</tr>';
+            orig.map((v,i)=>`<td><input type="number" step="any" min="0" data-i="${i}" value="${v}"></td>`).join('')+'</tr>';
     }).join('');
     if(!silencioso) mensagem($('status-faixas'),m.size?'Faixas atuais carregadas. Altere o que precisar.':'Ainda não há faixas para este módulo e cliente.','info');
 }
+function preencherPadraoColheita(){
+    const cfg=FAIXAS_MODULOS.colheita;
+    document.querySelectorAll('#corpo-faixas tr').forEach(tr=>{
+        const v=cfg.padrao[tr.dataset.k]; if(!v) return;
+        tr.querySelectorAll('input').forEach((i,j)=>{i.value=v[j];});
+    });
+    mensagem($('status-faixas'),'Tabela padrão preenchida. Ajuste o que for preciso e salve.','info');
+}
 function coletarFaixasTela(modulo){
-    const cfg=FAIXAS_MODULOS[modulo], erros=[], pend=[];
+    const cfg=FAIXAS_MODULOS[modulo], n=cfg.campos.length, erros=[], pend=[];
     document.querySelectorAll('#corpo-faixas tr').forEach(tr=>{
         const k=tr.dataset.k, cfgInd=cfg.ind.find(x=>x[0]===k), nome=cfgInd[1], unidade=cfgInd[2];
         const vals=[...tr.querySelectorAll('input')].map(i=>i.value===''?null:Number(i.value));
-        const preench=vals.filter(v=>v!==null).length;
         const orig=JSON.parse(tr.dataset.orig||'[]').map(v=>v===''?null:Number(v));
-        const mudou=vals.some((v,i)=>v!==orig[i]);
-        if(cfg.parcial&&!mudou) return;   // colheita: sem alteração, não regrava; plantio valida sempre os 5
-        if(preench===0){ if(!cfg.parcial) erros.push(`${nome}: preencha os quatro limites.`); return; }
-        if(preench<4) return erros.push(`${nome}: preencha os quatro limites ou deixe todos em branco.`);
+        const preench=vals.filter(v=>v!==null).length;
+        if(preench===0){ if(!cfg.parcial) erros.push(`${nome}: preencha todos os limites.`); return; }
+        if(cfg.parcial&&!vals.some((v,i)=>v!==orig[i])) return;   // colheita: sem alteração, não regrava
+        if(preench<n) return erros.push(`${nome}: preencha todos os limites ou deixe todos em branco.`);
         if(vals.some(v=>!Number.isFinite(v)||v<0)) return erros.push(`${nome}: valores devem ser números não negativos.`);
-        const [ci,imin,imax,cs]=vals;
-        if(!(ci<=imin&&imin<=imax&&imax<=cs)) return erros.push(`${nome}: os limites devem estar em ordem crescente.`);
-        pend.push({k,nome,unidade,ci,imin,imax,cs});
+        if(modulo==='colheita'){
+            const [bom,atencao,critico]=vals;
+            if(!(bom<=atencao&&atencao<=critico)) return erros.push(`${nome}: use bom ≤ atenção ≤ crítico.`);
+            pend.push({k,nome,unidade,bom,atencao,critico});
+        }else{
+            const [ci,imin,imax,cs]=vals;
+            if(!(ci<=imin&&imin<=imax&&imax<=cs)) return erros.push(`${nome}: os limites devem estar em ordem crescente.`);
+            pend.push({k,nome,unidade,ci,imin,imax,cs});
+        }
     });
     return {pend,erros};
 }
@@ -1869,8 +1936,8 @@ async function salvarFaixasTela(){
     const modulo=$('faixas-modulo').value;
     const {pend,erros}=coletarFaixasTela(modulo);
     if(erros.length) return mensagem($('status-faixas'),'Corrija antes de salvar: '+erros.join(' '),'error');
-    if(!pend.length) return mensagem($('status-faixas'),'Nenhum indicador preenchido.','info');
-    if(!confirm(`Confirma a gravação de ${pend.length} indicador(es) de ${modulo === 'plantio' ? 'Plantio' : 'Colheita'} para este cliente?`)) return;
+    if(!pend.length) return mensagem($('status-faixas'),'Nenhum indicador alterado.','info');
+    if(!confirm(`Confirma a gravação de ${pend.length} indicador(es) de ${modulo==='plantio'?'Plantio':'Colheita'} para este cliente?`)) return;
     const b=$('btn-faixas-salvar'); b.disabled=true; b.textContent='Salvando…';
     try{
         if(modulo==='plantio'){
@@ -1887,7 +1954,8 @@ async function salvarFaixasTela(){
         }else{
             const falhas=[]; let ok=0;
             for(const p of pend){
-                const {error}=await sb.rpc('colheita_salvar_faixa',{p_cliente:clienteSelecionado,p_indicador:p.k,p_ci:p.ci,p_imin:p.imin,p_imax:p.imax,p_cs:p.cs});
+                const {error}=await sb.rpc('colheita_salvar_faixa',{p_cliente:clienteSelecionado,p_indicador:p.k,
+                    p_ci:0,p_imin:0,p_imax:p.bom,p_cs:p.critico,p_atencao:p.atencao});
                 if(error) falhas.push(`${p.nome}: ${error.message}`); else ok++;
             }
             if(falhas.length) return mensagem($('status-faixas'),`${ok} salvo(s). Falhas: ${falhas.join(' | ')}`,'error');
@@ -1906,8 +1974,102 @@ $('btn-faixas').addEventListener('click',async()=>{
 $('btn-fechar-faixas').addEventListener('click',()=>{$('area-faixas').style.display='none';});
 $('faixas-modulo').addEventListener('change',carregarFaixasTela);
 $('btn-faixas-salvar').addEventListener('click',salvarFaixasTela);
+$('btn-faixas-padrao').addEventListener('click',preencherPadraoColheita);
 const atualizarCartaoFaixas=()=>{ $('btn-faixas').disabled=!$('cliente').value; };
 $('cliente').addEventListener('change',atualizarCartaoFaixas);
+$('cliente').addEventListener('change',atualizarCartaoFaixas);
+
+
+/* INFESTAÇÃO FINAL: importação da planilha histórica */
+let infLinhas=[], infClienteId=null, infSafraId=null;
+function abrirInfestacao(){
+    if(!clienteSelecionado||!safraSelecionada){alert('Selecione o cliente e a safra antes de continuar.');return;}
+    $('area-infestacao').style.display='block';
+    $('area-infestacao').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function fecharInfestacao(){ $('area-infestacao').style.display='none'; limparInfestacao(); }
+function limparInfestacao(){
+    infLinhas=[];infClienteId=null;infSafraId=null;
+    $('arquivo-infestacao').value=''; $('nome-arquivo-infestacao').textContent='Nenhum arquivo selecionado.';
+    $('area-infestacao-previa').classList.add('hidden'); $('corpo-infestacao').innerHTML='';
+    $('btn-infestacao-confirmar').disabled=true;
+    $('status-infestacao').className='status'; $('status-infestacao').textContent='';
+    $('resultado-infestacao').className='status'; $('resultado-infestacao').textContent='';
+}
+async function analisarInfestacao(){
+    const f=$('arquivo-infestacao').files[0];
+    if(!clienteSelecionado||!safraSelecionada) return mensagem($('status-infestacao'),'Selecione o cliente e a safra.','error');
+    if(!f) return mensagem($('status-infestacao'),'Selecione a planilha.','error');
+    try{
+        mensagem($('status-infestacao'),'Lendo a planilha e conferindo os talhões…','info');
+        $('nome-arquivo-infestacao').textContent=f.name;
+        const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true,type:'array'});
+        const ws=wb.Sheets[wb.SheetNames.find(n=>/digita/i.test(n))||wb.SheetNames[0]];
+        const matriz=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+        if(!matriz.length) throw new Error('A planilha está vazia.');
+        const {mapa,faltando}=IF.mapearCabecalho(matriz[0]);
+        if(faltando.length) throw new Error('Colunas não encontradas: '+faltando.join(', ')+'. Use a planilha de infestação oficial.');
+        const brutos=await carregarTalhoesParaKml();
+        const talhoes=new Map([...brutos].map(([k,v])=>[k.toUpperCase().replace(/\s+/g,''),v]));
+        const linhas=IF.analisarPlanilha(matriz.slice(1),mapa,talhoes);
+        if(!linhas.length) throw new Error('Nenhuma linha com dados encontrada.');
+        infLinhas=linhas; infClienteId=clienteSelecionado; infSafraId=safraSelecionada;
+        renderizarInfestacao();
+        const erros=linhas.filter(l=>l.situacao==='erro').length;
+        mensagem($('status-infestacao'),erros?`Planilha analisada. ${erros} linha(s) com erro não serão gravadas.`:'Planilha analisada. Confira antes de confirmar.',erros?'warn':'ok');
+    }catch(e){ infLinhas=[]; $('area-infestacao-previa').classList.add('hidden'); mensagem($('status-infestacao'),e.message||String(e),'error'); }
+}
+function renderizarInfestacao(){
+    const ok=infLinhas.filter(l=>l.situacao==='ok'), erros=infLinhas.length-ok.length;
+    const ag=IF.agregar(ok);
+    const f=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2});
+    $('resumo-infestacao').innerHTML=
+        `<div class="summary-item"><span>Prontas</span><strong>${ok.length}</strong></div>`+
+        `<div class="summary-item"><span>Com erro</span><strong class="bad">${erros}</strong></div>`+
+        `<div class="summary-item"><span>Média de entrenos brocados</span><strong>${f(ag.pct_entrenos)}%</strong></div>`;
+    $('corpo-infestacao').innerHTML=infLinhas.map(l=>{
+        const pe=IF.pctEntrenos(l.entrenos_brocados,l.total_entrenos);
+        return `<tr class="${l.situacao==='erro'?'off':''}"><td>${l.linha}</td><td>${escapar(l.data||'—')}</td><td>${escapar(l.bloco)}</td><td>${escapar(l.talhao)}</td>`+
+            `<td>${l.canas_brocadas??'—'} / ${l.total_canas??'—'}</td><td>${l.entrenos_brocados??'—'} / ${l.total_entrenos??'—'}</td><td>${f(pe)}</td>`+
+            `<td>${l.situacao==='erro'?'<span class="bad">Erro</span>':'OK'}</td><td class="small">${escapar(l.erros.join(' '))}</td></tr>`;
+    }).join('')||'<tr><td colspan="9">Nenhuma linha.</td></tr>';
+    $('area-infestacao-previa').classList.remove('hidden');
+    $('btn-infestacao-confirmar').disabled=!ok.length;
+    $('btn-infestacao-confirmar').textContent=ok.length?`Confirmar importação (${ok.length} amostras)`:'Confirmar importação';
+}
+async function confirmarInfestacao(){
+    if(infClienteId!==clienteSelecionado||infSafraId!==safraSelecionada)
+        return mensagem($('resultado-infestacao'),'Cliente ou safra mudou depois da análise. Analise a planilha novamente.','error');
+    const ok=infLinhas.filter(l=>l.situacao==='ok');
+    if(!ok.length) return;
+    const erros=infLinhas.length-ok.length;
+    if(!confirm(`Confirma a importação de ${ok.length} amostras?\n\nCliente: ${$('cliente').selectedOptions[0].text}\nSafra: ${$('safra').selectedOptions[0].text}\n\n${erros?erros+' linha(s) com erro NÃO serão gravadas.\n':''}Amostras já importadas não serão duplicadas.`)) return;
+    const botao=$('btn-infestacao-confirmar'); botao.disabled=true;
+    const TAM=100; let inseridos=0, duplicados=0; const falhas=[];
+    try{
+        const lista=await IF.identificar(ok.map(l=>({...l})),clienteSelecionado,safraSelecionada);
+        for(let i=0;i<lista.length;i+=TAM){
+            botao.textContent=`Gravando ${Math.min(i+TAM,lista.length)} de ${lista.length}…`;
+            const {data,error}=await sb.rpc('agro_importar_infestacao_final',{p_cliente_id:clienteSelecionado,p_safra_id:safraSelecionada,p_linhas:lista.slice(i,i+TAM).map(IF.payload)});
+            if(error) throw error;
+            inseridos+=data?.inseridos||0; duplicados+=data?.duplicados||0;
+        }
+    }catch(e){ falhas.push(e.message||String(e)); }
+    botao.textContent='Confirmar importação';
+    const r=$('resultado-infestacao');
+    if(falhas.length) mensagem(r,`Importação interrompida após ${inseridos} gravadas. Motivo: ${falhas[0]}. É seguro reenviar.`,'error');
+    else mensagem(r,`Importação concluída: ${inseridos} amostra(s) gravada(s)${duplicados?`, ${duplicados} já existiam`:''}.`,'ok');
+    botao.disabled=false;
+}
+$('btn-infestacao').addEventListener('click',abrirInfestacao);
+$('btn-fechar-infestacao').addEventListener('click',fecharInfestacao);
+$('btn-infestacao-analisar').addEventListener('click',analisarInfestacao);
+$('btn-infestacao-limpar').addEventListener('click',limparInfestacao);
+$('btn-infestacao-confirmar').addEventListener('click',confirmarInfestacao);
+$('arquivo-infestacao').addEventListener('change',()=>{$('nome-arquivo-infestacao').textContent=$('arquivo-infestacao').files[0]?.name||'Nenhum arquivo selecionado.';});
+const atualizarCartaoInfestacao=()=>{ $('btn-infestacao').disabled=!($('cliente').value&&$('safra').value); };
+$('cliente').addEventListener('change',atualizarCartaoInfestacao);
+$('safra').addEventListener('change',atualizarCartaoInfestacao);
 
 $('cliente').addEventListener('change',async()=>{
     try{
