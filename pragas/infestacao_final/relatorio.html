@@ -85,9 +85,9 @@ select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d
     </div>
 
     <section class="panel">
-        <h2>Mapa de calor: onde houve mais dano</h2>
+        <h2>Mapa de calor e talhões: onde houve mais dano</h2>
         <div id="mapa"></div>
-        <p class="sub" style="font-size:.8rem">Amostras com GPS usam o local da coleta. Amostras importadas usam o centro do talhão. Quanto mais quente, maior a % de entrenos brocados.</p>
+        <p class="sub" style="font-size:.8rem">Os contornos mostram os talhões: verde = menos brocado, vermelho = mais brocado, cinza = ainda sem amostra. Passe o dedo ou o mouse sobre um talhão para ver o código e a %. Amostras com GPS usam o local da coleta; as importadas usam o centro do talhão.</p>
     </section>
 
     <div class="grid2">
@@ -106,7 +106,7 @@ select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d
 (function(){
 'use strict';
 const SB_URL=window.AGRO_CONFIG?.SUPABASE_URL||null, SB_KEY=window.AGRO_CONFIG?.SUPABASE_ANON_KEY||null;
-let sb=null, ctx={talhoes:[],safras:[]}, amostras=[], mapa=null, camadaCalor=null;
+let sb=null, ctx={talhoes:[],safras:[]}, amostras=[], mapa=null, camadaCalor=null, camadaTalhoes=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -185,15 +185,48 @@ function colunas(el,lista){
     const max=Math.max(...lista.map(x=>x.valor||0),0.0001);
     el.innerHTML='<div class="colunas">'+lista.map(x=>`<div class="coluna"><b>${pct(x.valor,1)}</b><i style="height:${Math.max(3,x.valor/max*170)}px"></i><small>${esc(x.nome)}</small></div>`).join('')+'</div>';
 }
+/* cor do talhão: verde (menos brocado) -> amarelo -> vermelho (mais brocado), relativo ao maior valor */
+function corDano(v,max){
+    const f=Math.max(0,Math.min(1,v/Math.max(max,0.0001)));
+    const r=f<0.5?Math.round(34+(245-34)*(f*2)):245;
+    const g=f<0.5?Math.round(197+(158-197)*(f*2)):Math.round(158-(158-68)*((f-0.5)*2));
+    const b=f<0.5?94:11;
+    return `rgb(${r},${g},${b})`;
+}
 function mapaCalor(L){
-    if(!window.L){$('mapa').innerHTML='<div class="vazio">Mapa indisponível sem conexão.</div>';return;}
+    if(!L){$('mapa').innerHTML='<div class="vazio">Mapa indisponível sem conexão.</div>';return;}
     if(!mapa){mapa=L.map('mapa').setView([-21.1,-49.6],9);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapa);}
     if(camadaCalor){mapa.removeLayer(camadaCalor);camadaCalor=null;}
-    const pts=IF.pontosMapa(filtrar(),talhaoPorId);
-    if(!pts.length) return;
+    if(camadaTalhoes){mapa.removeLayer(camadaTalhoes);camadaTalhoes=null;}
+
+    const L2=filtrar();
+    const pts=IF.pontosMapa(L2,talhaoPorId);
     const max=Math.max(...pts.map(p=>p.valor),0.0001);
-    camadaCalor=L.heatLayer(pts.map(p=>[p.lat,p.lng,p.valor/max]),{radius:28,blur:22,maxZoom:15}).addTo(mapa);
-    mapa.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[20,20],maxZoom:15});
+
+    /* contornos dos talhões (por baixo do calor) */
+    const porTalhao=new Map();
+    L2.forEach(x=>{if(!porTalhao.has(x.talhao_id)) porTalhao.set(x.talhao_id,[]);porTalhao.get(x.talhao_id).push(x);});
+    const faz=$('f-fazenda').value;
+    const feicoes=[...talhaoPorId.values()].filter(tl=>tl.geom&&(!faz||tl.nome_fazenda===faz)).map(tl=>{
+        const a=porTalhao.get(tl.id);
+        const valor=a?IF.agregar(a).pct_entrenos:null;
+        return {type:'Feature',properties:{codigo:`${tl.codigo_bloco}-${tl.codigo_talhao}`,fazenda:tl.nome_fazenda||'',valor,n:a?a.length:0},geometry:tl.geom};
+    });
+    if(feicoes.length){
+        camadaTalhoes=L.geoJSON({type:'FeatureCollection',features:feicoes},{
+            style:f=>{const v=f.properties.valor;return {color:'#ffffff',weight:1,opacity:.7,fillColor:v==null?'#64748b':corDano(v,max),fillOpacity:v==null?.12:.38};},
+            onEachFeature:(f,layer)=>{const p=f.properties;
+                layer.bindTooltip(`<b>${esc(p.codigo)}</b>${p.fazenda?' · '+esc(p.fazenda):''}<br>`+
+                    (p.valor==null?'Sem amostra ainda':`Entrenos brocados: ${pct(p.valor)}<br>${p.n} amostra(s)`),{sticky:true});}
+        }).addTo(mapa);
+    }
+
+    if(pts.length){
+        camadaCalor=L.heatLayer(pts.map(p=>[p.lat,p.lng,p.valor/max]),{radius:28,blur:22,maxZoom:15}).addTo(mapa);
+        mapa.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[20,20],maxZoom:15});
+    }else if(camadaTalhoes&&camadaTalhoes.getBounds&&camadaTalhoes.getBounds().isValid()){
+        mapa.fitBounds(camadaTalhoes.getBounds(),{padding:[20,20]});
+    }
 }
 
 /* ---------- atualização ---------- */
