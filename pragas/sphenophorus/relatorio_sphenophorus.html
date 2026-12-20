@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<header class="top"><a class="brand" href="../../dashboard.html">Agro Intelligence</a><span class="spacer"></span><span id="avatar" class="user" aria-label="Usuário">·</span><button class="btn logout" id="logout">Sair</button></header>
+<header class="top"><a class="brand" href="../../dashboard.html">Agro Intelligence</a><a class="btn" href="painel_sphenophorus.html" style="text-decoration:none;margin-left:10px">‹ Voltar ao painel</a><a class="btn" href="controle_sphenophorus.html" style="text-decoration:none;margin-left:6px">Controle ›</a><span class="spacer"></span><span id="avatar" class="user" aria-label="Usuário">·</span><button class="btn logout" id="logout">Sair</button></header>
 <main>
 <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap"><div><h1>Relatório de Sphenophorus</h1><p class="subtitle">Amostragens, evolução dos índices e talhões que ainda aguardam avaliação.</p></div><div class="actions"><a class="btn" href="../../dashboard.html">Home</a><a class="btn" href="../modulo_pragas.html">Voltar</a><button class="btn" id="print">Imprimir / Salvar como PDF</button></div></div>
 <div id="notice" class="status" role="status" aria-live="polite">Carregando dados do relatório…</div>
@@ -23,11 +23,20 @@
 <section class="panel"><h2>Últimas avaliações</h2><div id="last" class="last"><div class="empty">Carregando…</div></div></section>
 <section class="panel" id="card-aptos">
 <h2>Talhões aptos ao monitoramento</h2>
-<p class="muted">Talhões com corte já realizado. A lista traz a faixa de dias após o corte e se o talhão já foi amostrado. Use o botão para baixar e levar para o campo.</p>
-<div class="filters" style="margin-bottom:10px"><label>Faixa<select id="aptos-faixa"><option value="">Todas</option><option value="0">0 a 30 dias</option><option value="1">31 a 60 dias</option><option value="2">Mais de 60 dias</option></select></label><label>Situação<select id="aptos-situacao"><option value="">Todos</option><option value="nao">Ainda não monitorados</option><option value="sim">Já monitorados</option></select></label><button class="btn" id="aptos-csv" type="button">Baixar lista para campo (CSV)</button></div>
-<p class="muted" id="aptos-resumo"></p>
-<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.9rem"><thead><tr><th style="text-align:left">Fazenda</th><th style="text-align:left">Talhão</th><th>Área (ha)</th><th style="text-align:left">Variedade</th><th>Estágio</th><th>Dias após corte</th><th style="text-align:left">Faixa</th><th>Monitorado</th></tr></thead><tbody id="aptos-corpo"><tr><td colspan="8" class="empty">Carregando…</td></tr></tbody></table></div>
+<p class="muted" id="aptos-resumo">Carregando…</p>
+<div class="actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+  <a class="btn" href="talhoes_aptos_sphenophorus.html" target="_blank" rel="noopener" style="text-decoration:none">Visualizar lista (nova aba)</a>
+  <button class="btn" id="aptos-csv" type="button">Baixar lista para campo (CSV)</button>
+</div>
 </section>
+<section class="panel"><h2>Área apta ao monitoramento</h2>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+  <div id="velocimetro-total"></div>
+  <div id="velocimetro-liberado"></div>
+</div>
+</section>
+<section class="panel"><h2>Infestação por estágio de corte (do mais infestado ao menos)</h2><div id="ranking-corte"></div></section>
+<section class="panel"><h2>Infestação por variedade (do mais infestado ao menos)</h2><div id="ranking-variedade"></div></section>
 <section class="panel"><h2>Talhões a amostrar</h2><p class="muted">Um talhão é identificado como pendente quando existe data de último corte e não há amostragem de Sphenophorus posterior a essa data. Ordenação: corte mais antigo primeiro. Esta lista considera todos os cortes atuais do cliente, independentemente do filtro do relatório.</p><div class="tablewrap"><table><thead><tr><th>Talhão</th><th>Bloco</th><th>Área (ha)</th><th>Último corte</th><th>Última amostragem</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="pending"><tr><td class="empty" colspan="7">Carregando talhões…</td></tr></tbody></table></div><p id="pending-note" class="hint"></p></section>
 <footer>Classificações de referência (Baixo ≤5%, Médio >5–15%, Alto >15%) reproduzem a referência informativa do formulário. Não constituem por si só limiar ou recomendação de manejo. Valores ausentes não são tratados como zero.</footer>
 </main>
@@ -52,42 +61,37 @@ $('print').addEventListener('click',()=>window.print());window.addEventListener(
 <script>
 (function(){
 'use strict';
-let aptosAtuais=[], ultimas=new Map();
+let talhoes=[], amostras=[], talhaoPorId=new Map(), aptos=[], ultimas=new Map();
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function todasLinhas(consulta){let r=[];for(let i=0;;i+=1000){const {data,error}=await consulta().range(i,i+999);if(error) throw error;r=r.concat(data||[]);if(!data||data.length<1000) break;}return r;}
-function desenhar(){
-    const f=document.getElementById('aptos-faixa').value, s=document.getElementById('aptos-situacao').value;
-    const lista=aptosAtuais.filter(t=>(f===''||String(t.faixa.id)===f)&&(s===''||(s==='sim'?ultimas.has(t.id):!ultimas.has(t.id))));
-    const monit=aptosAtuais.filter(t=>ultimas.has(t.id)).length;
-    document.getElementById('aptos-resumo').textContent=`${lista.length} talhão(ões) na lista · ${aptosAtuais.length} aptos no total · ${monit} já monitorados`;
-    document.getElementById('aptos-corpo').innerHTML=lista.length?lista.map(t=>`<tr><td>${esc(t.nome_fazenda||'—')}</td><td>${esc(t.codigo_bloco)}-${esc(t.codigo_talhao)}</td>`+
-        `<td style="text-align:right">${t.area_hectares==null?'—':Number(t.area_hectares).toFixed(2).replace('.',',')}</td><td>${esc(t.variedade||'—')}</td>`+
-        `<td style="text-align:center">${t.numero_corte===0?'Plantio':(t.numero_corte??'—')+'º corte'}</td><td style="text-align:center">${t.dias}</td>`+
-        `<td>${esc(t.faixa.label)}</td><td style="text-align:center">${ultimas.has(t.id)?'Sim':'Não'}</td></tr>`).join('')
-        :'<tr><td colspan="8" class="empty">Nenhum talhão com estes filtros.</td></tr>';
+function render(){
+    const area=SP.areaMonitorada(aptos,amostras);
+    document.getElementById('aptos-resumo').textContent=`${aptos.length} talhão(ões) aptos · ${area.talhoes_feitos} já monitorado(s) · ${SP.fmt(area.falta_ha,1)} ha ainda sem monitoramento.`;
+    document.getElementById('velocimetro-total').innerHTML=SP.velocimetroHTML(100,'Área apta total',`${SP.fmt(area.total_ha,1)} ha`,`${area.talhoes_total} talhões aptos ao monitoramento.`);
+    document.getElementById('velocimetro-liberado').innerHTML=SP.velocimetroHTML(area.pct,'Área monitorada / área apta',`${SP.fmt(area.pct,1)}%`,`${SP.fmt(area.feito_ha,1)} ha monitorados · faltam ${SP.fmt(area.falta_ha,1)} ha`);
+    const corte=SP.ranking(amostras.map(s=>({...s,c:talhaoPorId.get(s.talhao_id)?.numero_corte})),s=>s.c===null||s.c===undefined?null:s.c);
+    document.getElementById('ranking-corte').innerHTML=SP.barrasHTML(corte.map(r=>({nome:SP.rotuloCorte(r.chave),pct:r.pct,n:r.n})));
+    const variedade=SP.ranking(amostras.map(s=>({...s,v:talhaoPorId.get(s.talhao_id)?.variedade})),s=>s.v);
+    document.getElementById('ranking-variedade').innerHTML=SP.barrasHTML(variedade.map(r=>({nome:r.chave,pct:r.pct,n:r.n})));
 }
 function baixarCSV(){
-    const f=document.getElementById('aptos-faixa').value, s=document.getElementById('aptos-situacao').value;
-    const lista=aptosAtuais.filter(t=>(f===''||String(t.faixa.id)===f)&&(s===''||(s==='sim'?ultimas.has(t.id):!ultimas.has(t.id))));
-    const csv=SP.csvCampo(lista,ultimas);
+    const csv=SP.csvCampo(aptos,ultimas);
     const b=new Blob([csv],{type:'text/csv;charset=utf-8'});
     const u=URL.createObjectURL(b), a=document.createElement('a');
     a.href=u; a.download='talhoes_aptos_sphenophorus_'+hoje()+'.csv'; a.click(); URL.revokeObjectURL(u);
 }
-async function carregarAptos(){
-    if(!navigator.onLine){document.getElementById('aptos-resumo').textContent='Sem internet: conecte-se para atualizar a lista de talhões aptos.';return;}
-    const talhoes=await todasLinhas(()=>supabaseClient.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,data_ultimo_corte').order('nome_fazenda'));
-    const am=await todasLinhas(()=>supabaseClient.from('monitoramentos_pragas').select('talhao_id,data_amostragem').eq('praga','sphenophorus'));
+async function carregar(){
+    if(!navigator.onLine){document.getElementById('aptos-resumo').textContent='Sem internet: conecte-se para atualizar os dados.';return;}
+    talhoes=await todasLinhas(()=>supabaseClient.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,data_ultimo_corte').order('nome_fazenda'));
+    amostras=await todasLinhas(()=>supabaseClient.from('monitoramentos_pragas').select('talhao_id,data_amostragem,tocos_total,tocos_atacados,pct_tocos_atacados').eq('praga','sphenophorus'));
+    talhaoPorId=new Map(talhoes.map(x=>[x.id,x]));
     ultimas=new Map();
-    am.forEach(x=>{if(!ultimas.has(x.talhao_id)||String(x.data_amostragem)>ultimas.get(x.talhao_id)) ultimas.set(x.talhao_id,String(x.data_amostragem).slice(0,10));});
-    aptosAtuais=SP.talhoesAptos(talhoes,hoje());
-    desenhar();
+    amostras.forEach(x=>{const d=String(x.data_amostragem).slice(0,10); if(!ultimas.has(x.talhao_id)||d>ultimas.get(x.talhao_id)) ultimas.set(x.talhao_id,d);});
+    aptos=SP.talhoesAptos(talhoes,hoje());
+    render();
 }
-document.getElementById('aptos-faixa').addEventListener('change',desenhar);
-document.getElementById('aptos-situacao').addEventListener('change',desenhar);
 document.getElementById('aptos-csv').addEventListener('click',baixarCSV);
-window.addEventListener('load',()=>{carregarAptos().catch(e=>{document.getElementById('aptos-resumo').textContent='Não foi possível carregar os talhões aptos: '+(e.message||e);});});
+window.addEventListener('load',()=>{carregar().catch(e=>{document.getElementById('aptos-resumo').textContent='Não foi possível carregar os dados: '+(e.message||e);});});
 })();
 </script>
 </body></html>

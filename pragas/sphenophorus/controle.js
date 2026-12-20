@@ -101,5 +101,31 @@ SP.pontosMapa=function(lista,talhaoPorId){
     return [...porLocal.values()].map(v=>({lat:v.lat,lng:v.lng,valor:SP.agregar(v.lista).pct??0,n:v.lista.length}));
 };
 
+
+/* Apresentação compartilhada: velocímetro (SVG) e barras de ranking (HTML). Retornam strings. */
+SP.fmt=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+SP.velocimetroHTML=function(pctValor,titulo,texto,rodape){
+    const p=Math.max(0,Math.min(100,Number(pctValor)||0));
+    const ang=Math.PI*(1-p/100), cx=150, cy=130, r=110;
+    const arco=(a1,a2)=>{const x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy-r*Math.sin(a2);return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`;};
+    const x=cx+r*Math.cos(ang), y=cy-r*Math.sin(ang);
+    return `<svg viewBox="0 0 300 160" style="width:100%;max-width:340px;display:block;margin:auto">`+
+        `<path d="${arco(Math.PI,0)}" fill="none" stroke="#173124" stroke-width="22" stroke-linecap="round"/>`+
+        (p>0?`<path d="${arco(Math.PI,ang)}" fill="none" stroke="#22c55e" stroke-width="22" stroke-linecap="round"/>`:'')+
+        `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`+
+        `<circle cx="${cx}" cy="${cy}" r="8" fill="#fff"/>`+
+        `<text x="${cx}" y="${cy-26}" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">${texto}</text></svg>`+
+        `<p style="font-size:.85rem;text-align:center;margin:6px 0 0;color:#b0c9ba">${titulo}</p>`+
+        `<p style="font-size:.8rem;text-align:center;color:#b0c9ba">${rodape}</p>`;
+};
+SP.barrasHTML=function(lista){
+    if(!lista.length) return '<p style="color:#9ab3a3">Sem dados para os filtros selecionados.</p>';
+    const max=Math.max(...lista.map(x=>x.pct||0),0.0001);
+    const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    return lista.map(x=>`<div style="display:grid;grid-template-columns:140px 1fr 110px;gap:10px;align-items:center;margin:8px 0;font-size:.9rem"><span>${esc(x.nome)}</span>`+
+        `<div style="background:#173124;border-radius:6px;height:16px;overflow:hidden"><i style="display:block;height:100%;width:${((x.pct||0)/max*100).toFixed(1)}%;background:linear-gradient(90deg,#22c55e,#ef4444)"></i></div>`+
+        `<b style="text-align:right;color:#fff">${SP.fmt(x.pct)}%<br><small style="color:#9ab3a3;font-weight:400">${x.n} amostra(s)</small></b></div>`).join('');
+};
+
 if(typeof module!=='undefined'&&module.exports) module.exports=SP; else window.SP=SP;
 })();

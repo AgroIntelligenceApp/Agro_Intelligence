@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Talhões aptos — Sphenophorus</title>
+<script src="../../config.js"></script>
+<script src="./supabase.min.js"></script>
+<script src="./controle.js"></script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec;padding:16px}
+main{max-width:1100px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 14px;border-radius:10px;background:#22a05a;color:#fff;font-weight:700;border:0;cursor:pointer;text-decoration:none;font-size:.95rem}
+.btn.sec{background:transparent;border:1px solid #31563d;color:#e8f5ec}
+h1{font-size:1.3rem;margin:10px 0}
+.sub{color:#9ab3a3}
+.panel{background:rgba(20,35,28,.85);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:14px 0}
+select{padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff}
+label{font-size:.75rem;text-transform:uppercase;color:#9ab3a3;display:block;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px;border-bottom:1px solid #294936;text-align:left}
+th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
+.num{text-align:right}
+.status{padding:11px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:12px 0}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <a class="btn sec" href="relatorio_sphenophorus.html">‹ Voltar ao relatório</a>
+        <button class="btn" id="baixar" type="button">Baixar lista para campo (CSV)</button>
+    </header>
+    <h1>Talhões aptos ao monitoramento — Sphenophorus</h1>
+    <p class="sub" id="resumo">Carregando…</p>
+    <div id="status" class="status" style="display:none"></div>
+
+    <section class="panel">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+            <div><label for="faixa">Faixa</label><select id="faixa"><option value="">Todas</option><option value="0">0 a 30 dias</option><option value="1">31 a 60 dias</option><option value="2">Mais de 60 dias</option></select></div>
+            <div><label for="situacao">Situação</label><select id="situacao"><option value="">Todos</option><option value="nao">Ainda não monitorados</option><option value="sim">Já monitorados</option></select></div>
+        </div>
+        <div style="overflow-x:auto">
+            <table>
+                <thead><tr><th>Fazenda</th><th>Talhão</th><th class="num">Área (ha)</th><th>Variedade</th><th>Estágio</th><th class="num">Dias após corte</th><th>Faixa</th><th>Último monitoramento</th></tr></thead>
+                <tbody id="corpo"><tr><td colspan="8" class="sub">Carregando…</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script>
+(function(){
+'use strict';
+const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+let aptos=[], ultimas=new Map();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function status(m,t=''){const e=$('status');e.textContent=m;e.className='status '+t;e.style.display=m?'block':'none';}
+async function todas(consulta){let r=[];for(let i=0;;i+=1000){const {data,error}=await consulta().range(i,i+999);if(error) throw error;r=r.concat(data||[]);if(!data||data.length<1000) break;}return r;}
+function listaFiltrada(){
+    const f=$('faixa').value, s=$('situacao').value;
+    return aptos.filter(t=>(f===''||String(t.faixa.id)===f)&&(s===''||(s==='sim'?ultimas.has(t.id):!ultimas.has(t.id))));
+}
+function desenhar(){
+    const l=listaFiltrada();
+    $('resumo').textContent=`${l.length} talhão(ões) na lista · ${aptos.length} aptos no total · ${aptos.filter(t=>ultimas.has(t.id)).length} já monitorados`;
+    $('corpo').innerHTML=l.length?l.map(t=>`<tr><td>${esc(t.nome_fazenda||'—')}</td><td>${esc(t.codigo_bloco)}-${esc(t.codigo_talhao)}</td>`+
+        `<td class="num">${t.area_hectares==null?'—':Number(t.area_hectares).toFixed(2).replace('.',',')}</td><td>${esc(t.variedade||'—')}</td>`+
+        `<td>${t.numero_corte===0?'Plantio':(t.numero_corte??'—')+'º corte'}</td><td class="num">${t.dias}</td><td>${esc(t.faixa.label)}</td>`+
+        `<td>${ultimas.has(t.id)?esc(ultimas.get(t.id)):'Não monitorado'}</td></tr>`).join('')
+        :'<tr><td colspan="8" class="sub">Nenhum talhão com estes filtros.</td></tr>';
+}
+$('baixar').addEventListener('click',()=>{
+    const csv=SP.csvCampo(listaFiltrada(),ultimas);
+    const b=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const u=URL.createObjectURL(b), a=document.createElement('a');
+    a.href=u; a.download='talhoes_aptos_sphenophorus_'+hoje()+'.csv'; a.click(); URL.revokeObjectURL(u);
+});
+$('faixa').addEventListener('change',desenhar);
+$('situacao').addEventListener('change',desenhar);
+async function init(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return;}
+    const talhoes=await todas(()=>sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,data_ultimo_corte').order('nome_fazenda'));
+    const am=await todas(()=>sb.from('monitoramentos_pragas').select('talhao_id,data_amostragem').eq('praga','sphenophorus'));
+    am.forEach(x=>{const d=String(x.data_amostragem).slice(0,10); if(!ultimas.has(x.talhao_id)||d>ultimas.get(x.talhao_id)) ultimas.set(x.talhao_id,d);});
+    aptos=SP.talhoesAptos(talhoes,hoje());
+    desenhar();
+}
+document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>status(e.message||String(e),'error'));});
+})();
+</script>
+</body>
+</html>
