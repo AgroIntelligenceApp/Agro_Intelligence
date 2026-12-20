@@ -10,6 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="pragas/infestacao_final/infestacao.js"></script>
+<script src="pragas/importacao_pragas.js"></script>
 
 <style>
 :root {
@@ -229,14 +230,14 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div class="card-status">Disponível</div>
                 <button id="btn-colheita" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar Colheita</button>
             </article>
-            <article class="module-card disabled" id="card-praga-sphenophorus">
+            <article class="module-card" id="card-praga-sphenophorus">
                 <div>
                     <div class="module-icon">🐛</div>
                     <h3>Sphenophorus</h3>
                     <p>Importação das amostragens de broca Sphenophorus (tocos atacados e fases do inseto), conforme o modelo da planilha.</p>
                 </div>
-                <div class="card-status">Aguardando planilha</div>
-                <button class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar Sphenophorus</button>
+                <div class="card-status">Disponível</div>
+                <button id="btn-praga-sphenophorus" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar Sphenophorus</button>
             </article>
             <article class="module-card disabled" id="card-praga-broca">
                 <div>
@@ -247,14 +248,14 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div class="card-status">Aguardando planilha</div>
                 <button class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar Broca</button>
             </article>
-            <article class="module-card disabled" id="card-praga-cigarrinha">
+            <article class="module-card" id="card-praga-cigarrinha">
                 <div>
                     <div class="module-icon">🦗</div>
                     <h3>Cigarrinha</h3>
                     <p>Importação das avaliações de cigarrinha da cana, conforme o modelo da planilha.</p>
                 </div>
-                <div class="card-status">Aguardando planilha</div>
-                <button class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar Cigarrinha</button>
+                <div class="card-status">Disponível</div>
+                <button id="btn-praga-cigarrinha" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar Cigarrinha</button>
             </article>
             <article class="module-card disabled" id="card-praga-migdolus">
                 <div>
@@ -430,6 +431,37 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
             </div>
         </div>
         <div id="resultado-infestacao" class="status"></div>
+    </section>
+
+    <section id="area-praga" class="panel import-area" style="display:none">
+        <div class="section-title">
+            <div><div class="eyebrow">Importação histórica</div><h2 id="pr-titulo">Pragas</h2></div>
+            <button id="btn-pr-fechar" class="btn btn-secondary" type="button">Fechar</button>
+        </div>
+        <p class="panel-description" id="pr-descricao"></p>
+        <div class="dropzone">
+            <strong>Selecione a planilha</strong>
+            <p>Formatos aceitos: XLSX, XLS e CSV. A primeira aba é lida.</p>
+            <input id="pr-arquivo" type="file" accept=".xlsx,.xls,.csv">
+            <div id="pr-nome" class="file-name">Nenhum arquivo selecionado.</div>
+        </div>
+        <div class="toolbar">
+            <button id="pr-analisar" class="btn btn-primary" type="button">Analisar planilha</button>
+            <button id="pr-limpar" class="btn btn-secondary" type="button">Limpar</button>
+        </div>
+        <div id="pr-status" class="status"></div>
+        <div id="pr-previa" class="hidden">
+            <div class="section-title" style="margin-top:25px"><h2>Conferência dos dados</h2></div>
+            <div id="pr-resumo" class="summary"></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Linha</th><th>Data</th><th>Fazenda</th><th>Talhão</th><th>Resumo</th><th>Situação</th><th>Observação</th></tr></thead>
+                <tbody id="pr-corpo"></tbody>
+            </table></div>
+            <div class="toolbar" style="margin-top:20px">
+                <button id="pr-confirmar" class="btn btn-primary" type="button" disabled>Confirmar importação</button>
+            </div>
+        </div>
+        <div id="pr-resultado" class="status"></div>
     </section>
 
     <section id="area-faixas" class="panel import-area" style="display:none">
@@ -2102,6 +2134,103 @@ $('arquivo-infestacao').addEventListener('change',()=>{$('nome-arquivo-infestaca
 const atualizarCartaoInfestacao=()=>{ $('btn-infestacao').disabled=!($('cliente').value&&$('safra').value); };
 $('cliente').addEventListener('change',atualizarCartaoInfestacao);
 $('safra').addEventListener('change',atualizarCartaoInfestacao);
+
+
+/* PRAGAS: importação de Sphenophorus e Cigarrinha (mesmo fluxo de conferência) */
+let prPraga=null, prLinhas=[], prClienteId=null, prSafraId=null;
+const PR_DESCRICAO={
+    sphenophorus:'Colunas: DATA, BLOCO, TALHÃO, TOTAL TOCO, TOCO ATACADO, LARVA, PUPA, ADULTO e OBS (opcional). A porcentagem e o resultado são calculados pelo sistema. Talhões precisam estar cadastrados.',
+    cigarrinha:'Colunas: DATA, BLOCO, TALHÃO, PONTOS, NINFAS e ADULTOS. O número de ninfas por metro é calculado pelo sistema (ninfas ÷ pontos). Talhões precisam estar cadastrados.'
+};
+function abrirPraga(praga){
+    if(!clienteSelecionado||!safraSelecionada){alert('Selecione o cliente e a safra antes de continuar.');return;}
+    prPraga=praga;
+    $('pr-titulo').textContent=IP.MODELOS[praga].nome;
+    $('pr-descricao').textContent=PR_DESCRICAO[praga];
+    limparPraga();
+    $('area-praga').style.display='block';
+    $('area-praga').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function fecharPraga(){ $('area-praga').style.display='none'; limparPraga(); }
+function limparPraga(){
+    prLinhas=[];prClienteId=null;prSafraId=null;
+    $('pr-arquivo').value=''; $('pr-nome').textContent='Nenhum arquivo selecionado.';
+    $('pr-previa').classList.add('hidden'); $('pr-corpo').innerHTML='';
+    $('pr-confirmar').disabled=true;
+    $('pr-status').className='status'; $('pr-status').textContent='';
+    $('pr-resultado').className='status'; $('pr-resultado').textContent='';
+}
+async function analisarPraga(){
+    const f=$('pr-arquivo').files[0];
+    if(!prPraga||!clienteSelecionado||!safraSelecionada) return mensagem($('pr-status'),'Selecione o cliente e a safra.','error');
+    if(!f) return mensagem($('pr-status'),'Selecione a planilha.','error');
+    try{
+        mensagem($('pr-status'),'Lendo a planilha e conferindo os talhões…','info');
+        $('pr-nome').textContent=f.name;
+        const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true,type:'array'});
+        const ws=wb.Sheets[wb.SheetNames.find(n=>/digita/i.test(n))||wb.SheetNames[0]];
+        const matriz=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+        if(!matriz.length) throw new Error('A planilha está vazia.');
+        const {mapa,faltando}=IP.mapear(prPraga,matriz[0]);
+        if(faltando.length) throw new Error('Colunas não encontradas: '+faltando.join(', ')+'. Use a planilha oficial de '+IP.MODELOS[prPraga].nome+'.');
+        const brutos=await carregarTalhoesParaKml();
+        const talhoes=new Map([...brutos].map(([k,v])=>[k.toUpperCase().replace(/\s+/g,''),v]));
+        const linhas=IP.analisar(prPraga,matriz.slice(1),mapa,talhoes);
+        if(!linhas.length) throw new Error('Nenhuma linha com dados encontrada.');
+        prLinhas=linhas; prClienteId=clienteSelecionado; prSafraId=safraSelecionada;
+        renderizarPraga();
+        const erros=linhas.filter(l=>l.situacao==='erro').length;
+        mensagem($('pr-status'),erros?`Planilha analisada. ${erros} linha(s) com erro não serão gravadas.`:'Planilha analisada. Confira antes de confirmar.',erros?'warn':'ok');
+    }catch(e){ prLinhas=[]; $('pr-previa').classList.add('hidden'); mensagem($('pr-status'),e.message||String(e),'error'); }
+}
+function renderizarPraga(){
+    const ok=prLinhas.filter(l=>l.situacao==='ok'), erros=prLinhas.length-ok.length;
+    $('pr-resumo').innerHTML=`<div class="summary-item"><span>Prontas</span><strong>${ok.length}</strong></div><div class="summary-item"><span>Com erro</span><strong class="bad">${erros}</strong></div>`;
+    $('pr-corpo').innerHTML=prLinhas.map(l=>`<tr class="${l.situacao==='erro'?'off':''}"><td>${l.linha}</td><td>${escapar(l.data||'—')}</td><td>${escapar(l.bloco)}</td><td>${escapar(l.talhao)}</td>`+
+        `<td>${escapar(l.resumo||'—')}</td><td>${l.situacao==='erro'?'<span class="bad">Erro</span>':'OK'}</td><td class="small">${escapar(l.erros.join(' '))}</td></tr>`).join('')
+        ||'<tr><td colspan="7">Nenhuma linha.</td></tr>';
+    $('pr-previa').classList.remove('hidden');
+    $('pr-confirmar').disabled=!ok.length;
+    $('pr-confirmar').textContent=ok.length?`Confirmar importação (${ok.length} registros)`:'Confirmar importação';
+}
+async function confirmarPraga(){
+    if(prClienteId!==clienteSelecionado||prSafraId!==safraSelecionada)
+        return mensagem($('pr-resultado'),'Cliente ou safra mudou depois da análise. Analise a planilha novamente.','error');
+    const ok=prLinhas.filter(l=>l.situacao==='ok');
+    if(!ok.length) return;
+    const erros=prLinhas.length-ok.length;
+    if(!confirm(`Confirma a importação de ${ok.length} registros de ${IP.MODELOS[prPraga].nome}?\n\nCliente: ${$('cliente').selectedOptions[0].text}\nSafra: ${$('safra').selectedOptions[0].text}\n\n${erros?erros+' linha(s) com erro NÃO serão gravadas.\n':''}Registros já importados não serão duplicados.`)) return;
+    const botao=$('pr-confirmar'); botao.disabled=true;
+    const TAM=100; let inseridos=0, duplicados=0; const falhas=[];
+    try{
+        const lista=await IP.identificar(prPraga,ok.map(l=>({...l})),clienteSelecionado,safraSelecionada);
+        for(let i=0;i<lista.length;i+=TAM){
+            botao.textContent=`Gravando ${Math.min(i+TAM,lista.length)} de ${lista.length}…`;
+            const {data,error}=await sb.rpc(IP.MODELOS[prPraga].rpc,{p_cliente_id:clienteSelecionado,p_safra_id:safraSelecionada,p_linhas:lista.slice(i,i+TAM).map(l=>IP.payload(prPraga,l))});
+            if(error) throw error;
+            inseridos+=data?.inseridos||0; duplicados+=data?.duplicados||0;
+        }
+    }catch(e){ falhas.push(e.message||String(e)); }
+    botao.textContent='Confirmar importação';
+    const r=$('pr-resultado');
+    if(falhas.length) mensagem(r,`Importação interrompida após ${inseridos} gravados. Motivo: ${falhas[0]}. É seguro reenviar.`,'error');
+    else mensagem(r,`Importação concluída: ${inseridos} registro(s) gravado(s)${duplicados?`, ${duplicados} já existiam`:''}.`,'ok');
+    botao.disabled=false;
+}
+$('btn-praga-sphenophorus').addEventListener('click',()=>abrirPraga('sphenophorus'));
+$('btn-praga-cigarrinha').addEventListener('click',()=>abrirPraga('cigarrinha'));
+$('btn-pr-fechar').addEventListener('click',fecharPraga);
+$('pr-analisar').addEventListener('click',analisarPraga);
+$('pr-limpar').addEventListener('click',limparPraga);
+$('pr-confirmar').addEventListener('click',confirmarPraga);
+$('pr-arquivo').addEventListener('change',()=>{$('pr-nome').textContent=$('pr-arquivo').files[0]?.name||'Nenhum arquivo selecionado.';});
+const atualizarCartoesPragas=()=>{
+    const pronto=!!($('cliente').value&&$('safra').value);
+    $('btn-praga-sphenophorus').disabled=!pronto;
+    $('btn-praga-cigarrinha').disabled=!pronto;
+};
+$('cliente').addEventListener('change',atualizarCartoesPragas);
+$('safra').addEventListener('change',atualizarCartoesPragas);
 
 $('cliente').addEventListener('change',async()=>{
     try{
