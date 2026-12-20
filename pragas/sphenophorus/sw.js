@@ -1,5 +1,5 @@
 /* Offline shell para GitHub Pages. Registre este arquivo no diretório das páginas. */
-const CACHE_NAME = 'agro-intelligence-pragas-v1';
+const CACHE_NAME = 'agro-intelligence-pragas-v2';
 const APP_FILES = [
   './supabase.min.js',
   '../../logo.png',
@@ -7,6 +7,8 @@ const APP_FILES = [
   './lancamento_sphenophorus.html',
   '../modulo_pragas.html',
   './relatorio_sphenophorus.html',
+  './controle_sphenophorus.html',
+  './controle.js',
   './mapa_sphenophorus.html'
 ];
 

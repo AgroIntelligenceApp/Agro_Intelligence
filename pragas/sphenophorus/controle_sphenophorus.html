@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Controle Sphenophorus</title>
+<script src="../../config.js"></script>
+<script src="./supabase.min.js"></script>
+<script src="./controle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec;padding:16px}
+main{max-width:1100px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header a{color:#4ade80;text-decoration:none;font-weight:700}
+h1{font-size:1.4rem;margin:8px 0}
+.sub{color:#9ab3a3}
+.panel{background:rgba(20,35,28,.85);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:14px 0}
+.panel h2{font-size:1rem;margin:0 0 12px}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#9ab3a3;margin-bottom:4px}
+select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:linear-gradient(145deg,#153524,#0c1d14);border:1px solid #2f5b40;border-radius:14px;padding:14px}
+.kpi small{color:#9bc7a8;font-size:.72rem;text-transform:uppercase}
+.kpi strong{display:block;font-size:1.6rem;color:#fff;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+#mapa{height:420px;border-radius:12px;background:#0a1a11}
+.barra{display:grid;grid-template-columns:140px 1fr 110px;gap:10px;align-items:center;margin:8px 0;font-size:.9rem}
+.trilha{background:#173124;border-radius:6px;height:16px;overflow:hidden}
+.trilha i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#22c55e,#ef4444)}
+.barra b{text-align:right;color:#fff}
+.status{padding:11px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:12px 0}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+.vazio{color:#9ab3a3;padding:12px}
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <a href="painel_sphenophorus.html">‹ Painel Sphenophorus</a>
+        <a href="relatorio_sphenophorus.html">Relatório ›</a>
+    </header>
+    <h1>Controle — Sphenophorus</h1>
+    <div id="status" class="status">Carregando…</div>
+
+    <section class="panel">
+        <div class="filtros">
+            <div><label for="f-ano">Ano</label><select id="f-ano"><option value="">Todos</option></select></div>
+            <div><label for="f-fazenda">Fazenda</label><select id="f-fazenda"><option value="">Todas</option></select></div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="kpis">
+            <div class="kpi"><small>Tocos atacados (média)</small><strong id="k-ataque">—</strong><em id="k-ataque-sub" class="sub" style="font-style:normal;font-size:.8rem"></em></div>
+            <div class="kpi"><small>Amostragens</small><strong id="k-amostras">—</strong></div>
+            <div class="kpi"><small>Talhões aptos</small><strong id="k-aptos">—</strong><em id="k-aptos-sub" class="sub" style="font-style:normal;font-size:.8rem"></em></div>
+        </div>
+    </section>
+
+    <div class="grid2">
+        <section class="panel"><h2>Área monitorada (talhões aptos)</h2><div id="velocimetro"></div></section>
+        <section class="panel"><h2>Infestação por estágio de corte (do mais infestado ao menos)</h2><div id="ranking-corte"></div></section>
+    </div>
+
+    <section class="panel">
+        <h2>Mapa de calor e talhões</h2>
+        <div id="mapa"></div>
+        <p class="sub" style="font-size:.8rem">Contornos: verde = menos atacado, vermelho = mais atacado, cinza = sem amostra. Calor por cima indica onde há mais tocos atacados. Toque ou passe o mouse sobre um talhão para ver os detalhes.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Infestação por variedade (do mais infestado ao menos)</h2>
+        <div id="ranking-variedade"></div>
+    </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+let talhoes=[], amostras=[], talhaoPorId=new Map(), mapa=null, camadaCalor=null, camadaTalhoes=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(v,d=2)=>v==null?'—':fmt(v,d)+'%';
+const hojeISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function status(m,t=''){const e=$('status');e.textContent=m;e.className='status '+t;e.style.display=m?'block':'none';}
+
+/* busca paginada: a RLS limita aos dados do cliente logado */
+async function todas(consulta){let r=[];for(let i=0;;i+=1000){const {data,error}=await consulta().range(i,i+999);if(error) throw error;r=r.concat(data||[]);if(!data||data.length<1000) break;}return r;}
+
+function filtrar(){
+    const ano=$('f-ano').value, faz=$('f-fazenda').value;
+    return amostras.filter(s=>{
+        if(ano&&String(s.data_amostragem).slice(0,4)!==ano) return false;
+        if(faz&&(talhaoPorId.get(s.talhao_id)?.nome_fazenda||'')!==faz) return false;
+        return true;
+    });
+}
+function corDano(v,max){
+    const f=Math.max(0,Math.min(1,v/Math.max(max,0.0001)));
+    const r=f<0.5?Math.round(34+(245-34)*(f*2)):245;
+    const g=f<0.5?Math.round(197+(158-197)*(f*2)):Math.round(158-(158-68)*((f-0.5)*2));
+    return `rgb(${r},${g},${f<0.5?94:11})`;
+}
+function velocimetro(v){
+    const p=Math.max(0,Math.min(100,v.pct));
+    const ang=Math.PI*(1-p/100), cx=150, cy=130, r=110;
+    const arco=(a1,a2)=>{const x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy-r*Math.sin(a2);return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`;};
+    const x=cx+r*Math.cos(ang), y=cy-r*Math.sin(ang);
+    $('velocimetro').innerHTML=`<svg viewBox="0 0 300 160" style="width:100%;max-width:340px;display:block;margin:auto">
+        <path d="${arco(Math.PI,0)}" fill="none" stroke="#173124" stroke-width="22" stroke-linecap="round"/>
+        ${p>0?`<path d="${arco(Math.PI,ang)}" fill="none" stroke="#22c55e" stroke-width="22" stroke-linecap="round"/>`:''}
+        <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="${cx}" cy="${cy}" r="8" fill="#fff"/>
+        <text x="${cx}" y="${cy-26}" text-anchor="middle" fill="#fff" font-size="26" font-weight="700">${fmt(p,1)}%</text></svg>
+        <div style="display:flex;justify-content:space-around;text-align:center;margin-top:8px">
+            <div><small class="sub">Monitorado</small><br><strong>${fmt(v.feito_ha,1)} ha</strong></div>
+            <div><small class="sub">Falta monitorar</small><br><strong>${fmt(v.falta_ha,1)} ha</strong></div>
+            <div><small class="sub">Área apta</small><br><strong>${fmt(v.total_ha,1)} ha</strong></div></div>
+        <p class="sub" style="font-size:.8rem;text-align:center">${v.talhoes_feitos} de ${v.talhoes_total} talhões aptos com amostragem.</p>`;
+}
+function barras(el,lista){
+    if(!lista.length){el.innerHTML='<div class="vazio">Sem dados para os filtros selecionados.</div>';return;}
+    const max=Math.max(...lista.map(x=>x.pct||0),0.0001);
+    el.innerHTML=lista.map(x=>`<div class="barra"><span>${esc(x.nome)}</span><div class="trilha"><i style="width:${((x.pct||0)/max*100).toFixed(1)}%"></i></div><b>${pct(x.pct)}<br><small style="color:#9ab3a3;font-weight:400">${x.n} amostra(s)</small></b></div>`).join('');
+}
+function mapaCalor(){
+    if(!window.L){$('mapa').innerHTML='<div class="vazio">Mapa indisponível sem conexão.</div>';return;}
+    if(!mapa){mapa=L.map('mapa').setView([-21.1,-49.6],9);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapa);}
+    if(camadaCalor){mapa.removeLayer(camadaCalor);camadaCalor=null;}
+    if(camadaTalhoes){mapa.removeLayer(camadaTalhoes);camadaTalhoes=null;}
+    const L2=filtrar();
+    const porTal=new Map();
+    L2.forEach(s=>{if(!porTal.has(s.talhao_id)) porTal.set(s.talhao_id,[]);porTal.get(s.talhao_id).push(s);});
+    const faz=$('f-fazenda').value;
+    const feic=[...talhaoPorId.values()].filter(t=>t.geom&&(!faz||t.nome_fazenda===faz)).map(t=>{
+        const a=porTal.get(t.id), v=a?SP.agregar(a).pct:null;
+        return {type:'Feature',properties:{codigo:`${t.codigo_bloco}-${t.codigo_talhao}`,fazenda:t.nome_fazenda||'',valor:v,n:a?a.length:0},geometry:t.geom};
+    });
+    const maxV=Math.max(...feic.map(f=>f.properties.valor||0),0.0001);
+    if(feic.length){
+        camadaTalhoes=L.geoJSON({type:'FeatureCollection',features:feic},{
+            style:f=>{const v=f.properties.valor;return {color:'#fff',weight:1,opacity:.7,fillColor:v==null?'#64748b':corDano(v,maxV),fillOpacity:v==null?.12:.38};},
+            onEachFeature:(f,layer)=>{const p=f.properties;layer.bindTooltip(`<b>${esc(p.codigo)}</b>${p.fazenda?' · '+esc(p.fazenda):''}<br>`+(p.valor==null?'Sem amostra no filtro':`Tocos atacados: ${pct(p.valor)}<br>${p.n} amostra(s)`),{sticky:true});}
+        }).addTo(mapa);
+    }
+    const pts=L2.filter(s=>s.latitude!=null&&s.longitude!=null).map(s=>[Number(s.latitude),Number(s.longitude),(SP.pctAtaque(s)||0)]);
+    if(pts.length){
+        const m=Math.max(...pts.map(p=>p[2]),0.0001);
+        camadaCalor=L.heatLayer(pts.map(p=>[p[0],p[1],p[2]/m]),{radius:26,blur:20,maxZoom:15}).addTo(mapa);
+    }
+    if(camadaTalhoes&&camadaTalhoes.getBounds&&camadaTalhoes.getBounds().isValid()) mapa.fitBounds(camadaTalhoes.getBounds(),{padding:[20,20]});
+}
+function atualizar(){
+    const L2=filtrar(), ag=SP.agregar(L2);
+    $('k-ataque').textContent=pct(ag.pct);
+    $('k-ataque-sub').textContent=`${fmt(ag.tocos_atacados,0)} de ${fmt(ag.tocos_total,0)} tocos`;
+    $('k-amostras').textContent=fmt(L2.length,0);
+    const aptos=SP.talhoesAptos(talhoes.filter(t=>!$('f-fazenda').value||t.nome_fazenda===$('f-fazenda').value),hojeISO());
+    $('k-aptos').textContent=fmt(aptos.length,0);
+    const area=SP.areaMonitorada(aptos,L2);
+    $('k-aptos-sub').textContent=`${fmt(area.total_ha,1)} ha aptos`;
+    velocimetro(area);
+    barras($('ranking-corte'),SP.ranking(L2.map(s=>({...s,c:talhaoPorId.get(s.talhao_id)?.numero_corte})),s=>s.c===null||s.c===undefined?null:s.c).map(r=>({nome:SP.rotuloCorte(r.chave),pct:r.pct,n:r.n})));
+    barras($('ranking-variedade'),SP.ranking(L2.map(s=>({...s,v:talhaoPorId.get(s.talhao_id)?.variedade})),s=>s.v).map(r=>({nome:r.chave,pct:r.pct,n:r.n})));
+    mapaCalor();
+}
+async function init(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return;}
+    talhoes=await todas(()=>sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,data_ultimo_corte,geom').order('nome_fazenda'));
+    amostras=await todas(()=>sb.from('monitoramentos_pragas').select('talhao_id,data_amostragem,tocos_total,tocos_atacados,pct_tocos_atacados,latitude,longitude').eq('praga','sphenophorus').order('data_amostragem'));
+    talhaoPorId=new Map(talhoes.map(t=>[t.id,t]));
+    const anos=[...new Set(amostras.map(s=>String(s.data_amostragem).slice(0,4)))].sort().reverse();
+    $('f-ano').innerHTML='<option value="">Todos</option>'+anos.map(a=>`<option value="${a}">${a}</option>`).join('');
+    const fazs=[...new Set(talhoes.map(t=>t.nome_fazenda).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    $('f-fazenda').innerHTML='<option value="">Todas</option>'+fazs.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');
+    ['f-ano','f-fazenda'].forEach(id=>$(id).addEventListener('change',atualizar));
+    status('',''); atualizar();
+}
+document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>status(e.message||String(e),'error'));});
+})();
+</script>
+</body>
+</html>
