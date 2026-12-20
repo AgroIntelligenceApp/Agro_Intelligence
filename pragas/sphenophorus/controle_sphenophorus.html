@@ -11,6 +11,14 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <style>
+.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+.tbl th,.tbl td{padding:8px;border-bottom:1px solid #294936;text-align:left}
+.tbl th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
+.num{text-align:right}
+.tbl select{padding:6px;border-radius:8px;border:1px solid #31563d;background:#0a1a11;color:#fff}
+.tbl button{padding:6px 10px;border-radius:8px;border:0;background:#22a05a;color:#fff;font-weight:700;cursor:pointer}
+.tbl button:disabled{opacity:.5}
+
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec;padding:16px}
@@ -79,6 +87,30 @@ select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d
     <section class="panel">
         <h2>Infestação por variedade (do mais infestado ao menos)</h2>
         <div id="ranking-variedade"></div>
+    </section>
+
+    <section class="panel">
+        <h2>Talhões amostrados: índice de infestação e recomendação</h2>
+        <p class="muted">Somente talhões com amostragem. A sugestão segue o índice de tocos atacados (ver limites em controle.js). Escolha outro tipo se necessário e clique em Recomendar.</p>
+        <div id="rec-acao" class="muted"></div>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Fazenda</th><th>Talhão</th><th class="num">Área (ha)</th><th>Última amostragem</th><th class="num">Índice (% tocos)</th><th>Sugestão</th><th>Tipo de controle</th><th></th></tr></thead><tbody id="rec-corpo"><tr><td colspan="8" class="sub">Carregando…</td></tr></tbody></table></div>
+        <p class="sub" id="rec-resumo" style="font-size:.85rem"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Acompanhamento dos controles recomendados</h2>
+        <div class="grid2">
+            <div id="vel-controle"></div>
+            <div>
+                <h3 style="font-size:.9rem;margin:0 0 6px">Situação</h3>
+                <div id="resumo-controle" class="sub" style="font-size:.9rem"></div>
+                <h3 style="font-size:.9rem;margin:12px 0 6px">Área por tipo de controle</h3>
+                <div id="barras-tipo"></div>
+            </div>
+        </div>
+        <h3 style="font-size:.9rem;margin:16px 0 6px">Lista de controles</h3>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Fazenda</th><th>Talhão</th><th>Tipo</th><th class="num">Índice</th><th>Situação</th><th>Recomendado em</th><th>Executado em</th><th></th></tr></thead><tbody id="ctl-corpo"><tr><td colspan="8" class="sub">Nenhum controle recomendado ainda.</td></tr></tbody></table></div>
+        <div id="ctl-status" class="sub" style="font-size:.85rem;margin-top:8px"></div>
     </section>
 </main>
 
@@ -191,6 +223,96 @@ async function init(){
     status('',''); atualizar();
 }
 document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>status(e.message||String(e),'error'));});
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+let talhoes=[], amostras=[], controles=[], safras=[], admin=false, talhaoPorId=new Map();
+function msg(el,m,t){el.textContent=m;el.style.color=t==='error'?'#ffb4a9':t==='ok'?'#86efac':'#9ab3a3';}
+async function todas(consulta){let r=[];for(let i=0;;i+=1000){const {data,error}=await consulta().range(i,i+999);if(error) throw error;r=r.concat(data||[]);if(!data||data.length<1000) break;}return r;}
+function amostrasFiltradas(){
+    const ano=$('f-ano')?.value||'', faz=$('f-fazenda')?.value||'';
+    return amostras.filter(s=>(!ano||String(s.data_amostragem).slice(0,4)===ano)&&(!faz||(talhaoPorId.get(s.talhao_id)?.nome_fazenda||'')===faz));
+}
+function ativoDoTalhao(talhaoId){return controles.find(c=>c.talhao_id===talhaoId&&(c.status==='recomendado'||c.status==='em_andamento'));}
+function renderRecomendacao(){
+    const indices=SP.indicePorTalhao(amostrasFiltradas()).filter(x=>talhaoPorId.has(x.talhao_id));
+    indices.sort((a,b)=>(b.pct??-1)-(a.pct??-1));
+    const tipos=Object.entries(SP.CONTROLES);
+    $('rec-corpo').innerHTML=indices.length?indices.map(x=>{
+        const tl=talhaoPorId.get(x.talhao_id), sug=SP.sugerirControle(x.pct), ativo=ativoDoTalhao(x.talhao_id);
+        const select=`<select data-talhao="${esc(x.talhao_id)}" ${admin&&!ativo?'':'disabled'}>`+tipos.map(([k,n])=>`<option value="${k}" ${k===sug?'selected':''}>${n}</option>`).join('')+'</select>';
+        const acao=ativo?`<span class="sub">${SP.STATUS_CONTROLE[ativo.status]}: ${SP.CONTROLES[ativo.tipo_controle]}</span>`
+            :(admin?`<button data-recomendar="${esc(x.talhao_id)}" data-pct="${x.pct??''}">Recomendar</button>`:'');
+        return `<tr><td>${esc(tl.nome_fazenda||'—')}</td><td>${esc(tl.codigo_bloco)}-${esc(tl.codigo_talhao)}</td>`+
+            `<td class="num">${tl.area_hectares==null?'—':Number(tl.area_hectares).toFixed(2).replace('.',',')}</td><td>${esc(x.ultima)}</td>`+
+            `<td class="num">${SP.fmt(x.pct)}%</td><td>${sug?SP.CONTROLES[sug]:'<span class="sub">Sem controle</span>'}</td><td>${select}</td><td>${acao}</td></tr>`;
+    }).join(''):'<tr><td colspan="8" class="sub">Nenhum talhão amostrado com os filtros atuais.</td></tr>';
+    $('rec-resumo').textContent=`${indices.length} talhão(ões) amostrado(s) · ${indices.filter(x=>!ativoDoTalhao(x.talhao_id)).length} sem controle ativo.`;
+}
+function renderAcompanhamento(){
+    const area=id=>Number(talhaoPorId.get(id)?.area_hectares)||0;
+    const p=SP.progressoControles(controles,area);
+    $('vel-controle').innerHTML=SP.velocimetroHTML(p.pct,'Área com controle concluído',`${SP.fmt(p.pct,1)}%`,`${SP.fmt(p.concluido_ha,1)} ha concluídos de ${SP.fmt(p.total_ha,1)} ha recomendados · faltam ${SP.fmt(p.falta_ha,1)} ha`);
+    $('resumo-controle').innerHTML=Object.entries(SP.STATUS_CONTROLE).map(([k,n])=>`${n}: <b>${p.por_status[k].n}</b> talhão(ões) · ${SP.fmt(p.por_status[k].ha,1)} ha`).join('<br>');
+    const tipos=Object.entries(SP.CONTROLES).map(([k,n])=>({nome:n,pct:p.total_ha>0?p.por_tipo[k].ha/p.total_ha*100:0,n:p.por_tipo[k].n}));
+    $('barras-tipo').innerHTML=SP.barrasHTML(tipos);
+    $('ctl-corpo').innerHTML=controles.length?controles.map(c=>{
+        const tl=talhaoPorId.get(c.talhao_id)||{};
+        const sel=admin?`<select data-status="${esc(c.id)}">`+Object.entries(SP.STATUS_CONTROLE).map(([k,n])=>`<option value="${k}" ${k===c.status?'selected':''}>${n}</option>`).join('')+'</select> <button data-atualizar="'+esc(c.id)+'">Atualizar</button>':'';
+        return `<tr><td>${esc(tl.nome_fazenda||'—')}</td><td>${esc(tl.codigo_bloco||'')}-${esc(tl.codigo_talhao||'')}</td><td>${SP.CONTROLES[c.tipo_controle]}</td>`+
+            `<td class="num">${SP.fmt(Number(c.indice_infestacao))}%</td><td>${SP.STATUS_CONTROLE[c.status]}</td>`+
+            `<td>${String(c.recomendado_em||'').slice(0,10)}</td><td>${c.executado_em?String(c.executado_em).slice(0,10):'—'}</td><td>${sel}</td></tr>`;
+    }).join(''):'<tr><td colspan="8" class="sub">Nenhum controle recomendado ainda.</td></tr>';
+}
+async function recomendar(talhaoId){
+    const tl=talhaoPorId.get(talhaoId);
+    const tipo=document.querySelector(`select[data-talhao="${talhaoId}"]`).value;
+    const indice=Number(document.querySelector(`button[data-recomendar="${talhaoId}"]`).dataset.pct);
+    const safraId=safras.length?safras[0].id:null;
+    if(!safraId) return msg($('ctl-status'),'Cadastre uma safra antes de recomendar.','error');
+    if(!confirm(`Recomendar "${SP.CONTROLES[tipo]}" para o talhão ${tl.codigo_bloco}-${tl.codigo_talhao} (${SP.fmt(indice)}% de tocos atacados)?`)) return;
+    const {error}=await sb.rpc('agro_recomendar_controle',{p_cliente_id:tl.cliente_id,p_safra_id:safraId,p_talhao_id:talhaoId,p_tipo:tipo,p_indice:indice,p_area:Number(tl.area_hectares)||null,p_obs:null});
+    if(error) return msg($('ctl-status'),error.message,'error');
+    msg($('ctl-status'),'Controle recomendado.','ok');
+    await carregar();
+}
+async function atualizarStatus(id){
+    const st=document.querySelector(`select[data-status="${id}"]`).value;
+    const {error}=await sb.rpc('agro_atualizar_controle',{p_id:id,p_status:st,p_executado:null,p_obs:null});
+    if(error) return msg($('ctl-status'),error.message,'error');
+    msg($('ctl-status'),'Andamento atualizado.','ok');
+    await carregar();
+}
+async function carregar(){
+    talhoes=await todas(()=>sb.from('talhoes').select('id,cliente_id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte').order('nome_fazenda'));
+    talhaoPorId=new Map(talhoes.map(x=>[x.id,x]));
+    controles=await todas(()=>sb.from('controles_sphenophorus').select('id,talhao_id,tipo_controle,status,indice_infestacao,area_ha,recomendado_em,executado_em').order('recomendado_em',{ascending:false}));
+    safras=await todas(()=>sb.from('safras').select('id,nome,ativa').eq('ativa',true).order('nome',{ascending:false}));
+    renderRecomendacao(); renderAcompanhamento();
+}
+document.addEventListener('click',ev=>{
+    const r=ev.target.closest('button[data-recomendar]'); if(r) return recomendar(r.dataset.recomendar).catch(e=>msg($('ctl-status'),e.message||String(e),'error'));
+    const a=ev.target.closest('button[data-atualizar]'); if(a) return atualizarStatus(a.dataset.atualizar).catch(e=>msg($('ctl-status'),e.message||String(e),'error'));
+});
+document.addEventListener('change',ev=>{ if(ev.target.id==='f-ano'||ev.target.id==='f-fazenda') renderRecomendacao(); });
+async function init(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session) return;
+    const {data:ehAdmin}=await sb.rpc('agro_sou_admin');
+    admin=ehAdmin===true;
+    amostras=await todas(()=>sb.from('monitoramentos_pragas').select('talhao_id,data_amostragem,tocos_total,tocos_atacados,pct_tocos_atacados,safra_id').eq('praga','sphenophorus').order('data_amostragem'));
+    await carregar();
+    if(!admin) msg($('ctl-status'),'Somente o administrador recomenda e atualiza os controles. Você está visualizando o andamento.','');
+    $('rec-acao').textContent=admin?'':'Visualização: as recomendações são feitas pelo administrador.';
+}
+document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>msg($('ctl-status'),e.message||String(e),'error'));});
 })();
 </script>
 </body>

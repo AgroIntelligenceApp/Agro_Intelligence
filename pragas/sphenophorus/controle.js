@@ -127,5 +127,44 @@ SP.barrasHTML=function(lista){
         `<b style="text-align:right;color:#fff">${SP.fmt(x.pct)}%<br><small style="color:#9ab3a3;font-weight:400">${x.n} amostra(s)</small></b></div>`).join('');
 };
 
+
+/* ---------- Recomendação de controle ---------- */
+/* PROPOSTA (a confirmar): limites de % de tocos atacados para sugerir o controle.
+   Até 5% = sem controle; >5 a 10% = pingente; >10 a 15% = drench; acima de 15% = corte de soqueira.
+   Vinhaça localizada não tem sugestão automática: é escolhida manualmente. */
+SP.LIMITES_CONTROLE=[{ate:5,tipo:null},{ate:10,tipo:'pingente'},{ate:15,tipo:'drench'},{ate:Infinity,tipo:'corte_soqueira'}];
+SP.CONTROLES={corte_soqueira:'Corte de soqueira',drench:'Drench',pingente:'Pingente',vinhaca_localizada:'Vinhaça localizada'};
+SP.STATUS_CONTROLE={recomendado:'Recomendado',em_andamento:'Em andamento',concluido:'Concluído',cancelado:'Cancelado'};
+SP.sugerirControle=function(pct){
+    if(pct===null||pct===undefined||!Number.isFinite(pct)) return null;
+    return SP.LIMITES_CONTROLE.find(l=>pct<=l.ate).tipo;
+};
+
+/* Índice de infestação por talhão (amostras do talhão, média ponderada), com data da última amostragem */
+SP.indicePorTalhao=function(amostras){
+    const m=new Map();
+    amostras.forEach(s=>{if(!m.has(s.talhao_id)) m.set(s.talhao_id,[]);m.get(s.talhao_id).push(s);});
+    return [...m.entries()].map(([talhao_id,lista])=>{
+        const ag=SP.agregar(lista);
+        const ultima=lista.map(s=>String(s.data_amostragem).slice(0,10)).sort().pop();
+        return {talhao_id,n:lista.length,pct:ag.pct,ultima};
+    });
+};
+
+/* Progresso dos controles: área recomendada x área concluída (ha) */
+SP.progressoControles=function(controles,areaDe){
+    const por={}; Object.keys(SP.STATUS_CONTROLE).forEach(k=>por[k]={n:0,ha:0});
+    const porTipo={}; Object.keys(SP.CONTROLES).forEach(k=>porTipo[k]={n:0,ha:0});
+    let totalHa=0, concluidoHa=0;
+    controles.forEach(c=>{
+        const ha=Number(c.area_ha)||areaDe(c.talhao_id)||0;
+        if(por[c.status]){por[c.status].n++;por[c.status].ha+=ha;}
+        if(c.status!=='cancelado'){totalHa+=ha; if(porTipo[c.tipo_controle]){porTipo[c.tipo_controle].n++;porTipo[c.tipo_controle].ha+=ha;}}
+        if(c.status==='concluido') concluidoHa+=ha;
+    });
+    return {total_ha:totalHa,concluido_ha:concluidoHa,falta_ha:Math.max(0,totalHa-concluidoHa),
+        pct:totalHa>0?concluidoHa/totalHa*100:0,por_status:por,por_tipo:porTipo,n:controles.length};
+};
+
 if(typeof module!=='undefined'&&module.exports) module.exports=SP; else window.SP=SP;
 })();
