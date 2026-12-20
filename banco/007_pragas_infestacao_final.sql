@@ -1,0 +1,7 @@
+-- JÁ APLICADO no projeto de produção (migração "pragas_infestacao_final_estrutura").
+-- Tabela public.pragas_infestacao_final: avaliação de colmos (Infestação Final / broca).
+--   total_canas, canas_brocadas  -> pct_canas_brocadas = canas_brocadas / total_canas * 100 (coluna gerada)
+--   total_entrenos, entrenos_brocados -> pct_entrenos_brocados = entrenos_brocados / total_entrenos * 100 (coluna gerada)
+--   origem: 'campo' (lançamento com GPS) ou 'importacao' (planilha anterior).
+-- Políticas: administrador gerencia tudo; cliente vê e lança somente os próprios dados liberados.
+-- Função agro_importar_infestacao_final(p_cliente_id, p_safra_id, p_linhas): somente administrador.
