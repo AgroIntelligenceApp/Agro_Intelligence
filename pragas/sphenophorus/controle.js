@@ -129,16 +129,10 @@ SP.barrasHTML=function(lista){
 
 
 /* ---------- Recomendação de controle ---------- */
-/* PROPOSTA (a confirmar): limites de % de tocos atacados para sugerir o controle.
-   Até 5% = sem controle; >5 a 10% = pingente; >10 a 15% = drench; acima de 15% = corte de soqueira.
-   Vinhaça localizada não tem sugestão automática: é escolhida manualmente. */
-SP.LIMITES_CONTROLE=[{ate:5,tipo:null},{ate:10,tipo:'pingente'},{ate:15,tipo:'drench'},{ate:Infinity,tipo:'corte_soqueira'}];
+/* Sem sugestão automática: o controle é escolhido para cada talhão (a cana pode não ter brotado,
+   ou ter brotado pouco; o corte de soqueira depende do caso). */
 SP.CONTROLES={corte_soqueira:'Corte de soqueira',drench:'Drench',pingente:'Pingente',vinhaca_localizada:'Vinhaça localizada'};
 SP.STATUS_CONTROLE={recomendado:'Recomendado',em_andamento:'Em andamento',concluido:'Concluído',cancelado:'Cancelado'};
-SP.sugerirControle=function(pct){
-    if(pct===null||pct===undefined||!Number.isFinite(pct)) return null;
-    return SP.LIMITES_CONTROLE.find(l=>pct<=l.ate).tipo;
-};
 
 /* Índice de infestação por talhão (amostras do talhão, média ponderada), com data da última amostragem */
 SP.indicePorTalhao=function(amostras){

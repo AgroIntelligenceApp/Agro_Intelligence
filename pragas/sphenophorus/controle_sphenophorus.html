@@ -91,14 +91,14 @@ select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d
 
     <section class="panel">
         <h2>Talhões amostrados: índice de infestação e recomendação</h2>
-        <p class="muted">Somente talhões com amostragem. A sugestão segue o índice de tocos atacados (ver limites em controle.js). Escolha outro tipo se necessário e clique em Recomendar.</p>
+        <p class="muted">Somente talhões com amostragem. Escolha o controle de cada talhão conforme o caso (brotação, desenvolvimento da cana, índice de infestação) e clique em Recomendar.</p>
         <div id="rec-acao" class="muted"></div>
-        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Fazenda</th><th>Talhão</th><th class="num">Área (ha)</th><th>Última amostragem</th><th class="num">Índice (% tocos)</th><th>Sugestão</th><th>Tipo de controle</th><th></th></tr></thead><tbody id="rec-corpo"><tr><td colspan="8" class="sub">Carregando…</td></tr></tbody></table></div>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Fazenda</th><th>Talhão</th><th class="num">Área (ha)</th><th>Última amostragem</th><th class="num">Índice (% tocos)</th><th>Tipo de controle</th><th></th></tr></thead><tbody id="rec-corpo"><tr><td colspan="8" class="sub">Carregando…</td></tr></tbody></table></div>
         <p class="sub" id="rec-resumo" style="font-size:.85rem"></p>
     </section>
 
     <section class="panel">
-        <h2>Acompanhamento dos controles recomendados</h2>
+        <h2>Andamento dos controles</h2>
         <div class="grid2">
             <div id="vel-controle"></div>
             <div>
@@ -246,13 +246,13 @@ function renderRecomendacao(){
     indices.sort((a,b)=>(b.pct??-1)-(a.pct??-1));
     const tipos=Object.entries(SP.CONTROLES);
     $('rec-corpo').innerHTML=indices.length?indices.map(x=>{
-        const tl=talhaoPorId.get(x.talhao_id), sug=SP.sugerirControle(x.pct), ativo=ativoDoTalhao(x.talhao_id);
-        const select=`<select data-talhao="${esc(x.talhao_id)}" ${admin&&!ativo?'':'disabled'}>`+tipos.map(([k,n])=>`<option value="${k}" ${k===sug?'selected':''}>${n}</option>`).join('')+'</select>';
+        const tl=talhaoPorId.get(x.talhao_id), ativo=ativoDoTalhao(x.talhao_id);
+        const select=`<select data-talhao="${esc(x.talhao_id)}" ${admin&&!ativo?'':'disabled'}><option value="">Selecione…</option>`+tipos.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')+'</select>';
         const acao=ativo?`<span class="sub">${SP.STATUS_CONTROLE[ativo.status]}: ${SP.CONTROLES[ativo.tipo_controle]}</span>`
             :(admin?`<button data-recomendar="${esc(x.talhao_id)}" data-pct="${x.pct??''}">Recomendar</button>`:'');
         return `<tr><td>${esc(tl.nome_fazenda||'—')}</td><td>${esc(tl.codigo_bloco)}-${esc(tl.codigo_talhao)}</td>`+
             `<td class="num">${tl.area_hectares==null?'—':Number(tl.area_hectares).toFixed(2).replace('.',',')}</td><td>${esc(x.ultima)}</td>`+
-            `<td class="num">${SP.fmt(x.pct)}%</td><td>${sug?SP.CONTROLES[sug]:'<span class="sub">Sem controle</span>'}</td><td>${select}</td><td>${acao}</td></tr>`;
+            `<td class="num">${SP.fmt(x.pct)}%</td><td>${select}</td><td>${acao}</td></tr>`;
     }).join(''):'<tr><td colspan="8" class="sub">Nenhum talhão amostrado com os filtros atuais.</td></tr>';
     $('rec-resumo').textContent=`${indices.length} talhão(ões) amostrado(s) · ${indices.filter(x=>!ativoDoTalhao(x.talhao_id)).length} sem controle ativo.`;
 }
@@ -274,6 +274,7 @@ function renderAcompanhamento(){
 async function recomendar(talhaoId){
     const tl=talhaoPorId.get(talhaoId);
     const tipo=document.querySelector(`select[data-talhao="${talhaoId}"]`).value;
+    if(!tipo) return msg($('ctl-status'),'Escolha o tipo de controle para este talhão.','error');
     const indice=Number(document.querySelector(`button[data-recomendar="${talhaoId}"]`).dataset.pct);
     const safraId=safras.length?safras[0].id:null;
     if(!safraId) return msg($('ctl-status'),'Cadastre uma safra antes de recomendar.','error');
@@ -315,5 +316,6 @@ async function init(){
 document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>msg($('ctl-status'),e.message||String(e),'error'));});
 })();
 </script>
+<script src="../../agro-header.js"></script>
 </body>
 </html>
