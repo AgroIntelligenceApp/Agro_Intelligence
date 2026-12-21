@@ -153,24 +153,25 @@
             .l, .v, .sub, small, thead th, tbody td, .badge-faixa, .badge-estado { color:#000 !important; }
         }
     </style>
+<link rel="stylesheet" href="../../agro-topo.css">
 </head>
 <body>
     <div class="bgf" aria-hidden="true"></div>
 
     <header class="top">
-        <div class="top-left">
-            <button class="ib" onclick="toggleSidebar()" aria-label="Abrir ou fechar o menu"><span data-i="menu"></span></button>
-        </div>
-        <a class="brand-link" href="../../dashboard.html" aria-label="Agro Intelligence — voltar à página inicial" title="Voltar à página inicial">
-            <div class="lg"><img src="../../logo.png" alt="" onerror="this.parentNode.style.display='none'"></div>
+    <div class="top-left"><button class="ib" onclick="toggleSidebar()" aria-label="Abrir ou fechar o menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
             <span class="tt">Agro Intelligence</span>
         </a>
-        <div class="top-right">
-            <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><span data-i="gear"></span></a>
-            <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
-            <button class="btn-logout" onclick="deslogar()">Sair</button>
-        </div>
-    </header>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
 
     <div class="shell">
         <div id="overlay" onclick="toggleSidebar()"></div>
@@ -576,6 +577,6 @@
         }
         async function deslogar() { await supabaseClient.auth.signOut(); window.location.href = '../../index.html'; }
     </script>
-<script src="../../agro-header.js"></script>
+<script src="../../agro-topo.js"></script>
 </body>
 </html>

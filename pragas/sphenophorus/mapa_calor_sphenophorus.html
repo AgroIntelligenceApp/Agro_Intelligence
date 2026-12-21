@@ -46,9 +46,23 @@ select{width:100%;height:40px;padding:0 10px;border-radius:10px;border:1px solid
 @media(max-width:800px){.wrap{flex-direction:column;height:auto}#mapa{order:-1;height:58vh;flex:none}.side{width:100%;border-right:0;border-top:1px solid var(--bd);overflow:visible}.lista{max-height:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
+<link rel="stylesheet" href="../../agro-topo.css">
 </head>
 <body>
-<header class="top"><a class="iconbtn" href="../modulo_pragas.html" aria-label="Voltar ao painel de pragas">‹</a><span class="brand">Mapa de calor — Sphenophorus</span><span class="spacer"></span><button class="logout" id="sair">Sair</button></header>
+<header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
 <div class="wrap">
   <aside class="side">
     <div id="msg"></div>
@@ -98,7 +112,7 @@ async function init(){
   try{
     const{data:{session}}=await sb.auth.getSession();
     if(!session){location.href='../../index.html';return}
-    $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.href='../../index.html'});
+    $('logout').addEventListener('click',async()=>{await sb.auth.signOut();location.href='../../index.html'});
     const whatsapp=(session.user.email||'').replace(/@app\.ndvi$/i,'');
     const{data:u}=await sb.from('usuarios').select('cliente_id').eq('whatsapp',whatsapp).maybeSingle();
     if(u?.cliente_id)clientId=u.cliente_id;
@@ -176,6 +190,6 @@ function lista(sel){
 }
 window.addEventListener('load',init);
 </script>
-<script src="../../agro-header.js"></script>
+<script src="../../agro-topo.js"></script>
 </body>
 </html>
