@@ -26,9 +26,23 @@ main{flex:1;min-width:0;padding:24px 32px 48px;display:flex;flex-direction:colum
 @media(max-width:560px){.top{padding:0 10px}.top .brand{font-size:.95rem}.logout{padding:7px 10px}h1{font-size:1.4rem}.summary{gap:9px}.stat{padding:13px}.stat b{font-size:1.25rem}.head{flex-direction:column;align-items:stretch}}
 @keyframes subir{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
+<link rel="stylesheet" href="./agro-topo.css">
 </head>
 <body>
-<header class="top"><a class="iconbtn" href="dashboard.html" aria-label="Voltar ao painel">‹</a><span class="brand">Agro Intelligence</span><span class="spacer"></span><div class="user" id="avatar">M</div><button class="logout" id="sair">Sair</button></header>
+<header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="./logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="./configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
 
 <div class="layout">
 <aside>
@@ -152,7 +166,7 @@ async function init(){
         if(!session){location.href='index.html';return;}
         const email=session.user.email||'';
         const whatsapp=email.replace(/@app\.ndvi$/i,'');
-        $('avatar').textContent=(session.user.user_metadata?.name||email).trim().charAt(0).toUpperCase();
+        $('user-avatar').textContent=(session.user.user_metadata?.name||email).trim().charAt(0).toUpperCase();
         let{data:u}=await sb.from('usuarios').select('cliente_id,nome').eq('whatsapp',whatsapp).maybeSingle();
         if(u?.cliente_id)clientId=u.cliente_id;
         else{const{data:c}=await sb.from('clientes').select('id,nome,mod_pragas').eq('whatsapp',whatsapp).maybeSingle();if(c){clientId=c.id;if(c.mod_pragas!==true){setStatus('Módulo bloqueado.',true);return;}}}
@@ -160,7 +174,7 @@ async function init(){
         const{data:cli}=await sb.from('clientes').select('nome,mod_pragas').eq('id',clientId).single();
         if(cli?.mod_pragas!==true){setStatus('Módulo bloqueado.',true);return;}
 
-        $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.href='index.html'});
+        $('logout').addEventListener('click',async()=>{await sb.auth.signOut();location.href='index.html'});
         $('recarregar').addEventListener('click',loadRows);
         $('filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('#filters .filter').forEach(x=>x.classList.toggle('on',x===b));render();});
         $('rows').addEventListener('click',e=>{const hist=e.target.closest('[data-hist]');if(hist){abrirHistorico(hist.dataset.hist);return;}const novo=e.target.closest('[data-sample]');if(novo){abrirLancamento(novo.dataset.sample);return;}});
@@ -449,5 +463,5 @@ function abrirLancamento(talhaoId){
     location.href=`lancamento_sphenophorus.html?talhao_id=${talhaoId}&praga=${pragaAtual}`;
 }
 </script>
-<script src="./agro-header.js"></script>
+<script src="./agro-topo.js"></script>
 </body></html>

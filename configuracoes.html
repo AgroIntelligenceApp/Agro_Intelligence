@@ -62,14 +62,24 @@ footer a{color:#b0c9ba}footer a:hover{color:#fff;text-decoration:underline}
 @media(max-width:560px){.ttl{display:none}.g{padding:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.g{opacity:1!important}}
 </style>
+<link rel="stylesheet" href="./agro-topo.css">
 </head>
 <body>
 <div class="bgf" aria-hidden="true"></div>
 
 <header class="top">
-  <a class="back" href="dashboard.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Painel</a>
-  <span class="ttl">Configurações</span>
-  <button class="btn-logout" id="sair">Sair</button>
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="./logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="./configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
 </header>
 
 <main>
@@ -129,7 +139,7 @@ window.addEventListener('load',async()=>{
   whatsappAtual=(session.user.email||'').replace('@app.ndvi','');
   $('campo-whats').value=fmtWhats(whatsappAtual);
   $('hero-sub').textContent=fmtWhats(whatsappAtual);
-  $('sair').addEventListener('click',async()=>{await sb.auth.signOut();location.href='index.html'});
+  $('logout').addEventListener('click',async()=>{await sb.auth.signOut();location.href='index.html'});
   $('b-nome').addEventListener('click',salvarNome);
   $('b-senha').addEventListener('click',atualizarSenha);
   $('b-global').addEventListener('click',sairTodos);
@@ -181,6 +191,6 @@ async function sairTodos(){
   b.disabled=true;await sb.auth.signOut({scope:'global'});location.href='index.html';
 }
 </script>
-<script src="./agro-header.js"></script>
+<script src="./agro-topo.js"></script>
 </body>
 </html>
