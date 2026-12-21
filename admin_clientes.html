@@ -52,6 +52,15 @@ td.c{text-align:center}input[type=checkbox]{width:18px;height:18px;accent-color:
     <p class="sub">Área exclusiva do administrador. Aqui você cadastra clientes, define quais módulos cada um enxerga e vincula os usuários.</p>
 
     <section class="panel">
+      <h2>Solicitações de acesso</h2>
+      <p class="muted" style="margin-bottom:12px">Contas criadas pela tela de login. Só são liberadas depois da sua validação. Ao liberar, o usuário entra e vê os módulos que o cliente tem contratado.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>WhatsApp</th><th>Cliente / usuário</th><th>Criada em</th><th>Último acesso</th><th>Situação</th><th></th></tr></thead>
+        <tbody id="tab-solicitacoes"><tr><td colspan="6" class="muted">Carregando…</td></tr></tbody>
+      </table></div>
+    </section>
+
+    <section class="panel">
       <h2>Clientes e módulos liberados</h2>
       <div class="table-wrap"><table>
         <thead><tr><th>Cliente</th><th>WhatsApp</th><th class="c">Ativo</th>
@@ -204,6 +213,33 @@ async function removerUsuario(ev){
   status('Usuário removido.', 'ok');
 }
 
+
+async function carregarSolicitacoes(){
+  const {data, error} = await sb.rpc('agro_listar_solicitacoes');
+  if (error) return status('Não foi possível listar as solicitações: ' + error.message, 'error');
+  const d = (x) => x ? new Date(x).toLocaleDateString('pt-BR') : '—';
+  $('tab-solicitacoes').innerHTML = (data||[]).length ? data.map(s => {
+    const quem = [s.cliente_nome, s.usuario_nome].filter(Boolean).join(' · ') || 'Sem vínculo';
+    let acao = '', sit;
+    if (s.eh_admin){ sit = 'Administrador'; }
+    else if (s.liberado){ sit = 'Liberado'; acao = `<button class="btn sec sm" data-revogar="${esc(s.uid)}">Revogar</button>`; }
+    else { sit = s.cliente_nome || s.usuario_nome ? 'Aguardando liberação' : 'Sem vínculo com cliente'; acao = `<button class="btn sm" data-liberar="${esc(s.uid)}">Liberar</button> <button class="btn sec sm" data-excluir="${esc(s.uid)}">Recusar</button>`; }
+    return `<tr><td>${esc(fmtWhats(s.whatsapp))}</td><td>${esc(quem)}</td><td>${d(s.criado_em)}</td><td>${d(s.ultimo_login)}</td><td>${esc(sit)}</td><td>${acao}</td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="muted">Nenhuma conta cadastrada.</td></tr>';
+}
+
+async function acaoSolicitacao(ev){
+  const b = ev.target.closest('button[data-liberar],button[data-revogar],button[data-excluir]'); if (!b) return;
+  const id = b.dataset.liberar || b.dataset.revogar || b.dataset.excluir;
+  const fn = b.dataset.liberar ? 'agro_liberar_acesso' : b.dataset.revogar ? 'agro_revogar_acesso' : 'agro_excluir_solicitacao';
+  if (fn !== 'agro_liberar_acesso' && !confirm(fn === 'agro_revogar_acesso' ? 'Revogar o acesso desta conta? Ela deixa de ver os dados do cliente.' : 'Recusar e apagar esta solicitação? A conta de login será removida.')) return;
+  b.disabled = true;
+  const {error} = await sb.rpc(fn, {p_user_id: id});
+  if (error){ b.disabled = false; return status('Não foi possível concluir: ' + error.message, 'error'); }
+  status(fn === 'agro_liberar_acesso' ? 'Acesso liberado.' : fn === 'agro_revogar_acesso' ? 'Acesso revogado.' : 'Solicitação recusada.', 'ok');
+  await carregarSolicitacoes();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   try{
     if (!(await validar())) return;
@@ -212,6 +248,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('u-cliente').addEventListener('change', carregarUsuarios);
     $('btn-novo-usuario').addEventListener('click', novoUsuario);
     $('tab-usuarios').addEventListener('click', removerUsuario);
+    $('tab-solicitacoes').addEventListener('click', acaoSolicitacao);
+    await carregarSolicitacoes();
     await carregarClientes();
   }catch(e){
     $('conteudo').hidden = true;
@@ -220,5 +258,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 })();
 </script>
+<script src="./agro-header.js"></script>
 </body>
 </html>
