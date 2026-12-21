@@ -45,13 +45,24 @@ select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d
 .status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
 .vazio{color:#9ab3a3;padding:12px}
 </style>
+<link rel="stylesheet" href="../../agro-topo.css">
 </head>
 <body>
 <main>
-    <header>
-        <a href="../modulo_pragas.html">‹ Pragas</a>
-        <a href="lancamento.html">Lançar amostra ›</a>
-    </header>
+    <header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
     <h1>Infestação Final — relatório</h1>
     <div id="cliente-nome" class="sub">—</div>
     <div id="status" class="status">Carregando…</div>
@@ -269,6 +280,6 @@ async function init(){
 document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>status(e.message||String(e),'error'));});
 })();
 </script>
-<script src="../../agro-header.js"></script>
+<script src="../../agro-topo.js"></script>
 </body>
 </html>

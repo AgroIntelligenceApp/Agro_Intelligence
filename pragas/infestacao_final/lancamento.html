@@ -38,14 +38,26 @@ th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
 .pend{color:#ffe08a}
 .hidden{display:none}
 </style>
+<link rel="stylesheet" href="../../agro-topo.css">
 </head>
 <body>
 <main>
-    <header>
-        <a href="../modulo_pragas.html">‹ Pragas</a>
-        <span id="sync-count" class="pill">—</span>
-        <a href="relatorio.html">Relatório ›</a>
-    </header>
+    <header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
+<div style="text-align:center;padding:6px 0"><span id="sync-count" class="pill" style="display:inline-block;padding:4px 10px;border:1px solid #3b674a;border-radius:99px;font-size:.78rem;color:#bde8c9"></span></div>
+
     <h1>Infestação Final — lançamento</h1>
     <div id="cliente-nome" style="color:#9ab3a3;font-size:.9rem">—</div>
     <div id="status" class="status">Inicializando…</div>
@@ -267,6 +279,6 @@ window.addEventListener('offline',()=>status('Sem internet: as amostras ficam sa
 document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>status(e.message||String(e),'error'));});
 })();
 </script>
-<script src="../../agro-header.js"></script>
+<script src="../../agro-topo.js"></script>
 </body>
 </html>
