@@ -25,6 +25,8 @@ const CSS=`
 #sidebar .sub-mi.active{color:#4ade80;font-weight:700}
 body.mini #sidebar{width:76px}
 body.mini #sidebar .tx,body.mini #sidebar .cat,body.mini #sidebar .pest-submenu,body.mini #sidebar .pest-chevron{display:none!important}
+.shell>div.conteudo{padding:18px 22px 40px;box-sizing:border-box;min-width:0;flex:1}
+.shell>div.conteudo>main{padding:0!important;margin:0 auto;max-width:none!important}
 #overlay{display:none;position:fixed;inset:64px 0 0 0;background:rgba(0,0,0,.55);z-index:35}
 @media (max-width:860px){
   #sidebar{position:fixed;left:0;top:64px;bottom:0;height:auto;z-index:40;width:280px;transform:translateX(-100%);transition:transform .25s}
@@ -48,17 +50,17 @@ function montar(){
     overlay.addEventListener('click',()=>{aside.classList.remove('open');overlay.classList.remove('open');});
 
     const header=document.querySelector('header.top');
-    const main=document.querySelector('main');
+    if(!header) return;
+    /* cabeçalho no topo do corpo da página, com o menu e o conteúdo logo abaixo */
+    if(header.parentNode!==document.body) document.body.insertBefore(header,document.body.firstChild);
     const shell=document.createElement('div'); shell.className='shell';
     shell.appendChild(aside);
-    const conteudo=document.createElement('div'); conteudo.style.cssText='flex:1;min-width:0';
-    if(main){ main.parentNode.insertBefore(shell,main); conteudo.appendChild(main); }
-    else{
-        const irmaos=[...document.body.children].filter(el=>el!==header&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE'&&el.id!=='overlay');
-        irmaos.forEach(el=>conteudo.appendChild(el));
-        document.body.appendChild(shell);
-    }
+    const conteudo=document.createElement('div'); conteudo.className='conteudo';
     shell.appendChild(conteudo);
+    const depois=[];
+    for(let el=header.nextSibling;el;el=el.nextSibling) depois.push(el);
+    depois.forEach(el=>{ if(el.nodeType===1&&(el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.tagName==='LINK')) return; if(el.nodeType===1||(el.nodeType===3&&el.textContent.trim())) conteudo.appendChild(el); });
+    document.body.insertBefore(shell,header.nextSibling);
     document.body.appendChild(overlay);
 
     /* botão de menu no cabeçalho padrão */
