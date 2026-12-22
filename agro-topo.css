@@ -16,3 +16,12 @@
 .btn-logout{background:rgba(248,113,113,.15);color:#fecaca;border:1px solid rgba(248,113,113,.4);padding:8px 16px;border-radius:10px;font-weight:700;font-size:.85rem;cursor:pointer;font-family:inherit}
 .btn-logout:hover{background:rgba(248,113,113,.3)}
 @media (max-width:640px){.tt{display:none}.top{padding:0 10px;gap:6px}}
+
+/* Ícones do cabeçalho e do menu: tamanho fixo, imunes à regra global de gráficos de cada tela */
+.top svg,#sidebar svg{width:22px!important;height:22px!important;min-width:0!important;max-width:none!important;display:block;flex:none}
+.top .ib svg{width:20px!important;height:20px!important}
+/* Velocímetros (SVG 300x160): tamanho do painel, sem a largura mínima dos gráficos */
+svg[viewBox="0 0 300 160"]{width:100%!important;max-width:340px!important;min-width:0!important;height:auto!important;display:block;margin:auto}
+
+/* Corpo sem margem quando a tela tem o cabeçalho padrão (o conteúdo tem seu próprio espaçamento) */
+body:has(>header.top){padding:0!important}
