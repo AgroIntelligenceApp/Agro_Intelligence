@@ -75,30 +75,10 @@ select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d
         </div>
     </section>
 
-    <section class="panel">
-        <div class="kpis">
-            <div class="kpi"><small>Tocos atacados (média)</small><strong id="k-ataque">—</strong><em id="k-ataque-sub" class="sub" style="font-style:normal;font-size:.8rem"></em></div>
-            <div class="kpi"><small>Amostragens</small><strong id="k-amostras">—</strong></div>
-            <div class="kpi"><small>Talhões aptos</small><strong id="k-aptos">—</strong><em id="k-aptos-sub" class="sub" style="font-style:normal;font-size:.8rem"></em></div>
-        </div>
-    </section>
-
     <div class="grid2">
-        <section class="panel"><h2>Área apta ao monitoramento (total)</h2><div id="velocimetro-total"></div></section>
-        <section class="panel"><h2>Área já monitorada (aumenta conforme as amostragens)</h2><div id="velocimetro-liberado"></div></section>
-        <section class="panel"><h2>Infestação por estágio de corte (do mais infestado ao menos)</h2><div id="ranking-corte"></div></section>
+
     </div>
 
-    <section class="panel">
-        <h2>Mapa de calor e talhões</h2>
-        <div id="mapa"></div>
-        <p class="sub" style="font-size:.8rem">Contornos: verde = menos atacado, vermelho = mais atacado, cinza = sem amostra. Calor por cima indica onde há mais tocos atacados: amostras com GPS usam o local da coleta; as demais usam o centro do talhão. Toque ou passe o mouse sobre um talhão para ver os detalhes.</p>
-    </section>
-
-    <section class="panel">
-        <h2>Infestação por variedade (do mais infestado ao menos)</h2>
-        <div id="ranking-variedade"></div>
-    </section>
 
     <section class="panel">
         <h2>Talhões amostrados: índice de infestação e recomendação</h2>
@@ -125,117 +105,7 @@ select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d
     </section>
 </main>
 
-<script>
-(function(){
-'use strict';
-const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
-let talhoes=[], amostras=[], talhaoPorId=new Map(), mapa=null, camadaCalor=null, camadaTalhoes=null;
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=(v,d=2)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
-const pct=(v,d=2)=>v==null?'—':fmt(v,d)+'%';
-const hojeISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-function status(m,t=''){const e=$('status');e.textContent=m;e.className='status '+t;e.style.display=m?'block':'none';}
 
-/* busca paginada: a RLS limita aos dados do cliente logado */
-async function todas(consulta){let r=[];for(let i=0;;i+=1000){const {data,error}=await consulta().range(i,i+999);if(error) throw error;r=r.concat(data||[]);if(!data||data.length<1000) break;}return r;}
-
-function filtrar(){
-    const ano=$('f-ano').value, faz=$('f-fazenda').value;
-    return amostras.filter(s=>{
-        if(ano&&String(s.data_amostragem).slice(0,4)!==ano) return false;
-        if(faz&&(talhaoPorId.get(s.talhao_id)?.nome_fazenda||'')!==faz) return false;
-        return true;
-    });
-}
-function corDano(v,max){
-    const f=Math.max(0,Math.min(1,v/Math.max(max,0.0001)));
-    const r=f<0.5?Math.round(34+(245-34)*(f*2)):245;
-    const g=f<0.5?Math.round(197+(158-197)*(f*2)):Math.round(158-(158-68)*((f-0.5)*2));
-    return `rgb(${r},${g},${f<0.5?94:11})`;
-}
-function velocimetro(el,pctValor,titulo,texto,rodape){
-    const p=Math.max(0,Math.min(100,pctValor));
-    const ang=Math.PI*(1-p/100), cx=150, cy=130, r=110;
-    const arco=(a1,a2)=>{const x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy-r*Math.sin(a2);return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`;};
-    const x=cx+r*Math.cos(ang), y=cy-r*Math.sin(ang);
-    el.innerHTML=`<svg viewBox="0 0 300 160" style="width:100%;max-width:340px;display:block;margin:auto">
-        <path d="${arco(Math.PI,0)}" fill="none" stroke="#173124" stroke-width="22" stroke-linecap="round"/>
-        ${p>0?`<path d="${arco(Math.PI,ang)}" fill="none" stroke="#22c55e" stroke-width="22" stroke-linecap="round"/>`:''}
-        <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="${cx}" cy="${cy}" r="8" fill="#fff"/>
-        <text x="${cx}" y="${cy-26}" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">${texto}</text></svg>
-        <p class="sub" style="font-size:.85rem;text-align:center;margin:6px 0 0">${titulo}</p>
-        <p class="sub" style="font-size:.8rem;text-align:center">${rodape}</p>`;
-}
-function atualizarVelocimetros(area){
-    velocimetro($('velocimetro-total'),100,'Área apta total',`${fmt(area.total_ha,1)} ha`,
-        `${area.talhoes_total} talhões aptos ao monitoramento.`);
-    velocimetro($('velocimetro-liberado'),area.pct,'Área monitorada / área apta',`${fmt(area.pct,1)}%`,
-        `${fmt(area.feito_ha,1)} ha monitorados · faltam ${fmt(area.falta_ha,1)} ha · ${area.talhoes_feitos} de ${area.talhoes_total} talhões.`);
-}
-function barras(el,lista){
-    if(!lista.length){el.innerHTML='<div class="vazio">Sem dados para os filtros selecionados.</div>';return;}
-    const max=Math.max(...lista.map(x=>x.pct||0),0.0001);
-    el.innerHTML=lista.map(x=>`<div class="barra"><span>${esc(x.nome)}</span><div class="trilha"><i style="width:${((x.pct||0)/max*100).toFixed(1)}%"></i></div><b>${pct(x.pct)}<br><small style="color:#9ab3a3;font-weight:400">${x.n} amostra(s)</small></b></div>`).join('');
-}
-function mapaCalor(){
-    if(!window.L){$('mapa').innerHTML='<div class="vazio">Mapa indisponível sem conexão.</div>';return;}
-    if(!mapa){mapa=L.map('mapa').setView([-21.1,-49.6],9);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapa);}
-    if(camadaCalor){mapa.removeLayer(camadaCalor);camadaCalor=null;}
-    if(camadaTalhoes){mapa.removeLayer(camadaTalhoes);camadaTalhoes=null;}
-    const L2=filtrar();
-    const porTal=new Map();
-    L2.forEach(s=>{if(!porTal.has(s.talhao_id)) porTal.set(s.talhao_id,[]);porTal.get(s.talhao_id).push(s);});
-    const faz=$('f-fazenda').value;
-    const feic=[...talhaoPorId.values()].filter(t=>t.geom&&(!faz||t.nome_fazenda===faz)).map(t=>{
-        const a=porTal.get(t.id), v=a?SP.agregar(a).pct:null;
-        return {type:'Feature',properties:{codigo:`${t.codigo_bloco}-${t.codigo_talhao}`,fazenda:t.nome_fazenda||'',valor:v,n:a?a.length:0},geometry:t.geom};
-    });
-    const maxV=Math.max(...feic.map(f=>f.properties.valor||0),0.0001);
-    if(feic.length){
-        camadaTalhoes=L.geoJSON({type:'FeatureCollection',features:feic},{
-            style:f=>{const v=f.properties.valor;return {color:'#fff',weight:1,opacity:.7,fillColor:v==null?'#64748b':corDano(v,maxV),fillOpacity:v==null?.12:.38};},
-            onEachFeature:(f,layer)=>{const p=f.properties;layer.bindTooltip(`<b>${esc(p.codigo)}</b>${p.fazenda?' · '+esc(p.fazenda):''}<br>`+(p.valor==null?'Sem amostra no filtro':`Tocos atacados: ${pct(p.valor)}<br>${p.n} amostra(s)`),{sticky:true});}
-        }).addTo(mapa);
-    }
-    const pts=SP.pontosMapa(L2,talhaoPorId).map(p=>[p.lat,p.lng,p.valor]);
-    if(pts.length){
-        const m=Math.max(...pts.map(p=>p[2]),0.0001);
-        camadaCalor=L.heatLayer(pts.map(p=>[p[0],p[1],p[2]/m]),{radius:26,blur:20,maxZoom:15}).addTo(mapa);
-    }
-    if(camadaTalhoes&&camadaTalhoes.getBounds&&camadaTalhoes.getBounds().isValid()) mapa.fitBounds(camadaTalhoes.getBounds(),{padding:[20,20]});
-}
-function atualizar(){
-    const L2=filtrar(), ag=SP.agregar(L2);
-    $('k-ataque').textContent=pct(ag.pct);
-    $('k-ataque-sub').textContent=`${fmt(ag.tocos_atacados,0)} de ${fmt(ag.tocos_total,0)} tocos`;
-    $('k-amostras').textContent=fmt(L2.length,0);
-    const aptos=SP.talhoesAptos(talhoes.filter(t=>!$('f-fazenda').value||t.nome_fazenda===$('f-fazenda').value),hojeISO());
-    $('k-aptos').textContent=fmt(aptos.length,0);
-    const area=SP.areaMonitorada(aptos,L2);
-    $('k-aptos-sub').textContent=`${fmt(area.total_ha,1)} ha aptos`;
-    atualizarVelocimetros(area);
-    barras($('ranking-corte'),SP.ranking(L2.map(s=>({...s,c:talhaoPorId.get(s.talhao_id)?.numero_corte})),s=>s.c===null||s.c===undefined?null:s.c).map(r=>({nome:SP.rotuloCorte(r.chave),pct:r.pct,n:r.n})));
-    barras($('ranking-variedade'),SP.ranking(L2.map(s=>({...s,v:talhaoPorId.get(s.talhao_id)?.variedade})),s=>s.v).map(r=>({nome:r.chave,pct:r.pct,n:r.n})));
-    mapaCalor();
-}
-async function init(){
-    const {data:{session}}=await sb.auth.getSession();
-    if(!session){location.href='../../index.html';return;}
-    talhoes=await todas(()=>sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,data_ultimo_corte,geom').order('nome_fazenda'));
-    amostras=await todas(()=>sb.from('monitoramentos_pragas').select('talhao_id,data_amostragem,tocos_total,tocos_atacados,pct_tocos_atacados,latitude,longitude').eq('praga','sphenophorus').order('data_amostragem'));
-    talhaoPorId=new Map(talhoes.map(t=>[t.id,t]));
-    const anos=[...new Set(amostras.map(s=>String(s.data_amostragem).slice(0,4)))].sort().reverse();
-    $('f-ano').innerHTML='<option value="">Todos</option>'+anos.map(a=>`<option value="${a}">${a}</option>`).join('');
-    const fazs=[...new Set(talhoes.map(t=>t.nome_fazenda).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-    $('f-fazenda').innerHTML='<option value="">Todas</option>'+fazs.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');
-    ['f-ano','f-fazenda'].forEach(id=>$(id).addEventListener('change',atualizar));
-    status('',''); atualizar();
-}
-document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>status(e.message||String(e),'error'));});
-})();
-</script>
 
 <script>
 (function(){
@@ -328,5 +198,6 @@ document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>msg($('ctl-sta
 })();
 </script>
 <script src="../../agro-topo.js"></script>
+<script src="./menu-sphenophorus.js"></script>
 </body>
 </html>
