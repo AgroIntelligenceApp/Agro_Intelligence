@@ -77,8 +77,12 @@ def bbox_wkt(bbox):
 
 
 def ultima_cena(wkt, depois_de):
-    """Busca as 10 cenas mais recentes sobre a area (com atributos incluidos)
-    e escolhe a mais nova com nuvem abaixo do limite."""
+    """Busca as 30 cenas mais recentes sobre a area e escolhe a mais nova com nuvem abaixo do limite.
+    Se nenhuma ficar abaixo de CLOUD_COVER_MAX, usa a mais nova com nuvem abaixo de 60% (com aviso).
+    Retorna (data, cobertura, situacao):
+      situacao 'ok'        -> cena adequada encontrada
+      situacao 'nuvem'     -> existem cenas novas, mas todas com muita nuvem (NAO é 'em dia')
+      situacao 'sem_cena'  -> nenhuma cena nova desde depois_de (esta em dia de verdade)."""
     filtro = (
         "Collection/Name eq 'SENTINEL-2'"
         " and contains(Name,'MSIL2A')"
@@ -88,13 +92,14 @@ def ultima_cena(wkt, depois_de):
     url = ("https://catalogue.dataspace.copernicus.eu/odata/v1/Products"
            f"?$filter={filtro}"
            "&$orderby=ContentDate/Start desc"
-           "&$top=10"
+           "&$top=30"
            "&$expand=Attributes")
 
     r = requests.get(url, timeout=90)
     if r.status_code != 200:
         raise RuntimeError(f"Catalogo {r.status_code}: {r.text[:300]}")
 
+    cenas = []
     for p in r.json().get("value", []):
         cobertura = None
         for attr in p.get("Attributes", []):
@@ -104,9 +109,18 @@ def ultima_cena(wkt, depois_de):
                 except (TypeError, ValueError):
                     cobertura = None
                 break
-        if cobertura is None or cobertura < CLOUD_COVER_MAX:
-            return p["ContentDate"]["Start"][:10]
-    return None
+        cenas.append((p["ContentDate"]["Start"][:10], cobertura))
+
+    if not cenas:
+        return None, None, "sem_cena"
+    for data, cob in cenas:                      # cenas vêm da mais nova para a mais antiga
+        if cob is None or cob < CLOUD_COVER_MAX:
+            return data, cob, "ok"
+    for data, cob in cenas:
+        if cob is not None and cob < 60:
+            print(f"  aviso: usando cena de {data} com {cob:.0f}% de nuvem (melhor disponível)")
+            return data, cob, "ok"
+    return None, None, "nuvem"
 
 
 # O Evalscript agora esconde o valor do NDVI (escalado de 0 a 255) no canal Alpha (4ª banda)
@@ -281,9 +295,12 @@ def main():
             bbox = bbox_do_anel(aneis[0])
             depois = (t.get("data_ndvi") or "2020-01-01")[:10]
 
-            cena = ultima_cena(bbox_wkt(bbox), depois)
-            if not cena:
-                print(f"[{nome}] ja esta em dia.")
+            cena, cobertura, situacao = ultima_cena(bbox_wkt(bbox), depois)
+            if situacao == "sem_cena":
+                print(f"[{nome}] ja esta em dia (nenhuma cena nova desde {depois}).")
+                continue
+            if situacao == "nuvem":
+                print(f"[{nome}] ATENCAO: ha cenas novas desde {depois}, mas todas com mais de 60% de nuvem. Nada gravado.")
                 continue
 
             print(f"[{nome}] Buscando imagem de {cena}...")
