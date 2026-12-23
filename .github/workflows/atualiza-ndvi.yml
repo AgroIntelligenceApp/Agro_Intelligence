@@ -2,8 +2,9 @@ name: Atualiza NDVI
 
 on:
   schedule:
-    # Roda nos dias 1, 6, 11, 16, 21 e 26 de cada mes, as 12h (UTC) = 09h de Brasilia
-    - cron: '0 12 1,6,11,16,21,26 * *'
+    # Roda todos os dias, as 12h (UTC) = 09h de Brasilia.
+    # Só grava quando há imagem nova: os talhões já atualizados são pulados.
+    - cron: '0 12 * * *'
   workflow_dispatch:          # permite rodar manualmente pelo botao
 
 jobs:
