@@ -1,4 +1,4 @@
-/* Broca Armadilha — regras compartilhadas pelas telas (mapa, relatório, controle).
+/* Broca Armadilhas — regras compartilhadas pelas telas (mapa, relatório, controle).
    Os cálculos de recomendação e o bloqueio de área ficam no banco (triggers e funções);
    aqui ficam as conferências feitas no campo antes de gravar e as regras de exibição. */
 (function(){
