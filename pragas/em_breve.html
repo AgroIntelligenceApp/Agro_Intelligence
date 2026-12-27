@@ -38,7 +38,7 @@ a{color:#4ade80;text-decoration:none;font-weight:700}
 </div>
 <script>
 (function(){
-    const nomes={'cigarrinha':'Cigarrinha','broca':'Broca','migdolus':'Migdolus','infestacao-final':'Infestação Final'};
+    const nomes={'cigarrinha':'Cigarrinha','broca-armadilha':'Broca Armadilha','migdolus':'Migdolus','infestacao-final':'Infestação Final'};
     const praga=new URLSearchParams(location.search).get('praga')||'';
     const nome=nomes[praga];
     if(nome) document.getElementById('titulo').textContent=nome;
