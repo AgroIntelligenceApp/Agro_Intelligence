@@ -1,0 +1,3 @@
+-- JÁ APLICADO no projeto de produção (migração "broca_aplicacao_pelo_cliente").
+-- Usuários do cliente podem registrar aplicações no campo (não só o administrador).
+-- Política broca_aplicacoes_ins: insert permitido ao cliente, com registrado_por = usuário logado.
