@@ -97,7 +97,7 @@ async function carregar(){
     const h=hoje();
     const pendentes=recs.filter(x=>x.status==='pendente');
     $('rec').innerHTML=pendentes.length?pendentes.map(x=>`<option value="${esc(x.id)}">${esc(blocos.get(x.bloco_id)||'Bloco')} · avaliada em ${dt(x.data_avaliacao)} · aplicar até ${dt(x.data_limite_aplicacao)}</option>`).join(''):'<option value="">Nenhuma recomendação pendente</option>';
-    $('prod').innerHTML=produtos.length?produtos.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} (residual ${x.residual_dias} dias)</option>`).join(''):'<option value="">Cadastre produtos na configuração</option>';
+    $('prod').innerHTML=produtos.length?produtos.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} (residual ${x.residual_dias} dias)</option>`).join(''):'<option value="">Cadastre os produtos e o residual em Central de Importações › Broca Armadilhas: configuração</option>';
     $('data').value=h;
     $('recs').innerHTML=recs.length?recs.map(x=>{
         const st=x.status==='pendente'&&h>x.data_limite_aplicacao?'vencida':x.status;

@@ -32,6 +32,8 @@ body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#0713
 .aviso{padding:10px;border-radius:10px;background:#351616;color:#ffcaca;margin:8px 0;font-size:.9rem}
 .ok{padding:10px;border-radius:10px;background:#10281a;color:#ccebd5;margin:8px 0;font-size:.9rem}
 .linha{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #294936;font-size:.9rem}
+.rotulo-talhao{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:700;font-size:12px;text-shadow:0 0 3px #000,0 0 3px #000}
+.tip-talhao{background:rgba(10,26,16,.95);border:1px solid #2f5b40;color:#e8f5ec;font-size:12px;border-radius:8px}
 #status{position:absolute;left:12px;bottom:12px;z-index:400;background:rgba(10,26,16,.95);border:1px solid #2f5b40;border-radius:10px;padding:8px 12px;font-size:.88rem;max-width:70%}
 </style>
 </head>
@@ -111,13 +113,43 @@ function iniciarMapa(){
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapa);
     mapa.on('click',e=>{ if(modo==='instalar') definirCandidato(e.latlng.lat,e.latlng.lng); });
 }
+let camadasTalhao=new Map(), talhaoDestacado=null;
+const ESTILO_TALHAO={color:'#d9f99d',weight:1.5,opacity:.9,fillColor:'#4ade80',fillOpacity:.16};
+const ESTILO_OVER={color:'#fde68a',weight:2.5,opacity:1,fillColor:'#facc15',fillOpacity:.38};
+const ESTILO_DESTAQUE={color:'#f97316',weight:3,opacity:1,fillColor:'#fb923c',fillOpacity:.45};
 function desenharTalhoes(){
     if(!mapa||!ctx) return;
     if(camadaTalhoes) mapa.removeLayer(camadaTalhoes);
-    const feic=ctx.talhoes.filter(t=>t.geom).map(t=>({type:'Feature',properties:{codigo:`${t.codigo_bloco}-${t.codigo_talhao}`},geometry:t.geom}));
-    camadaTalhoes=L.geoJSON({type:'FeatureCollection',features:feic},{style:()=>({color:'#fff',weight:1,opacity:.7,fillColor:'#4ade80',fillOpacity:.12}),
-        onEachFeature:(f,l)=>l.bindTooltip(f.properties.codigo)}).addTo(mapa);
+    camadasTalhao=new Map(); talhaoDestacado=null;
+    const feic=ctx.talhoes.filter(t=>t.geom).map(t=>({type:'Feature',properties:{
+        codigo:`${t.codigo_bloco}-${t.codigo_talhao}`,fazenda:t.nome_fazenda||'',area:(Number(t.area_hectares)||0).toFixed(2).replace('.',','),variedade:t.variedade||''},geometry:t.geom}));
+    camadaTalhoes=L.geoJSON({type:'FeatureCollection',features:feic},{
+        style:()=>ESTILO_TALHAO,
+        onEachFeature:(f,l)=>{
+            const p=f.properties;
+            camadasTalhao.set(p.codigo,l);
+            l.bindTooltip(`<b>${esc(p.codigo)}</b><br>${esc(p.fazenda)}<br>${esc(p.area)} ha${p.variedade?' · '+esc(p.variedade):''}`,{sticky:true,direction:'top',className:'tip-talhao'});
+            l.on('mouseover',()=>{ if(l!==talhaoDestacadoLayer()) l.setStyle(ESTILO_OVER); });
+            l.on('mouseout',()=>{ if(l!==talhaoDestacadoLayer()) l.setStyle(ESTILO_TALHAO); });
+        }
+    }).addTo(mapa);
     const b=camadaTalhoes.getBounds(); if(b.isValid()) mapa.fitBounds(b,{padding:[20,20]});
+    mapa.on('zoomend',atualizarRotulos);
+    atualizarRotulos();
+}
+function talhaoDestacadoLayer(){ return talhaoDestacado?camadasTalhao.get(talhaoDestacado):null; }
+function atualizarRotulos(){
+    if(!mapa) return;
+    const perto=mapa.getZoom()>=14;
+    camadasTalhao.forEach((l,codigo)=>{
+        if(perto){ if(!l.getTooltip||!l.getTooltip()||!l.getTooltip()._rotulo){ l.unbindTooltip(); l.bindTooltip(esc(codigo),{permanent:true,direction:'center',className:'rotulo-talhao'}); } }
+        else { l.unbindTooltip(); l.bindTooltip(`<b>${esc(codigo)}</b>`,{sticky:true,direction:'top',className:'tip-talhao'}); }
+    });
+}
+function destacarTalhao(codigo){
+    if(talhaoDestacado){ const antigo=camadasTalhao.get(talhaoDestacado); if(antigo) antigo.setStyle(ESTILO_TALHAO); }
+    talhaoDestacado=codigo||null;
+    if(codigo){ const l=camadasTalhao.get(codigo); if(l){ l.setStyle(ESTILO_DESTAQUE); if(l.bringToFront) l.bringToFront(); } }
 }
 function corPino(arm){
     const s=BA.situacaoArmadilha(arm,hoje()).codigo;
@@ -143,6 +175,7 @@ function ligarModoInstalar(on){
     $('btn-instalar').style.display=on?'none':'inline-block';
     $('modo-texto').textContent=on?'Toque no mapa no ponto exato da armadilha.':'';
     if(!on&&marcadorCandidato){ mapa.removeLayer(marcadorCandidato); marcadorCandidato=null; candidato=null; }
+    if(!on) destacarTalhao(null);
     if(!on) $('painel').style.display='none';
 }
 function definirCandidato(lat,lng){
@@ -153,6 +186,7 @@ function definirCandidato(lat,lng){
 }
 function mostrarConfirmacaoInstalacao(){
     const t=BA.talhaoDoPonto(candidato.lat,candidato.lng,ctx.talhoes);
+    destacarTalhao(t?`${t.codigo_bloco}-${t.codigo_talhao}`:null);
     const painel=$('painel'); painel.style.display='block';
     if(!t){
         painel.innerHTML=`<h2>Ponto fora de talhão</h2><div class="aviso">Este ponto não está dentro de nenhum talhão cadastrado. Toque dentro de um talhão.</div><button class="btn sec" id="p-cancelar" type="button">Escolher outro ponto</button>`;

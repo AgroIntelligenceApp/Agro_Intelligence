@@ -99,7 +99,7 @@ async function init(){
         todas(()=>sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,maturacao,data_ultimo_corte,data_plantio').order('nome_fazenda')),
         todas(()=>sb.from('broca_regras_entrada').select('*')),
         todas(()=>sb.from('broca_mes_config').select('*')),
-        todas(()=>sb.from('broca_armadilhas').select('id,codigo,situacao,data_retorno_prevista,bloco_id,talhao_id').order('codigo')),
+        todas(()=>sb.from('broca_armadilhas').select('id,codigo,situacao,data_retorno_prevista,bloco_id').order('codigo')),
         todas(()=>sb.from('broca_blocos').select('id,nome')),
         todas(()=>sb.from('broca_coletas_resultado').select('armadilha_id,data_coleta,mariposas,limite_mariposas,recomendar_controle').order('data_coleta',{ascending:false})),
         todas(()=>sb.from('broca_recomendacoes').select('*').order('data_avaliacao',{ascending:false}))
