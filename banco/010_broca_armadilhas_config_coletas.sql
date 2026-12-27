@@ -1,0 +1,9 @@
+-- JÁ APLICADO no projeto de produção (migração "broca_armadilhas_config_e_coletas").
+-- Broca (monitoramento por armadilhas de feromônio). Tudo por cliente.
+-- broca_config:           noites de coleta (padrão 3) e área máxima por armadilha (padrão 50 ha).
+-- broca_faixas_mes:       faixas de mariposas por mês, com a recomendação de controle de cada faixa.
+-- broca_armadilhas:       alfinete no mapa (localização), com data de instalação e de retorno previsto.
+-- broca_armadilha_talhoes: talhões cobertos por cada armadilha; soma das áreas limitada a 50 ha.
+-- broca_coletas:          número de mariposas por retorno ao campo, com foto opcional.
+-- Triggers: retorno = instalação + noites; bloqueio acima de 50 ha; coleta marca a armadilha como "coletada".
+-- Bucket de storage: broca-fotos (privado, uma pasta por cliente).

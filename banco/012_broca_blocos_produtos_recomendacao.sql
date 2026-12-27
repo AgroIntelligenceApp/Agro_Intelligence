@@ -1,0 +1,8 @@
+-- JÁ APLICADO no projeto de produção (migração "broca_blocos_produtos_regras_recomendacao").
+-- Blocos de representatividade: talhões com mesmo estágio de corte e maturação, até 500 ha (broca_blocos, broca_bloco_talhoes).
+-- Cada armadilha pode ficar dentro de um bloco (broca_armadilhas.bloco_id).
+-- Recomendação: quando >= 60% das armadilhas com coleta do bloco estão acima do limite do mês,
+--   gera recomendação para o bloco inteiro, com prazo de 7 dias para aplicação (broca_recomendacoes).
+-- Produtos com residual (broca_produtos): ao registrar a aplicação, retorno ao monitoramento = aplicação + residual.
+-- Regras de entrada (broca_regras_entrada): dias após colheita/plantio por mês, variedade e estágio de corte.
+-- Funções: broca_avalia_bloco, broca_talhao_apto, triggers de bloco, coleta e aplicação.

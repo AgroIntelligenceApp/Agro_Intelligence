@@ -1,0 +1,7 @@
+-- JÁ APLICADO no projeto de produção (migrações "broca_sugestao_blocos_e_regra_50_dias",
+-- "broca_sugestao_blocos_tabela_temporaria" e "broca_sugestao_blocos_colunas_qualificadas").
+-- Regra de entrada: 50 dias após plantio ou colheita, todos os meses, variedades e estágios (editável por caso).
+-- Função broca_sugerir_blocos(cliente): propõe blocos de talhões com mesmo estágio de corte e maturação,
+--   agrupando os vizinhos mais próximos até 500 ha. Só sugere; não grava nada.
+--   Resultado atual para o primeiro cliente: 350 talhões em 15 blocos (maior 499,93 ha, menor 1,41 ha).
+-- Produtos: tabela broca_produtos (nome e residual em dias) já existe; falta a tela para preencher.

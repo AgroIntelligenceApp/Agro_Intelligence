@@ -1,0 +1,6 @@
+-- JÁ APLICADO no projeto de produção (migração "broca_limite_mensal_por_cliente").
+-- broca_mes_config: limite de mariposas por mês e por cliente (editável) e se o monitoramento está ativo no mês.
+--   Padrão: outubro a abril = 6 mariposas; maio a setembro = 10 mariposas.
+-- Função broca_padrao_cliente(cliente): preenche o padrão para um cliente (administrador).
+-- View broca_coletas_resultado: para cada coleta, limite do mês e recomendar_controle (mariposas >= limite).
+-- Tabela broca_faixas_mes removida (estava vazia e foi substituída por esta).
