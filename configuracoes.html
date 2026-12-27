@@ -120,6 +120,12 @@ footer a{color:#b0c9ba}footer a:hover{color:#fff;text-decoration:underline}
     <p class="ajuda" id="mod-sub">Módulos contratados na sua conta. Para liberar outro, fale com o suporte.</p>
     <div id="modulos"></div>
   </section>
+
+  <section class="g" id="sec-cadastros" style="--i:4" hidden>
+    <h2>Cadastros</h2>
+    <p class="ajuda">Configurações do sistema. Disponível somente para o administrador.</p>
+    <a class="btn" href="pragas/broca_armadilhas/configuracao.html" style="display:inline-block;text-decoration:none;text-align:center">Broca Armadilhas: configuração</a>
+  </section>
 </main>
 
 <footer><a href="termos.html">Termos de Uso</a> | <a href="privacidade.html">Política de Privacidade</a><br>&copy; 2026 Agro Intelligence</footer>
@@ -143,6 +149,7 @@ window.addEventListener('load',async()=>{
   $('b-nome').addEventListener('click',salvarNome);
   $('b-senha').addEventListener('click',atualizarSenha);
   $('b-global').addEventListener('click',sairTodos);
+  sb.rpc('agro_sou_admin').then(({data})=>{ if(data===true) $('sec-cadastros').hidden=false; });
   document.querySelectorAll('.ver').forEach(b=>b.addEventListener('click',()=>{const i=$(b.dataset.alvo),mostrar=i.type==='password';i.type=mostrar?'text':'password';b.textContent=mostrar?'Ocultar':'Mostrar'}));
 
   let clienteId=null,nomeUsuario='';
