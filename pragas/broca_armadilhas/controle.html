@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Broca Armadilha — Controle</title>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
+<link rel="stylesheet" href="../../agro-topo.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec}
+main{max-width:1100px;margin:auto;padding:18px 22px 40px}
+h1{font-size:1.4rem;margin:6px 0}
+h2{font-size:1rem;margin:0 0 10px}
+.sub{color:#9ab3a3;font-size:.88rem}
+.panel{background:rgba(20,35,28,.85);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:14px 0}
+label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#9ab3a3;margin:10px 0 4px}
+select,input{width:100%;max-width:420px;padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff;font-size:.95rem}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:7px;border-bottom:1px solid #294936;text-align:left}
+th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
+.btn{padding:10px 14px;border-radius:10px;border:0;background:#22a05a;color:#fff;font-weight:700;cursor:pointer;margin-top:12px}
+.btn:disabled{opacity:.5}
+.tag{padding:3px 8px;border-radius:99px;font-size:.75rem;font-weight:700}
+.t-pendente{background:#4c1d95;color:#e9d5ff}.t-aplicada{background:#14532d;color:#bbf7d0}.t-vencida{background:#7f1d1d;color:#fecaca}
+.status{padding:10px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:10px 0;display:none}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+</style>
+</head>
+<body>
+<header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
+<main>
+    <h1>Broca Armadilha — Controle</h1>
+    <p class="sub">Recomendações geradas pelas coletas e aplicações de produto. Ao registrar a aplicação, o monitoramento volta ao bloco depois do residual do produto.</p>
+    <div id="status" class="status"></div>
+
+    <section class="panel">
+        <h2>Registrar aplicação</h2>
+        <label for="rec">Recomendação</label>
+        <select id="rec"></select>
+        <label for="prod">Produto aplicado</label>
+        <select id="prod"></select>
+        <label for="data">Data da aplicação</label>
+        <input id="data" type="date">
+        <div class="sub" id="previa" style="margin-top:8px"></div>
+        <button class="btn" id="aplicar" type="button">Registrar aplicação</button>
+    </section>
+
+    <section class="panel">
+        <h2>Recomendações</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>Bloco</th><th>Avaliação</th><th>Aplicar até</th><th>Situação</th></tr></thead><tbody id="recs"></tbody></table></div>
+    </section>
+
+    <section class="panel">
+        <h2>Aplicações e retorno ao monitoramento</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>Bloco</th><th>Produto</th><th>Aplicada em</th><th>Residual</th><th>Monitorar a partir de</th></tr></thead><tbody id="apls"></tbody></table></div>
+    </section>
+</main>
+<script>
+(function(){
+'use strict';
+const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const dt=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
+const somaDias=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+function aviso(m,erro){const e=$('status');e.textContent=m;e.style.display=m?'block':'none';e.className='status'+(erro?' error':'');}
+let cliente=null, recs=[], produtos=[], blocos=new Map(), resid=new Map();
+
+async function carregar(){
+    const [r,p,a,b]=await Promise.all([
+        sb.from('broca_recomendacoes').select('*').order('data_avaliacao',{ascending:false}),
+        sb.from('broca_produtos').select('*').eq('ativo',true).order('nome'),
+        sb.from('broca_aplicacoes').select('*').order('data_aplicacao',{ascending:false}),
+        sb.from('broca_blocos').select('id,nome')
+    ]);
+    for(const x of [r,p,a,b]) if(x.error) throw new Error(x.error.message);
+    recs=r.data||[]; produtos=p.data||[];
+    blocos=new Map((b.data||[]).map(x=>[x.id,x.nome]));
+    resid=new Map(produtos.map(x=>[x.id,x.residual_dias]));
+    const h=hoje();
+    const pendentes=recs.filter(x=>x.status==='pendente');
+    $('rec').innerHTML=pendentes.length?pendentes.map(x=>`<option value="${esc(x.id)}">${esc(blocos.get(x.bloco_id)||'Bloco')} · avaliada em ${dt(x.data_avaliacao)} · aplicar até ${dt(x.data_limite_aplicacao)}</option>`).join(''):'<option value="">Nenhuma recomendação pendente</option>';
+    $('prod').innerHTML=produtos.length?produtos.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} (residual ${x.residual_dias} dias)</option>`).join(''):'<option value="">Cadastre produtos na configuração</option>';
+    $('data').value=h;
+    $('recs').innerHTML=recs.length?recs.map(x=>{
+        const st=x.status==='pendente'&&h>x.data_limite_aplicacao?'vencida':x.status;
+        const rot={pendente:'Pendente',aplicada:'Aplicada',vencida:'Vencida',cancelada:'Cancelada'}[st];
+        return `<tr><td>${esc(blocos.get(x.bloco_id)||'—')}</td><td>${dt(x.data_avaliacao)}</td><td>${dt(x.data_limite_aplicacao)}</td><td><span class="tag t-${st}">${rot}</span></td></tr>`;}).join('')
+        :'<tr><td colspan="4" class="sub">Nenhuma recomendação gerada ainda.</td></tr>';
+    $('apls').innerHTML=(a.data||[]).length?a.data.map(x=>{
+        const p=produtos.find(q=>q.id===x.produto_id);
+        return `<tr><td>${esc(blocos.get(x.bloco_id)||'—')}</td><td>${esc(p?p.nome:'produto')}</td><td>${dt(x.data_aplicacao)}</td><td>${resid.get(x.produto_id)??'—'} dias</td><td><b>${dt(x.data_retorno_monitoramento)}</b></td></tr>`;}).join('')
+        :'<tr><td colspan="5" class="sub">Nenhuma aplicação registrada.</td></tr>';
+    atualizarPrevia();
+}
+function atualizarPrevia(){
+    const prod=$('prod').value, d=$('data').value;
+    if(!prod||!d){ $('previa').textContent=''; return; }
+    $('previa').textContent=`Monitoramento volta ao bloco em ${dt(somaDias(d,resid.get(prod)||0))}.`;
+}
+async function aplicar(){
+    const rec=recs.find(x=>x.id===$('rec').value);
+    const prod=$('prod').value, d=$('data').value;
+    if(!rec||!prod||!d) return aviso('Escolha a recomendação, o produto e a data.',true);
+    const {data:{user}}=await sb.auth.getUser();
+    const {error}=await sb.from('broca_aplicacoes').insert({cliente_id:rec.cliente_id,bloco_id:rec.bloco_id,recomendacao_id:rec.id,produto_id:prod,data_aplicacao:d,registrado_por:user.id});
+    if(error) return aviso('Erro ao registrar: '+error.message,true);
+    aviso('Aplicação registrada. A recomendação passou para "Aplicada".');
+    carregar();
+}
+async function init(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return;}
+    await carregar();
+}
+$('prod').addEventListener('change',atualizarPrevia);
+$('data').addEventListener('change',atualizarPrevia);
+$('aplicar').addEventListener('click',aplicar);
+document.getElementById('logout').addEventListener('click',async()=>{try{await sb.auth.signOut();}catch(_){} location.href='../../index.html';});
+document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>aviso(e.message||String(e),true));});
+})();
+</script>
+<script src="../../agro-topo.js"></script>
+</body>
+</html>

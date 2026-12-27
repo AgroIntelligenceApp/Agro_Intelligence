@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Broca Armadilha — Mapa</title>
+<meta name="theme-color" content="#10251a">
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
+<script src="broca.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="../../agro-topo.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec;height:100vh;display:flex;flex-direction:column}
+.barra{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#0a1a10;border-bottom:1px solid rgba(120,160,130,.25);flex-wrap:wrap}
+.btn{padding:10px 14px;border-radius:10px;border:0;background:#22a05a;color:#fff;font-weight:700;cursor:pointer;font-size:.95rem}
+.btn.sec{background:transparent;border:1px solid #31563d;color:#e8f5ec}
+.btn.perigo{background:#7f1d1d}
+.btn:disabled{opacity:.45}
+.pill{padding:4px 10px;border:1px solid #3b674a;border-radius:99px;font-size:.78rem;color:#bde8c9}
+.pill.pend{color:#ffe08a;border-color:#8b7132}
+#corpo{flex:1;display:flex;min-height:0;position:relative}
+#mapa{flex:1;min-height:0}
+#painel{position:absolute;right:0;top:0;bottom:0;width:min(380px,100%);background:rgba(10,26,16,.97);border-left:1px solid #2f5b40;overflow-y:auto;padding:14px;display:none;z-index:500}
+#painel h2{font-size:1.05rem;margin:0 0 8px}
+#painel label{display:block;font-size:.72rem;text-transform:uppercase;color:#9ab3a3;margin:10px 0 4px}
+#painel input[type=number],#painel input[type=text]{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff;font-size:1rem}
+.sub{color:#9ab3a3;font-size:.88rem}
+.aviso{padding:10px;border-radius:10px;background:#351616;color:#ffcaca;margin:8px 0;font-size:.9rem}
+.ok{padding:10px;border-radius:10px;background:#10281a;color:#ccebd5;margin:8px 0;font-size:.9rem}
+.linha{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #294936;font-size:.9rem}
+#status{position:absolute;left:12px;bottom:12px;z-index:400;background:rgba(10,26,16,.95);border:1px solid #2f5b40;border-radius:10px;padding:8px 12px;font-size:.88rem;max-width:70%}
+</style>
+</head>
+<body>
+<header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
+
+<div class="barra">
+    <a class="btn sec" href="menu.html" style="text-decoration:none">‹ Menu</a>
+    <button class="btn" id="btn-instalar" type="button">+ Instalar armadilha</button>
+    <button class="btn sec" id="btn-cancelar-modo" type="button" style="display:none">Cancelar</button>
+    <span id="sync" class="pill">—</span>
+    <span class="sub" id="modo-texto"></span>
+</div>
+
+<div id="corpo">
+    <div id="mapa"></div>
+    <div id="painel"></div>
+    <div id="status" style="display:none"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const SB=window.AGRO_CONFIG.SUPABASE_URL, KEY=window.AGRO_CONFIG.SUPABASE_ANON_KEY;
+const sb=window.supabase.createClient(SB,KEY,{auth:{persistSession:true}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const somaDias=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+function aviso(m,tipo){const e=$('status');e.textContent=m;e.style.display=m?'block':'none';e.style.borderColor=tipo==='erro'?'#8f4141':'#2f5b40';}
+
+/* ---------- armazenamento local (fila offline e cache) ---------- */
+let dbp=null;
+function bd(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('broca_armadilha',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('fila'))d.createObjectStore('fila',{keyPath:'key'});if(!d.objectStoreNames.contains('cache'))d.createObjectStore('cache',{keyPath:'key'});};r.onsuccess=()=>ok(r.result);r.onerror=()=>{dbp=null;no(r.error);};}));}
+async function tx(loja,modo,fn){const d=await bd();return new Promise((ok,no)=>{const t=d.transaction(loja,modo);const r=fn(t.objectStore(loja));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);});}
+const filaPut=(item)=>tx('fila','readwrite',s=>s.put(item));
+const filaDel=(k)=>tx('fila','readwrite',s=>s.delete(k));
+const filaTodos=async()=>((await tx('fila','readonly',s=>s.getAll()))||[]).sort((a,b)=>a.ordem-b.ordem);
+const cachePut=(k,v)=>tx('cache','readwrite',s=>s.put({key:k,valor:v}));
+const cacheGet=async k=>{const r=await tx('cache','readonly',s=>s.get(k));return r?r.valor:null;};
+
+/* ---------- estado ---------- */
+let mapa=null, camadaTalhoes=null, camadaPinos=null, ctx=null, modo='navegar', candidato=null, marcadorCandidato=null;
+let sincronizando=false;
+
+/* ---------- carga de dados (online) com cache offline ---------- */
+async function carregarReferencias(cli){
+    const [tal,blocos,bt,arm,mes,cfg]=await Promise.all([
+        sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,maturacao,data_ultimo_corte,data_plantio,geom').eq('cliente_id',cli),
+        sb.from('broca_blocos').select('id,nome,numero_corte,maturacao').eq('cliente_id',cli),
+        sb.from('broca_bloco_talhoes').select('bloco_id,talhao_id,area_ha').eq('cliente_id',cli),
+        sb.from('broca_armadilhas').select('id,codigo,latitude,longitude,situacao,data_instalacao,data_retorno_prevista,bloco_id,local_id').eq('cliente_id',cli).in('situacao',['instalada','coletada']),
+        sb.from('broca_mes_config').select('mes,limite_mariposas,monitoramento_ativo').eq('cliente_id',cli),
+        sb.from('broca_config').select('*').eq('cliente_id',cli).maybeSingle()
+    ]);
+    for(const r of [tal,blocos,bt,arm,mes,cfg]) if(r.error) throw new Error(r.error.message);
+    return {talhoes:tal.data||[],blocos:blocos.data||[],blocoTalhoes:bt.data||[],armadilhas:arm.data||[],mes:mes.data||[],config:cfg.data||{noites_coleta:3,area_max_armadilha_ha:50,area_max_bloco_ha:500}};
+}
+
+/* ---------- mapa ---------- */
+function iniciarMapa(){
+    if(!window.L){ $('mapa').innerHTML='<p class="sub" style="padding:14px">Mapa indisponível sem conexão. Você ainda pode instalar e coletar pela fila do aparelho quando o mapa voltar.</p>'; return; }
+    mapa=L.map('mapa').setView([-21.1,-49.6],10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapa);
+    mapa.on('click',e=>{ if(modo==='instalar') definirCandidato(e.latlng.lat,e.latlng.lng); });
+}
+function desenharTalhoes(){
+    if(!mapa||!ctx) return;
+    if(camadaTalhoes) mapa.removeLayer(camadaTalhoes);
+    const feic=ctx.talhoes.filter(t=>t.geom).map(t=>({type:'Feature',properties:{codigo:`${t.codigo_bloco}-${t.codigo_talhao}`},geometry:t.geom}));
+    camadaTalhoes=L.geoJSON({type:'FeatureCollection',features:feic},{style:()=>({color:'#fff',weight:1,opacity:.7,fillColor:'#4ade80',fillOpacity:.12}),
+        onEachFeature:(f,l)=>l.bindTooltip(f.properties.codigo)}).addTo(mapa);
+    const b=camadaTalhoes.getBounds(); if(b.isValid()) mapa.fitBounds(b,{padding:[20,20]});
+}
+function corPino(arm){
+    const s=BA.situacaoArmadilha(arm,hoje()).codigo;
+    return s==='pronta'?'#f59e0b':s==='coletada'?'#94a3b8':s==='pendente'?'#a855f7':'#22c55e';
+}
+async function desenharPinos(){
+    if(!mapa) return;
+    if(camadaPinos) mapa.removeLayer(camadaPinos);
+    camadaPinos=L.layerGroup().addTo(mapa);
+    const todos=[...ctx.armadilhas.map(a=>({...a,pendente:false})), ...(await pendentesArmadilhas()).map(p=>({id:p.dados.id,codigo:p.dados.codigo,latitude:p.dados.latitude,longitude:p.dados.longitude,situacao:'instalada',data_instalacao:p.dados.data_instalacao,data_retorno_prevista:somaDias(p.dados.data_instalacao,ctx.config.noites_coleta||3),pendente:true,bloco_id:p.dados.bloco_id}))];
+    todos.forEach(a=>{
+        const m=L.circleMarker([Number(a.latitude),Number(a.longitude)],{radius:9,color:'#fff',weight:2,fillColor:a.pendente?'#a855f7':corPino(a),fillOpacity:.95});
+        m.bindTooltip(`${a.codigo} · ${BA.situacaoArmadilha(a,hoje()).texto}${a.pendente?' (aguardando envio)':''}`);
+        m.on('click',()=>abrirArmadilha(a));
+        m.addTo(camadaPinos);
+    });
+}
+
+/* ---------- instalar armadilha ---------- */
+function ligarModoInstalar(on){
+    modo=on?'instalar':'navegar';
+    $('btn-cancelar-modo').style.display=on?'inline-block':'none';
+    $('btn-instalar').style.display=on?'none':'inline-block';
+    $('modo-texto').textContent=on?'Toque no mapa no ponto exato da armadilha.':'';
+    if(!on&&marcadorCandidato){ mapa.removeLayer(marcadorCandidato); marcadorCandidato=null; candidato=null; }
+    if(!on) $('painel').style.display='none';
+}
+function definirCandidato(lat,lng){
+    candidato={lat,lng};
+    if(marcadorCandidato) mapa.removeLayer(marcadorCandidato);
+    marcadorCandidato=L.marker([lat,lng]).addTo(mapa);
+    mostrarConfirmacaoInstalacao();
+}
+function mostrarConfirmacaoInstalacao(){
+    const t=BA.talhaoDoPonto(candidato.lat,candidato.lng,ctx.talhoes);
+    const painel=$('painel'); painel.style.display='block';
+    if(!t){
+        painel.innerHTML=`<h2>Ponto fora de talhão</h2><div class="aviso">Este ponto não está dentro de nenhum talhão cadastrado. Toque dentro de um talhão.</div><button class="btn sec" id="p-cancelar" type="button">Escolher outro ponto</button>`;
+        $('p-cancelar').onclick=()=>{painel.style.display='none';};
+        return;
+    }
+    const blocoDoTalhao=ctx.blocoTalhoes.find(x=>x.talhao_id===t.id);
+    const bloco=blocoDoTalhao?ctx.blocos.find(b=>b.id===blocoDoTalhao.bloco_id):null;
+    const deste=bloco?ctx.blocoTalhoes.filter(x=>x.bloco_id===bloco.id):[];
+    const lista=bloco?deste.map(x=>ctx.talhoes.find(tt=>tt.id===x.talhao_id)).filter(Boolean):[t];
+    painel.innerHTML=`<h2>Confirmar instalação</h2>
+        <div class="ok"><b>Fazenda:</b> ${esc(t.nome_fazenda)}<br><b>Talhão:</b> ${esc(t.codigo_bloco)}-${esc(t.codigo_talhao)}<br>
+        <b>Bloco:</b> ${bloco?esc(bloco.nome):'<span style="color:#ffe08a">sem bloco definido</span>'}<br>
+        <b>Coordenadas:</b> ${candidato.lat.toFixed(5)}, ${candidato.lng.toFixed(5)}</div>
+        <label>Talhões cobertos por esta armadilha (até ${ctx.config.area_max_armadilha_ha} ha)</label>
+        <div id="p-lista">${lista.map(x=>`<div class="linha"><input type="checkbox" data-tal="${esc(x.id)}" data-area="${Number(x.area_hectares)||0}" ${x.id===t.id?'checked':''}> <span>${esc(x.codigo_bloco)}-${esc(x.codigo_talhao)}</span><span class="sub" style="margin-left:auto">${(Number(x.area_hectares)||0).toFixed(2).replace('.',',')} ha</span></div>`).join('')}</div>
+        <div class="sub" id="p-soma" style="margin-top:6px"></div>
+        <div class="aviso" id="p-erro" style="display:none"></div>
+        <div style="margin-top:12px"><button class="btn" id="p-confirmar" type="button">Confirmar e instalar</button>
+        <button class="btn sec" id="p-cancelar" type="button">Cancelar</button></div>`;
+    const atualizar=()=>{
+        const marc=[...painel.querySelectorAll('input[data-tal]:checked')];
+        const areas=marc.map(c=>Number(c.dataset.area));
+        const erro=BA.validaAreaArmadilha(areas);
+        $('p-soma').textContent=`Área coberta: ${BA.areaArmadilha(areas).toFixed(2).replace('.',',')} ha`;
+        $('p-erro').style.display=erro?'block':'none'; $('p-erro').textContent=erro||'';
+        $('p-confirmar').disabled=!!erro;
+    };
+    painel.querySelectorAll('input[data-tal]').forEach(c=>c.onchange=atualizar);
+    atualizar();
+    $('p-cancelar').onclick=()=>{painel.style.display='none';};
+    $('p-confirmar').onclick=async()=>{
+        const marc=[...painel.querySelectorAll('input[data-tal]:checked')].map(c=>c.dataset.tal);
+        await instalarArmadilha({talhaoPrincipal:t,talhoes:marc,bloco,lat:candidato.lat,lng:candidato.lng});
+    };
+}
+async function instalarArmadilha(d){
+    const existentes=[...ctx.armadilhas.map(a=>a.codigo),...(await pendentesArmadilhas()).map(p=>p.dados.codigo)];
+    const id=BA.novoId();
+    const item={key:'arm:'+id,tipo:'armadilha',ordem:Date.now(),pendente:true,
+        dados:{id,local_id:id,cliente_id:ctx.cliente,codigo:BA.codigoArmadilha(d.talhaoPrincipal,existentes),latitude:d.lat,longitude:d.lng,
+               precisao_m:null,situacao:'instalada',data_instalacao:hoje(),bloco_id:d.bloco?d.bloco.id:null,instalada_por:ctx.usuario},
+        talhoes:d.talhoes.map(tid=>{const x=ctx.talhoes.find(t=>t.id===tid);return {talhao_id:tid,area_ha:Number(x.area_hectares)||0};})};
+    await filaPut(item);
+    $('painel').style.display='none';
+    ligarModoInstalar(false);
+    aviso(`Armadilha ${item.dados.codigo} salva. ${navigator.onLine?'Enviando…':'Será enviada quando houver internet.'}`);
+    await desenharPinos();
+    sincronizar();
+}
+async function pendentesArmadilhas(){
+    return (await filaTodos()).filter(i=>i.tipo==='armadilha');
+}
+
+/* ---------- abrir armadilha (coleta e reinstalação) ---------- */
+function abrirArmadilha(a){
+    const painel=$('painel'); painel.style.display='block';
+    const st=BA.situacaoArmadilha(a,hoje());
+    const podeColetar=st.codigo==='pronta'||st.codigo==='instalada';
+    painel.innerHTML=`<h2>${esc(a.codigo)}</h2>
+        <div class="ok">${esc(st.texto)}<br><span class="sub">Instalada em ${esc(String(a.data_instalacao).slice(0,10))}</span>${a.pendente?'<br><span style="color:#d8b4fe">Aguardando envio</span>':''}</div>
+        ${st.codigo==='coletada'?`<button class="btn sec" id="p-reinstalar" type="button" style="margin-top:8px">Reinstalar nesta mesma posição</button>`:''}
+        ${!a.pendente&&st.codigo!=='coletada'?'':''}
+        ${st.codigo!=='coletada'?`<h2 style="margin-top:14px">Registrar coleta</h2>
+        <label for="p-mari">Mariposas encontradas</label><input id="p-mari" type="number" min="0" inputmode="numeric">
+        <label for="p-foto">Foto da armadilha (opcional, para treinar a contagem)</label><input id="p-foto" type="file" accept="image/*" capture="environment">
+        <label for="p-obs">Observações</label><input id="p-obs" type="text" maxlength="200">
+        <div class="aviso" id="p-erro" style="display:none"></div>
+        <button class="btn" id="p-coletar" type="button" style="margin-top:10px">Salvar coleta</button>`:''}
+        <button class="btn sec" id="p-fechar" type="button" style="margin-top:8px">Fechar</button>`;
+    $('p-fechar').onclick=()=>{painel.style.display='none';};
+    if($('p-reinstalar')) $('p-reinstalar').onclick=()=>reinstalar(a);
+    if($('p-coletar')) $('p-coletar').onclick=()=>salvarColeta(a);
+}
+async function reinstalar(a){
+    await filaPut({key:'reinst:'+a.id+':'+Date.now(),tipo:'reinstalacao',ordem:Date.now(),dados:{armadilha_id:a.id,data:hoje()}});
+    aviso('Reinstalação registrada. '+(navigator.onLine?'Enviando…':'Será enviada quando houver internet.'));
+    $('painel').style.display='none';
+    await cacheAtualizarLocal(a.id,{situacao:'instalada',data_instalacao:hoje()});
+    await desenharPinos(); sincronizar();
+}
+async function salvarColeta(a){
+    const mari=$('p-mari').value;
+    const erro=BA.validaColeta(mari);
+    if(erro){ $('p-erro').style.display='block'; $('p-erro').textContent=erro; return; }
+    const id=BA.novoId();
+    const file=$('p-foto').files[0];
+    if(file){ await filaPut({key:'foto:'+id,tipo:'foto',ordem:Date.now(),dados:{id},blob:file}); }
+    await filaPut({key:'col:'+id,tipo:'coleta',ordem:Date.now()+1,dados:{id,local_id:id,cliente_id:ctx.cliente,armadilha_id:a.id,
+        data_instalacao:String(a.data_instalacao).slice(0,10),data_coleta:hoje(),mariposas:Number(mari),observacoes:$('p-obs').value.trim()||null,
+        foto:!!file,registrado_por:ctx.usuario}});
+    await cacheAtualizarLocal(a.id,{situacao:'coletada'});
+    $('painel').style.display='none';
+    aviso(`Coleta registrada (${mari} mariposas). ${navigator.onLine?'Enviando…':'Será enviada quando houver internet.'}`);
+    await desenharPinos(); sincronizar();
+}
+async function cacheAtualizarLocal(id,mudancas){
+    ctx.armadilhas=ctx.armadilhas.map(x=>x.id===id?{...x,...mudancas}:x);
+    await cachePut('ref:'+ctx.cliente,ctx);
+}
+
+/* ---------- sincronização da fila ---------- */
+async function sincronizar(){
+    if(sincronizando||!navigator.onLine||!ctx) return;
+    sincronizando=true;
+    try{
+        for(const item of await filaTodos()){
+            try{
+                if(item.tipo==='armadilha'){
+                    const {error}=await sb.from('broca_armadilhas').insert({...item.dados,data_retorno_prevista:somaDias(item.dados.data_instalacao,ctx.config.noites_coleta||3)});
+                    if(error&&!/duplicate|unique/i.test(error.message)) throw error;
+                    if(item.talhoes.length){
+                        const {error:e2}=await sb.from('broca_armadilha_talhoes').insert(item.talhoes.map(t=>({armadilha_id:item.dados.id,talhao_id:t.talhao_id,cliente_id:ctx.cliente,area_ha:t.area_ha})));
+                        if(e2&&!/duplicate|unique/i.test(e2.message)) throw e2;
+                    }
+                    ctx.armadilhas.push({id:item.dados.id,codigo:item.dados.codigo,latitude:item.dados.latitude,longitude:item.dados.longitude,situacao:'instalada',data_instalacao:item.dados.data_instalacao,data_retorno_prevista:somaDias(item.dados.data_instalacao,ctx.config.noites_coleta||3),bloco_id:item.dados.bloco_id,local_id:item.dados.local_id});
+                }else if(item.tipo==='reinstalacao'){
+                    const {error}=await sb.from('broca_armadilhas').update({situacao:'instalada',data_instalacao:item.dados.data}).eq('id',item.dados.armadilha_id);
+                    if(error) throw error;
+                }else if(item.tipo==='foto'){
+                    const f=item.blob;
+                    const bloco=await sb.storage.from('broca-fotos').upload(`${ctx.cliente}/${item.dados.id}.jpg`,f,{contentType:f.type||'image/jpeg',upsert:false});
+                    if(bloco.error&&!/exist/i.test(bloco.error.message)) throw bloco.error;
+                }else if(item.tipo==='coleta'){
+                    const d=item.dados;
+                    const {error}=await sb.from('broca_coletas').insert({local_id:d.local_id,cliente_id:d.cliente_id,armadilha_id:d.armadilha_id,data_instalacao:d.data_instalacao,data_coleta:d.data_coleta,mariposas:d.mariposas,observacoes:d.observacoes,foto_path:d.foto?`${d.cliente_id}/${d.id}.jpg`:null,registrado_por:d.registrado_por});
+                    if(error&&!/duplicate|unique/i.test(error.message)) throw error;
+                }
+                // a foto de uma coleta só sai da fila quando a coleta é gravada
+                if(item.tipo!=='foto') await filaDel(item.key);
+                else { const coletaPendente=(await filaTodos()).some(x=>x.tipo==='coleta'&&x.dados.id===item.dados.id); if(!coletaPendente) await filaDel(item.key); }
+            }catch(e){ console.warn('Não enviado, fica na fila:',item.key,e.message||e); aviso('Algum envio falhou e ficou na fila: '+(e.message||e),'erro'); break; }
+        }
+        const pend=(await filaTodos()).length;
+        $('sync').textContent=pend?pend+' pendente(s)':'Sincronizado';
+        $('sync').className='pill'+(pend?' pend':'');
+        await desenharPinos();
+    } finally { sincronizando=false; }
+}
+
+/* ---------- início ---------- */
+async function init(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){ location.href='../../index.html'; return; }
+    const {data:adm}=await sb.rpc('agro_sou_admin');
+    const whatsapp=(session.user.email||'').replace(/@app\.ndvi$/i,'').trim();
+    let cli=null;
+    if(navigator.onLine){
+        const {data:u}=await sb.from('usuarios').select('cliente_id').eq('whatsapp',whatsapp).maybeSingle();
+        let cid=u?.cliente_id;
+        if(!cid){const {data:c}=await sb.from('clientes').select('id').eq('whatsapp',whatsapp).maybeSingle();cid=c?.id;}
+        if(!cid&&adm!==true){ aviso('Cliente não identificado. Fale com o administrador.','erro'); return; }
+        if(cid){
+            const {data:c2}=await sb.from('clientes').select('id,mod_pragas').eq('id',cid).maybeSingle();
+            if(adm!==true&&(!c2||c2.mod_pragas!==true)){ aviso('O módulo Pragas não está habilitado para este cliente.','erro'); return; }
+            cli=cid;
+        }
+        if(!cli){ aviso('Escolha o cliente pela tela de configuração (administrador).','erro'); return; }
+        ctx={...(await carregarReferencias(cli)),cliente:cli,usuario:session.user.id};
+        await cachePut('ref:'+cli,ctx);
+    }else{
+        const cache=await cacheGet('ref:'+(await cacheGetUltimoCliente()));
+        if(!cache){ aviso('Sem internet e sem dados salvos. Abra esta tela uma vez com internet neste aparelho.','erro'); return; }
+        ctx=cache;
+    }
+    await cachePut('ultimo_cliente',ctx.cliente);
+    iniciarMapa();
+    desenharTalhoes();
+    await desenharPinos();
+    sincronizar();
+}
+async function cacheGetUltimoCliente(){return (await cacheGet('ultimo_cliente'))||'';}
+
+$('btn-instalar').addEventListener('click',()=>{ if(!ctx){aviso('Carregando dados…','erro');return;} ligarModoInstalar(true); aviso('Toque no mapa no ponto exato da armadilha.'); });
+$('btn-cancelar-modo').addEventListener('click',()=>ligarModoInstalar(false));
+window.addEventListener('online',()=>{ aviso('Conexão voltou: enviando pendências…'); sincronizar(); });
+window.addEventListener('offline',()=>aviso('Sem internet: as armadilhas e coletas ficam salvas neste aparelho.'));
+document.getElementById('logout').addEventListener('click',async()=>{ try{await sb.auth.signOut();}catch(_){} location.href='../../index.html'; });
+document.addEventListener('DOMContentLoaded',()=>{ init().catch(e=>aviso(e.message||String(e),'erro')); });
+window.addEventListener('load',()=>{ if(!window.L) return; });
+})();
+</script>
+<script src="../../agro-topo.js"></script>
+</body>
+</html>

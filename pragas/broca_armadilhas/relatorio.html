@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Broca Armadilha — Relatório</title>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
+<script src="broca.js"></script>
+<link rel="stylesheet" href="../../agro-topo.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec}
+main{max-width:1100px;margin:auto;padding:18px 22px 40px}
+h1{font-size:1.4rem;margin:6px 0}
+h2{font-size:1rem;margin:0 0 10px}
+.sub{color:#9ab3a3;font-size:.88rem}
+.panel{background:rgba(20,35,28,.85);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:14px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{background:linear-gradient(145deg,#153524,#0c1d14);border:1px solid #2f5b40;border-radius:14px;padding:14px}
+.kpi small{color:#9bc7a8;font-size:.72rem;text-transform:uppercase}
+.kpi strong{display:block;font-size:1.5rem;color:#fff;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:7px;border-bottom:1px solid #294936;text-align:left}
+th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
+.btn{padding:10px 14px;border-radius:10px;border:0;background:#22a05a;color:#fff;font-weight:700;cursor:pointer;margin-top:8px}
+.btn.sec{background:transparent;border:1px solid #31563d;color:#e8f5ec}
+.tag{padding:3px 8px;border-radius:99px;font-size:.75rem;font-weight:700}
+.t-pronta{background:#78350f;color:#fde68a}.t-instalada{background:#14532d;color:#bbf7d0}.t-coletada{background:#334155;color:#e2e8f0}
+.t-pendente{background:#4c1d95;color:#e9d5ff}.t-aplicada{background:#14532d;color:#bbf7d0}.t-vencida{background:#7f1d1d;color:#fecaca}
+.status{padding:10px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:10px 0;display:none}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+</style>
+</head>
+<body>
+<header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
+<main>
+    <h1>Broca Armadilha — Relatório</h1>
+    <p class="sub" id="periodo"></p>
+    <div id="status" class="status"></div>
+
+    <section class="kpis">
+        <div class="kpi"><small>Armadilhas instaladas</small><strong id="k-inst">—</strong></div>
+        <div class="kpi"><small>Prontas para coleta</small><strong id="k-pron">—</strong></div>
+        <div class="kpi"><small>Talhões aptos hoje</small><strong id="k-apt">—</strong></div>
+        <div class="kpi"><small>Recomendações abertas</small><strong id="k-rec">—</strong></div>
+    </section>
+
+    <section class="panel">
+        <h2>Talhões aptos ao monitoramento hoje</h2>
+        <p class="sub">Apto = mês com monitoramento ativo e prazo de entrada cumprido (após colheita ou plantio), pela regra cadastrada.</p>
+        <div style="overflow-x:auto"><table><thead><tr><th>Fazenda</th><th>Talhão</th><th>Área (ha)</th><th>Variedade</th><th>Estágio</th><th>Referência</th></tr></thead><tbody id="aptos"></tbody></table></div>
+        <button class="btn" id="csv" type="button">Baixar lista para campo (CSV)</button>
+    </section>
+
+    <section class="panel">
+        <h2>Armadilhas</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>Código</th><th>Bloco</th><th>Situação</th><th>Retorno previsto</th><th>Última coleta</th><th>Recomendação</th></tr></thead><tbody id="armadilhas"></tbody></table></div>
+    </section>
+
+    <section class="panel">
+        <h2>Recomendações por bloco</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>Bloco</th><th>Avaliação</th><th>% armadilhas acima do limite</th><th>Aplicar até</th><th>Situação</th></tr></thead><tbody id="recs"></tbody></table></div>
+    </section>
+</main>
+<script>
+(function(){
+'use strict';
+const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const dt=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
+function aviso(m){const e=$('status');e.textContent=m;e.style.display=m?'block':'none';}
+async function todas(c){let r=[];for(let i=0;;i+=1000){const {data,error}=await c().range(i,i+999);if(error) throw error;r=r.concat(data||[]);if(!data||data.length<1000) break;}return r;}
+const TAG={pronta:'pronta',instalada:'instalada',coletada:'coletada',pendente:'pendente',aplicada:'aplicada',vencida:'vencida'};
+const ROT={pronta:'Pronta para coleta',instalada:'Instalada',coletada:'Coletada',pendente:'Pendente',aplicada:'Aplicada',vencida:'Vencida'};
+
+async function init(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return;}
+    const h=hoje(); const mes=Number(h.slice(5,7));
+    $('periodo').textContent='Data de referência: '+dt(h);
+    const [talhoes,regras,mesCfg,arm,blocos,coletas,recs]=await Promise.all([
+        todas(()=>sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,maturacao,data_ultimo_corte,data_plantio').order('nome_fazenda')),
+        todas(()=>sb.from('broca_regras_entrada').select('*')),
+        todas(()=>sb.from('broca_mes_config').select('*')),
+        todas(()=>sb.from('broca_armadilhas').select('id,codigo,situacao,data_retorno_prevista,bloco_id,talhao_id').order('codigo')),
+        todas(()=>sb.from('broca_blocos').select('id,nome')),
+        todas(()=>sb.from('broca_coletas_resultado').select('armadilha_id,data_coleta,mariposas,limite_mariposas,recomendar_controle').order('data_coleta',{ascending:false})),
+        todas(()=>sb.from('broca_recomendacoes').select('*').order('data_avaliacao',{ascending:false}))
+    ]);
+    const mc=mesCfg.find(m=>m.mes===mes);
+    const ativo=!!(mc&&mc.monitoramento_ativo);
+    const aptos=talhoes.filter(t=>BA.talhaoApto(t,regras.filter(r=>r.mes===mes),ativo,h));
+    $('k-apt').textContent=aptos.length;
+    $('aptos').innerHTML=aptos.length?aptos.map(t=>`<tr><td>${esc(t.nome_fazenda)}</td><td>${esc(t.codigo_bloco)}-${esc(t.codigo_talhao)}</td><td>${Number(t.area_hectares||0).toFixed(2).replace('.',',')}</td><td>${esc(t.variedade||'—')}</td><td>${t.numero_corte===0?'Plantio':(t.numero_corte??'—')+'º corte'}</td><td>${t.data_ultimo_corte?'Colheita '+dt(t.data_ultimo_corte):'Plantio '+dt(t.data_plantio)}</td></tr>`).join('')
+        :`<tr><td colspan="6" class="sub">${ativo?'Nenhum talhão cumpriu o prazo de entrada hoje.':'O monitoramento está desligado para este mês.'}</td></tr>`;
+    const nomeBloco=new Map(blocos.map(b=>[b.id,b.nome]));
+    const ultima=new Map(); coletas.forEach(c=>{ if(!ultima.has(c.armadilha_id)) ultima.set(c.armadilha_id,c); });
+    const ativas=arm.filter(a=>a.situacao!=='cancelada');
+    $('k-inst').textContent=ativas.length;
+    $('k-pron').textContent=ativas.filter(a=>BA.situacaoArmadilha(a,h).codigo==='pronta').length;
+    $('armadilhas').innerHTML=ativas.length?ativas.map(a=>{
+        const st=BA.situacaoArmadilha(a,h), u=ultima.get(a.id);
+        return `<tr><td>${esc(a.codigo)}</td><td>${esc(nomeBloco.get(a.bloco_id)||'sem bloco')}</td><td><span class="tag t-${st.codigo}">${ROT[st.codigo]}</span></td>`+
+            `<td>${dt(a.data_retorno_prevista)}</td><td>${u?dt(u.data_coleta)+' · '+u.mariposas+' mariposas':'—'}</td>`+
+            `<td>${u?(u.recomendar_controle?'<span class="tag t-vencida">Atingiu o limite</span>':'Abaixo do limite'):'—'}</td></tr>`;}).join('')
+        :'<tr><td colspan="6" class="sub">Nenhuma armadilha instalada.</td></tr>';
+    const abertas=recs.filter(r=>r.status==='pendente');
+    $('k-rec').textContent=abertas.length;
+    $('recs').innerHTML=recs.length?recs.map(r=>{
+        const vencida=r.status==='pendente'&&h>r.data_limite_aplicacao;
+        const st=vencida?'vencida':r.status;
+        return `<tr><td>${esc(nomeBloco.get(r.bloco_id)||'—')}</td><td>${dt(r.data_avaliacao)}</td><td>${Number(r.percentual_infestado).toFixed(1).replace('.',',')}%</td><td>${dt(r.data_limite_aplicacao)}</td><td><span class="tag t-${st}">${ROT[st]}</span></td></tr>`;}).join('')
+        :'<tr><td colspan="5" class="sub">Nenhuma recomendação gerada ainda.</td></tr>';
+    $('csv').onclick=()=>{
+        const cel=v=>{if(v==null) return ''; const s=String(v); return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+        const linhas=[['Fazenda','Bloco','Talhão','Área (ha)','Variedade','Estágio','Referência'].join(';'),
+            ...aptos.map(t=>[t.nome_fazenda,t.codigo_bloco,t.codigo_talhao,Number(t.area_hectares||0).toFixed(2).replace('.',','),t.variedade,t.numero_corte===0?'Plantio':(t.numero_corte??'')+'º corte',t.data_ultimo_corte?'Colheita '+dt(t.data_ultimo_corte):'Plantio '+dt(t.data_plantio)].map(cel).join(';'))];
+        const b=new Blob(['\ufeff'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'});
+        const u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download='broca_talhoes_aptos_'+h+'.csv'; a.click(); URL.revokeObjectURL(u);
+    };
+}
+document.getElementById('logout').addEventListener('click',async()=>{try{await sb.auth.signOut();}catch(_){} location.href='../../index.html';});
+document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>aviso(e.message||String(e)));});
+})();
+</script>
+<script src="../../agro-topo.js"></script>
+</body>
+</html>

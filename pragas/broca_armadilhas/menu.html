@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Broca Armadilha</title>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
+<link rel="stylesheet" href="../../agro-topo.css">
+<style>
+:root{color-scheme:dark}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec}
+main{max-width:1000px;margin:auto;padding:24px 22px}
+h1{font-size:1.4rem;margin:8px 0 4px}
+.sub{color:#9ab3a3}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:20px}
+.card{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:14px;border:1px solid rgba(120,150,130,.3);background:rgba(20,35,28,.7);color:#e8f5ec;text-decoration:none}
+.card:hover{border-color:#36b878}
+.card strong{font-size:1.05rem}
+.card span{color:#9ab3a3;font-size:.9rem}
+</style>
+</head>
+<body>
+<header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
+<main>
+    <h1>Broca Armadilha</h1>
+    <p class="sub">Monitoramento por armadilhas de feromônio: instalação no mapa, coleta de mariposas e recomendação de controle.</p>
+    <div class="menu">
+        <a class="card" href="mapa.html"><strong>Mapa e coletas</strong><span>Instale armadilhas tocando no mapa e registre as coletas. Funciona sem internet.</span></a>
+        <a class="card" href="relatorio.html"><strong>Relatório</strong><span>Talhões aptos ao monitoramento, situação das armadilhas e recomendações.</span></a>
+        <a class="card" href="controle.html"><strong>Controle</strong><span>Recomendações por bloco e registro das aplicações com o residual de cada produto.</span></a>
+        <a class="card" href="configuracao.html"><strong>Configuração</strong><span>Limites por mês, dias de entrada, produtos, blocos e parâmetros. Somente o administrador.</span></a>
+    </div>
+</main>
+<script>
+(function(){
+'use strict';
+const sb=window.supabase?window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}}):null;
+document.getElementById('logout').addEventListener('click',async()=>{try{if(sb) await sb.auth.signOut();}catch(_){} location.href='../../index.html';});
+})();
+</script>
+<script src="../../agro-topo.js"></script>
+</body>
+</html>
