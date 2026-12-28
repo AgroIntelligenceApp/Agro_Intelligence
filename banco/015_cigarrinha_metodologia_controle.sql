@@ -1,0 +1,6 @@
+-- JÁ APLICADO no projeto de produção (migração "cigarrinha_metodologia_controle_e_recomendacao").
+-- cigarrinha_config: metros por ponto, % de representatividade, limite de ninfas por metro e prazo de execução (por cliente).
+-- pragas_produtos: produtos e residual por praga e cliente.
+-- pragas_controles: recomendação por talhão, prazo, situação, aplicação e data de reavaliação (residual).
+-- Funções: cigarrinha_gera_recomendacoes(cliente) (usa o limite da configuração; sem limite, não recomenda),
+--   e o gatilho pragas_registra_aplicacao (reavaliação = aplicação + residual do produto).
