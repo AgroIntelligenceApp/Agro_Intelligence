@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Cigarrinha — Relatório</title>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
+<link rel="stylesheet" href="../../agro-topo.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec}
+main{max-width:1100px;margin:auto;padding:18px 22px 40px}
+h1{font-size:1.4rem;margin:6px 0}
+h2{font-size:1rem;margin:0 0 10px}
+.sub{color:#9ab3a3;font-size:.88rem}
+.panel{background:rgba(20,35,28,.85);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:14px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{background:linear-gradient(145deg,#153524,#0c1d14);border:1px solid #2f5b40;border-radius:14px;padding:14px}
+.kpi small{color:#9bc7a8;font-size:.72rem;text-transform:uppercase}
+.kpi strong{display:block;font-size:1.5rem;color:#fff;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:7px;border-bottom:1px solid #294936;text-align:left;vertical-align:middle}
+th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
+.btn{padding:10px 14px;border-radius:10px;border:0;background:#22a05a;color:#fff;font-weight:700;cursor:pointer;margin-top:8px}
+.btn.sec{background:transparent;border:1px solid #31563d;color:#e8f5ec}
+select,input{padding:9px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff}
+.tag{padding:3px 8px;border-radius:99px;font-size:.75rem;font-weight:700}
+.t-emdia{background:#14532d;color:#bbf7d0}.t-atrasado{background:#7f1d1d;color:#fecaca}
+.t-pendente{background:#4c1d95;color:#e9d5ff}.t-aplicado{background:#334155;color:#e2e8f0}
+.t-cancelado{background:#3f3f46;color:#d4d4d8}
+.barra{display:grid;grid-template-columns:200px 1fr 110px;gap:10px;align-items:center;margin:6px 0;font-size:.9rem}
+.trilha{background:#173124;border-radius:6px;height:14px;overflow:hidden}
+.trilha i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#86efac)}
+.status{padding:10px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:10px 0;display:none}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+</style>
+</head>
+<body>
+<header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
+<main>
+    <h1>Cigarrinha — Relatório</h1>
+    <p class="sub" id="periodo"></p>
+    <div id="status" class="status"></div>
+
+    <section class="kpis">
+        <div class="kpi"><small>Área a monitorar (representativa)</small><strong id="k-alvo">—</strong></div>
+        <div class="kpi"><small>Já monitorado</small><strong id="k-feito">—</strong></div>
+        <div class="kpi"><small>Recomendações abertas</small><strong id="k-rec">—</strong></div>
+        <div class="kpi"><small>Atrasadas</small><strong id="k-atr">—</strong></div>
+    </section>
+
+    <div class="grid2">
+        <section class="panel">
+            <h2>Liberação das áreas a monitorar</h2>
+            <div id="velo-alvo"></div>
+            <div id="velo-feito"></div>
+        </section>
+        <section class="panel">
+            <h2>Índice por grupo de representatividade</h2>
+            <p class="sub">Grupo = mesma variedade, estágio de corte e maturação. Em cada grupo, a área amostrada representa o percentual definido na Central de Importações.</p>
+            <div id="grupos"></div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <h2>Talhões a amostrar (próximos para representar o grupo)</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>Grupo</th><th>Fazenda</th><th>Talhão</th><th>Área (ha)</th></tr></thead><tbody id="proximos"></tbody></table></div>
+    </section>
+
+    <section class="panel">
+        <h2>Recomendações de controle</h2>
+        <p class="sub">Geradas quando o índice do talhão chega ao limite definido na Central.</p>
+        <button class="btn sec" id="gerar" type="button">Verificar recomendações agora</button>
+        <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Talhão</th><th>Índice (ninfas/m)</th><th>Recomendado em</th><th>Executar até</th><th>Situação</th><th>Produto</th><th>Reavaliar a partir de</th></tr></thead><tbody id="controles"></tbody></table></div>
+    </section>
+
+    <section class="panel">
+        <h2>Registrar aplicação</h2>
+        <p class="sub">Escolha a recomendação em aberto e o produto aplicado. A reavaliação é calculada pelo residual do produto.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+            <div><div class="sub">Recomendação</div><select id="sel-rec" style="min-width:240px"></select></div>
+            <div><div class="sub">Produto</div><select id="sel-prod" style="min-width:200px"></select></div>
+            <div><div class="sub">Data da aplicação</div><input id="dt-apl" type="date"></div>
+            <button class="btn" id="aplicar" type="button">Registrar aplicação</button>
+        </div>
+    </section>
+</main>
+<script>
+(function(){
+'use strict';
+const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const dt=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
+const fmt=(v,d=1)=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const aviso=(t,err)=>{const e=$('status');e.textContent=t;e.style.display=t?'block':'none';e.className='status'+(err?' error':'');};
+let cli=null, cfg, talhoes=[], amostras=[], controles=[], produtos=[];
+
+async function todas(c){let r=[];for(let i=0;;i+=1000){const {data,error}=await c().range(i,i+999);if(error) throw error;r=r.concat(data||[]);if(!data||data.length<1000) break;}return r;}
+function grupoDe(t){return `${t.variedade||'sem variedade'} · ${t.numero_corte===0?'plantio':(t.numero_corte??'—')+'º corte'} · ${t.maturacao||'—'}`;}
+
+function calcular(){
+    const repr=(Number(cfg.percentual_representatividade)||30)/100;
+    const metros=Number(cfg.metros_por_ponto)||1;
+    const porTal=new Map();
+    amostras.forEach(s=>{ if(!porTal.has(s.talhao_id)) porTal.set(s.talhao_id,{n:0,pontos:0,ninfas:0}); const x=porTal.get(s.talhao_id); x.pontos+=Number(s.pontos)||0; x.ninfas+=Number(s.ninfas)||0; });
+    const indice=id=>{const x=porTal.get(id); return x&&x.pontos>0?x.ninfas/(x.pontos*metros):null;};
+    const grupos=new Map();
+    talhoes.forEach(t=>{ const k=grupoDe(t); if(!grupos.has(k)) grupos.set(k,{nome:k,area:0,talhoes:[]}); const g=grupos.get(k); g.area+=Number(t.area_hectares)||0; g.talhoes.push(t); });
+    let alvo=0, feito=0;
+    const linhasGrupo=[], proximos=[];
+    grupos.forEach(g=>{
+        const meta=g.area*repr;
+        const amostrados=g.talhoes.filter(t=>porTal.has(t.id));
+        const areaAm=amostrados.reduce((a,t)=>a+(Number(t.area_hectares)||0),0);
+        const ok=Math.min(areaAm,meta);
+        alvo+=meta; feito+=ok;
+        const pendentes=g.talhoes.filter(t=>!porTal.has(t.id)).sort((a,b)=>(Number(b.area_hectares)||0)-(Number(a.area_hectares)||0));
+        let falta=Math.max(0,meta-areaAm);
+        pendentes.forEach(t=>{ if(falta>0){ proximos.push({grupo:g.nome,t}); falta-=(Number(t.area_hectares)||0); } });
+        const idx=(()=>{let p=0,n=0;amostrados.forEach(t=>{const x=porTal.get(t.id); p+=x.pontos; n+=x.ninfas;}); return p>0?n/(p*metros):null;})();
+        linhasGrupo.push({nome:g.nome,area:g.area,meta,areaAm,idx});
+    });
+    return {alvo,feito,linhasGrupo,proximos,indice,repr};
+}
+function velocimetro(pct,titulo,texto,rodape){
+    const p=Math.max(0,Math.min(100,pct||0)), ang=Math.PI*(1-p/100), cx=150, cy=130, r=110;
+    const arco=(a1,a2)=>{const x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy-r*Math.sin(a2);return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`;};
+    const x=cx+r*Math.cos(ang), y=cy-r*Math.sin(ang);
+    return `<svg viewBox="0 0 300 160" style="width:100%;max-width:300px;display:block;margin:auto">`+
+        `<path d="${arco(Math.PI,0)}" fill="none" stroke="#173124" stroke-width="22" stroke-linecap="round"/>`+
+        (p>0?`<path d="${arco(Math.PI,ang)}" fill="none" stroke="#22c55e" stroke-width="22" stroke-linecap="round"/>`:'')+
+        `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`+
+        `<circle cx="${cx}" cy="${cy}" r="8" fill="#fff"/>`+
+        `<text x="${cx}" y="${cy-26}" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">${texto}</text></svg>`+
+        `<p class="sub" style="text-align:center;margin:6px 0 0">${titulo}</p><p class="sub" style="text-align:center;font-size:.8rem">${rodape}</p>`;
+}
+function render(){
+    const r=calcular();
+    $('k-alvo').textContent=fmt(r.alvo)+' ha';
+    $('k-feito').textContent=fmt(r.feito)+' ha';
+    const abertas=controles.filter(c=>c.situacao==='pendente');
+    const atrasadas=abertas.filter(c=>hoje()>String(c.prazo_execucao).slice(0,10));
+    $('k-rec').textContent=abertas.length; $('k-atr').textContent=atrasadas.length;
+    const pct=r.alvo>0?r.feito/r.alvo*100:0;
+    $('velo-alvo').innerHTML=velocimetro(100,'Área a monitorar (representativa)',fmt(r.alvo)+' ha',`${r.repr*100}% de cada grupo`);
+    $('velo-feito').innerHTML=velocimetro(pct,'Já monitorado',fmt(pct,0)+'%',`${fmt(r.feito)} ha de ${fmt(r.alvo)} ha · faltam ${fmt(Math.max(0,r.alvo-r.feito))} ha`);
+    $('grupos').innerHTML=r.linhasGrupo.length?r.linhasGrupo.map(g=>{
+        const p=g.meta>0?Math.min(100,g.areaAm/g.meta*100):0;
+        return `<div style="margin:10px 0"><div><b>${esc(g.nome)}</b></div><div class="sub">Área ${fmt(g.area)} ha · meta ${fmt(g.meta)} ha · amostrado ${fmt(g.areaAm)} ha${g.idx!=null?' · índice '+fmt(g.idx,2)+' ninfas/m':''}</div>`+
+            `<div class="trilha"><i style="width:${p.toFixed(1)}%"></i></div></div>`;}).join(''):'<div class="sub">Sem talhões cadastrados.</div>';
+    $('proximos').innerHTML=r.proximos.length?r.proximos.map(p=>`<tr><td>${esc(p.grupo)}</td><td>${esc(p.t.nome_fazenda)}</td><td>${esc(p.t.codigo_bloco)}-${esc(p.t.codigo_talhao)}</td><td>${fmt(Number(p.t.area_hectares))}</td></tr>`).join(''):'<tr><td colspan="4" class="sub">Todos os grupos já atingiram a representatividade.</td></tr>';
+    const tal=new Map(talhoes.map(t=>[t.id,t])), prodNome=new Map(produtos.map(p=>[p.id,p]));
+    $('controles').innerHTML=controles.length?controles.map(c=>{
+        const t=tal.get(c.talhao_id)||{};
+        const atras=c.situacao==='pendente'&&hoje()>String(c.prazo_execucao).slice(0,10);
+        const st=c.situacao==='pendente'?(atras?'atrasado':'emdia'):c.situacao;
+        const rot={emdia:'Em dia',atrasado:'Atrasado',aplicado:'Aplicado',cancelado:'Cancelado',pendente:'Pendente'}[st];
+        const p=prodNome.get(c.produto_id);
+        return `<tr><td>${esc(t.codigo_bloco||'')}-${esc(t.codigo_talhao||'')}</td><td>${fmt(Number(c.indice),2)}</td><td>${dt(c.data_recomendacao)}</td><td>${dt(c.prazo_execucao)}</td>`+
+            `<td><span class="tag t-${st}">${rot}</span></td><td>${p?esc(p.nome)+' ('+p.residual_dias+' d)':'—'}</td><td>${c.data_reavaliacao?dt(c.data_reavaliacao):'—'}</td></tr>`;}).join('')
+        :'<tr><td colspan="7" class="sub">Nenhuma recomendação. Ela é gerada quando o índice chega ao limite definido na Central.</td></tr>';
+    $('sel-rec').innerHTML=abertas.length?abertas.map(c=>{const t=tal.get(c.talhao_id)||{};return `<option value="${esc(c.id)}">${esc(t.codigo_bloco)}-${esc(t.codigo_talhao)} · prazo ${dt(c.prazo_execucao)}</option>`;}).join(''):'<option value="">Nenhuma recomendação em aberto</option>';
+    $('sel-prod').innerHTML=produtos.filter(p=>p.ativo).map(p=>`<option value="${esc(p.id)}">${esc(p.nome)} (residual ${p.residual_dias} d)</option>`).join('')||'<option value="">Cadastre produtos na Central</option>';
+}
+async function carregar(){
+    const [cf,tl,am,ct,pr]=await Promise.all([
+        sb.from('cigarrinha_config').select('*').eq('cliente_id',cli).maybeSingle(),
+        todas(()=>sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,maturacao').eq('cliente_id',cli).order('nome_fazenda')),
+        todas(()=>sb.from('pragas_cigarrinha').select('talhao_id,pontos,ninfas,data_amostragem').eq('cliente_id',cli)),
+        todas(()=>sb.from('pragas_controles').select('*').eq('cliente_id',cli).eq('praga','cigarrinha').order('data_recomendacao',{ascending:false})),
+        sb.from('pragas_produtos').select('*').eq('cliente_id',cli).eq('praga','cigarrinha').order('nome')
+    ]);
+    if(cf.error) throw cf.error; if(pr.error) throw pr.error;
+    cfg=cf.data||{metros_por_ponto:1,percentual_representatividade:30,limite_ninfas_por_metro:null,prazo_execucao_dias:7};
+    talhoes=tl; amostras=am; controles=ct; produtos=pr.data||[];
+    $('periodo').textContent=`Data de referência: ${dt(hoje())} · ${amostras.length} amostragem(ns) · limite de recomendação: ${cfg.limite_ninfas_por_metro??'não definido'} ninfas/m`;
+    render();
+}
+$('gerar').addEventListener('click',async()=>{
+    const {data,error}=await sb.rpc('cigarrinha_gera_recomendacoes',{p_cliente_id:cli});
+    if(error) return aviso('Erro: '+error.message,true);
+    aviso(data?`${data} nova(s) recomendação(ões) gerada(s).`:(cfg.limite_ninfas_por_metro==null?'Defina o limite de ninfas por metro na Central de Importações.':'Nenhum talhão atingiu o limite.'));
+    carregar();
+});
+$('aplicar').addEventListener('click',async()=>{
+    const id=$('sel-rec').value, prod=$('sel-prod').value, d=$('dt-apl').value;
+    if(!id||!prod||!d) return aviso('Escolha a recomendação, o produto e a data.',true);
+    const {error}=await sb.from('pragas_controles').update({produto_id:prod,data_aplicacao:d}).eq('id',id);
+    if(error) return aviso('Erro: '+error.message,true);
+    aviso('Aplicação registrada. Reavaliação calculada pelo residual do produto.');
+    carregar();
+});
+async function init(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return;}
+    $('user-avatar').textContent='';
+    const {data:id,error}=await sb.rpc('agro_cliente_id');
+    if(error||!id){ aviso('Não foi possível identificar o cliente desta conta. Fale com o administrador.',true); return; }
+    cli=id;
+    $('dt-apl').value=hoje();
+    await carregar();
+}
+$('logout')?.addEventListener('click',async()=>{try{await sb.auth.signOut();}catch(_){} location.href='../../index.html';});
+document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>aviso(e.message||String(e),true));});
+})();
+</script>
+<script src="../../agro-topo.js"></script>
+</body>
+</html>
