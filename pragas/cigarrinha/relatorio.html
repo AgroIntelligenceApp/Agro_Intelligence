@@ -87,20 +87,10 @@ select,input{padding:9px;border-radius:10px;border:1px solid #31563d;background:
     <section class="panel">
         <h2>Recomendações de controle</h2>
         <p class="sub">Geradas quando o índice do talhão chega ao limite definido na Central.</p>
-        <button class="btn sec" id="gerar" type="button">Verificar recomendações agora</button>
+        <p class="sub"><a href="controle.html" style="color:#4ade80;font-weight:700;text-decoration:none">Registrar aplicações e acompanhar o andamento no Controle ›</a></p>
         <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Talhão</th><th>Índice (ninfas/m)</th><th>Recomendado em</th><th>Executar até</th><th>Situação</th><th>Produto</th><th>Reavaliar a partir de</th></tr></thead><tbody id="controles"></tbody></table></div>
     </section>
 
-    <section class="panel">
-        <h2>Registrar aplicação</h2>
-        <p class="sub">Escolha a recomendação em aberto e o produto aplicado. A reavaliação é calculada pelo residual do produto.</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
-            <div><div class="sub">Recomendação</div><select id="sel-rec" style="min-width:240px"></select></div>
-            <div><div class="sub">Produto</div><select id="sel-prod" style="min-width:200px"></select></div>
-            <div><div class="sub">Data da aplicação</div><input id="dt-apl" type="date"></div>
-            <button class="btn" id="aplicar" type="button">Registrar aplicação</button>
-        </div>
-    </section>
 </main>
 <script>
 (function(){
@@ -178,8 +168,6 @@ function render(){
         return `<tr><td>${esc(t.codigo_bloco||'')}-${esc(t.codigo_talhao||'')}</td><td>${fmt(Number(c.indice),2)}</td><td>${dt(c.data_recomendacao)}</td><td>${dt(c.prazo_execucao)}</td>`+
             `<td><span class="tag t-${st}">${rot}</span></td><td>${p?esc(p.nome)+' ('+p.residual_dias+' d)':'—'}</td><td>${c.data_reavaliacao?dt(c.data_reavaliacao):'—'}</td></tr>`;}).join('')
         :'<tr><td colspan="7" class="sub">Nenhuma recomendação. Ela é gerada quando o índice chega ao limite definido na Central.</td></tr>';
-    $('sel-rec').innerHTML=abertas.length?abertas.map(c=>{const t=tal.get(c.talhao_id)||{};return `<option value="${esc(c.id)}">${esc(t.codigo_bloco)}-${esc(t.codigo_talhao)} · prazo ${dt(c.prazo_execucao)}</option>`;}).join(''):'<option value="">Nenhuma recomendação em aberto</option>';
-    $('sel-prod').innerHTML=produtos.filter(p=>p.ativo).map(p=>`<option value="${esc(p.id)}">${esc(p.nome)} (residual ${p.residual_dias} d)</option>`).join('')||'<option value="">Cadastre produtos na Central</option>';
 }
 async function carregar(){
     const [cf,tl,am,ct,pr]=await Promise.all([
@@ -195,20 +183,6 @@ async function carregar(){
     $('periodo').textContent=`Data de referência: ${dt(hoje())} · ${amostras.length} amostragem(ns) · limite de recomendação: ${cfg.limite_ninfas_por_metro??'não definido'} ninfas/m`;
     render();
 }
-$('gerar').addEventListener('click',async()=>{
-    const {data,error}=await sb.rpc('cigarrinha_gera_recomendacoes',{p_cliente_id:cli});
-    if(error) return aviso('Erro: '+error.message,true);
-    aviso(data?`${data} nova(s) recomendação(ões) gerada(s).`:(cfg.limite_ninfas_por_metro==null?'Defina o limite de ninfas por metro na Central de Importações.':'Nenhum talhão atingiu o limite.'));
-    carregar();
-});
-$('aplicar').addEventListener('click',async()=>{
-    const id=$('sel-rec').value, prod=$('sel-prod').value, d=$('dt-apl').value;
-    if(!id||!prod||!d) return aviso('Escolha a recomendação, o produto e a data.',true);
-    const {error}=await sb.from('pragas_controles').update({produto_id:prod,data_aplicacao:d}).eq('id',id);
-    if(error) return aviso('Erro: '+error.message,true);
-    aviso('Aplicação registrada. Reavaliação calculada pelo residual do produto.');
-    carregar();
-});
 async function init(){
     const {data:{session}}=await sb.auth.getSession();
     if(!session){location.href='../../index.html';return;}
@@ -216,13 +190,13 @@ async function init(){
     const {data:id,error}=await sb.rpc('agro_cliente_id');
     if(error||!id){ aviso('Não foi possível identificar o cliente desta conta. Fale com o administrador.',true); return; }
     cli=id;
-    $('dt-apl').value=hoje();
     await carregar();
 }
 $('logout')?.addEventListener('click',async()=>{try{await sb.auth.signOut();}catch(_){} location.href='../../index.html';});
 document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>aviso(e.message||String(e),true));});
 })();
 </script>
+<script src="menu-cigarrinha.js"></script>
 <script src="../../agro-topo.js"></script>
 </body>
 </html>

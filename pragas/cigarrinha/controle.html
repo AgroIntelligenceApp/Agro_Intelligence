@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Cigarrinha — Controle</title>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
+<link rel="stylesheet" href="../../agro-topo.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec}
+main{padding:18px 22px;max-width:1100px;margin:auto}
+h1{font-size:1.4rem;margin:6px 0}
+h2{font-size:1rem;margin:0 0 10px}
+.sub{color:#9ab3a3;font-size:.88rem}
+.panel{background:rgba(20,35,28,.85);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:7px;border-bottom:1px solid #294936;text-align:left;vertical-align:middle}
+th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
+.btn{padding:10px 14px;border-radius:10px;border:0;background:#22a05a;color:#fff;font-weight:700;cursor:pointer;margin-top:8px}
+.btn.sec{background:transparent;border:1px solid #31563d;color:#e8f5ec}
+select,input{padding:9px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff}
+.tag{padding:3px 8px;border-radius:99px;font-size:.75rem;font-weight:700}
+.t-emdia{background:#14532d;color:#bbf7d0}.t-atrasado{background:#7f1d1d;color:#fecaca}
+.t-aplicado{background:#334155;color:#e2e8f0}.t-reavaliar{background:#92400e;color:#fde68a}
+.t-residual{background:#1e3a8a;color:#bfdbfe}
+.status{padding:10px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:10px 0;display:none}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+</style>
+</head>
+<body>
+<header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
+<main>
+    <h1>Cigarrinha — Controle</h1>
+    <p class="sub">Recomendações de controle, prazo de execução, registro da aplicação e reavaliação pelo residual do produto.</p>
+    <div id="status" class="status"></div>
+
+    <div class="grid2">
+        <section class="panel">
+            <h2>Andamento dos controles</h2>
+            <div id="velo"></div>
+        </section>
+        <section class="panel">
+            <h2>Situação</h2>
+            <div id="resumo" class="sub" style="font-size:.95rem;line-height:1.7"></div>
+            <button class="btn sec" id="gerar" type="button">Verificar recomendações agora</button>
+        </section>
+    </div>
+
+    <section class="panel">
+        <h2>Registrar aplicação</h2>
+        <p class="sub">Escolha a recomendação em aberto e o produto aplicado. A reavaliação é calculada pelo residual do produto.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+            <div><div class="sub">Recomendação</div><select id="sel-rec" style="min-width:260px"></select></div>
+            <div><div class="sub">Produto</div><select id="sel-prod" style="min-width:220px"></select></div>
+            <div><div class="sub">Data da aplicação</div><input id="dt-apl" type="date"></div>
+            <button class="btn" id="aplicar" type="button">Registrar aplicação</button>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Recomendações e prazos</h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>Talhão</th><th>Índice (ninfas/m)</th><th>Recomendado em</th><th>Executar até</th><th>Situação</th><th>Produto</th><th>Reavaliar a partir de</th><th>Reavaliação</th></tr></thead><tbody id="tab"></tbody></table></div>
+    </section>
+</main>
+<script>
+(function(){
+'use strict';
+const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const dt=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—';
+const aviso=(t,err)=>{const e=$('status');e.textContent=t;e.style.display=t?'block':'none';e.className='status'+(err?' error':'');};
+let cli=null, controles=[], produtos=[], talhoes=new Map();
+async function todas(c){let r=[];for(let i=0;;i+=1000){const {data,error}=await c().range(i,i+999);if(error) throw error;r=r.concat(data||[]);if(!data||data.length<1000) break;}return r;}
+function situacao(c){
+    const h=hoje();
+    if(c.situacao==='pendente') return h>String(c.prazo_execucao).slice(0,10)?'atrasado':'emdia';
+    if(c.situacao==='aplicado'){
+        const rv=String(c.data_reavaliacao||'').slice(0,10);
+        return rv&&h>=rv?'reavaliar':'residual';
+    }
+    return c.situacao;
+}
+const ROT={emdia:'Em dia',atrasado:'Atrasado',aplicado:'Aplicado',cancelado:'Cancelado',reavaliar:'Reavaliar agora',residual:'Em residual'};
+function render(){
+    const h=hoje();
+    const ativas=controles.filter(c=>c.situacao!=='cancelado');
+    const aplicadas=ativas.filter(c=>c.situacao==='aplicado');
+    const pendentes=controles.filter(c=>c.situacao==='pendente');
+    const atrasadas=pendentes.filter(c=>h>String(c.prazo_execucao).slice(0,10));
+    const reavaliar=aplicadas.filter(c=>h>=String(c.data_reavaliacao||'9999').slice(0,10));
+    const pct=ativas.length?aplicadas.length/ativas.length*100:0;
+    $('velo').innerHTML=velocimetro(pct,pct.toFixed(0)+'%',`${aplicadas.length} de ${ativas.length} recomendações executadas`);
+    $('resumo').innerHTML=`Pendentes: <b>${pendentes.length}</b><br>Atrasadas: <b>${atrasadas.length}</b><br>Aplicadas: <b>${aplicadas.length}</b><br>Para reavaliar: <b>${reavaliar.length}</b>`;
+    $('sel-rec').innerHTML=pendentes.length?pendentes.map(c=>{const t=talhoes.get(c.talhao_id)||{};return `<option value="${esc(c.id)}">${esc(t.codigo_bloco)}-${esc(t.codigo_talhao)} · executar até ${dt(c.prazo_execucao)}</option>`;}).join(''):'<option value="">Nenhuma recomendação em aberto</option>';
+    $('sel-prod').innerHTML=produtos.filter(p=>p.ativo).map(p=>`<option value="${esc(p.id)}">${esc(p.nome)} (residual ${p.residual_dias} d)</option>`).join('')||'<option value="">Cadastre produtos na Central</option>';
+    const pm=new Map(produtos.map(p=>[p.id,p]));
+    $('tab').innerHTML=controles.length?controles.map(c=>{
+        const t=talhoes.get(c.talhao_id)||{}, st=situacao(c), p=pm.get(c.produto_id);
+        return `<tr><td>${esc(t.codigo_bloco||'')}-${esc(t.codigo_talhao||'')}</td><td>${Number(c.indice).toFixed(2).replace('.',',')}</td>`+
+            `<td>${dt(c.data_recomendacao)}</td><td>${dt(c.prazo_execucao)}</td><td><span class="tag t-${st==='emdia'?'emdia':st}">${ROT[st]||c.situacao}</span></td>`+
+            `<td>${p?esc(p.nome)+' ('+p.residual_dias+' d)':'—'}</td><td>${dt(c.data_reavaliacao)}</td>`+
+            `<td>${c.situacao==='aplicado'?(st==='reavaliar'?'<span class="tag t-reavaliar">Reavaliar</span>':'<span class="tag t-residual">Em residual</span>'):'—'}</td></tr>`;}).join('')
+        :'<tr><td colspan="8" class="sub">Nenhuma recomendação. Ela é gerada quando o índice chega ao limite definido na Central de Importações.</td></tr>';
+}
+function velocimetro(pct,texto,rodape){
+    const p=Math.max(0,Math.min(100,pct||0)), ang=Math.PI*(1-p/100), cx=150, cy=130, r=110;
+    const arco=(a1,a2)=>{const x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy-r*Math.sin(a2);return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`;};
+    const x=cx+r*Math.cos(ang), y=cy-r*Math.sin(ang);
+    return `<svg viewBox="0 0 300 160" style="width:100%;max-width:300px;display:block;margin:auto">`+
+        `<path d="${arco(Math.PI,0)}" fill="none" stroke="#173124" stroke-width="22" stroke-linecap="round"/>`+
+        (p>0?`<path d="${arco(Math.PI,ang)}" fill="none" stroke="#22c55e" stroke-width="22" stroke-linecap="round"/>`:'')+
+        `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`+
+        `<circle cx="${cx}" cy="${cy}" r="8" fill="#fff"/>`+
+        `<text x="${cx}" y="${cy-26}" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">${texto}</text></svg>`+
+        `<p class="sub" style="text-align:center;margin:6px 0 0">${rodape}</p>`;
+}
+async function carregar(){
+    const [ct,pr,tl]=await Promise.all([
+        todas(()=>sb.from('pragas_controles').select('*').eq('cliente_id',cli).eq('praga','cigarrinha').order('data_recomendacao',{ascending:false})),
+        sb.from('pragas_produtos').select('*').eq('cliente_id',cli).eq('praga','cigarrinha').order('nome'),
+        todas(()=>sb.from('talhoes').select('id,codigo_bloco,codigo_talhao').eq('cliente_id',cli))
+    ]);
+    if(pr.error) throw pr.error;
+    controles=ct; produtos=pr.data||[]; talhoes=new Map(tl.map(t=>[t.id,t]));
+    render();
+}
+$('gerar').addEventListener('click',async()=>{
+    const {data,error}=await sb.rpc('cigarrinha_gera_recomendacoes',{p_cliente_id:cli});
+    if(error) return aviso('Erro: '+error.message,true);
+    aviso(data?`${data} nova(s) recomendação(ões) gerada(s).`:'Nenhum talhão atingiu o limite definido na Central, ou o limite ainda não foi cadastrado.');
+    carregar().catch(e=>aviso(e.message,true));
+});
+$('aplicar').addEventListener('click',async()=>{
+    const id=$('sel-rec').value, prod=$('sel-prod').value, d=$('dt-apl').value;
+    if(!id||!prod||!d) return aviso('Escolha a recomendação, o produto e a data.',true);
+    const {error}=await sb.from('pragas_controles').update({produto_id:prod,data_aplicacao:d}).eq('id',id);
+    if(error) return aviso('Erro: '+error.message,true);
+    aviso('Aplicação registrada. Reavaliação calculada pelo residual do produto.');
+    carregar().catch(e=>aviso(e.message,true));
+});
+async function init(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return;}
+    const {data:id,error}=await sb.rpc('agro_cliente_id');
+    if(error||!id){ aviso('Não foi possível identificar o cliente desta conta.',true); return; }
+    cli=id; $('dt-apl').value=hoje();
+    await carregar();
+}
+$('logout').addEventListener('click',async()=>{try{await sb.auth.signOut();}catch(_){} location.href='../../index.html';});
+document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>aviso(e.message||String(e),true));});
+})();
+</script>
+<script src="menu-cigarrinha.js"></script>
+<script src="../../agro-topo.js"></script>
+</body>
+</html>

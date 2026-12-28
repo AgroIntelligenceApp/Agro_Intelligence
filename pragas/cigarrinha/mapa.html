@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Cigarrinha — Mapa</title>
+<script src="../../config.js"></script>
+<script src="../supabase.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<link rel="stylesheet" href="../../agro-topo.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec}
+main{padding:18px 22px;max-width:1100px;margin:auto}
+h1{font-size:1.4rem;margin:6px 0}
+.sub{color:#9ab3a3;font-size:.88rem}
+.panel{background:rgba(20,35,28,.85);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:14px 0}
+select{padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff;min-width:200px}
+#mapa{height:520px;border-radius:12px;background:#0a1a11}
+.status{padding:10px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:10px 0;display:none}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+.rotulo{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:700;font-size:12px;text-shadow:0 0 3px #000}
+.tip{background:rgba(10,26,16,.95);border:1px solid #2f5b40;color:#e8f5ec;border-radius:8px}
+</style>
+</head>
+<body>
+<header class="top">
+    <div class="top-left"></div>
+    <div class="top-center">
+        <a href="#" onclick="return agroVoltar(event)" title="Voltar à tela anterior">
+            <div class="lg"><img src="../../logo.png" alt="Agro Intelligence" onerror="this.parentNode.style.display='none'"></div>
+            <span class="tt">Agro Intelligence</span>
+        </a>
+    </div>
+    <div class="top-right">
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg></a>
+        <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
+        <button class="btn-logout" id="logout">Sair</button>
+    </div>
+</header>
+<main>
+    <h1>Cigarrinha — Mapa</h1>
+    <p class="sub">Talhões coloridos pelo índice de ninfas por metro (verde = menos, vermelho = mais). Cinza = ainda sem amostragem. O calor indica onde há mais ninfas.</p>
+    <div id="status" class="status"></div>
+    <section class="panel">
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div><div class="sub">Fazenda</div><select id="f-faz"><option value="">Todas</option></select></div>
+        </div>
+    </section>
+    <section class="panel">
+        <div id="mapa"></div>
+    </section>
+</main>
+<script>
+(function(){
+'use strict';
+const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const aviso=(t,err)=>{const e=$('status');e.textContent=t;e.style.display=t?'block':'none';e.className='status'+(err?' error':'');};
+let mapa=null, camadaT=null, camadaC=null, talhoes=[], amostras=[], metros=1;
+async function todas(c){let r=[];for(let i=0;;i+=1000){const {data,error}=await c().range(i,i+999);if(error) throw error;r=r.concat(data||[]);if(!data||data.length<1000) break;}return r;}
+function centroide(geom){
+    if(!geom) return null;
+    const anel=geom.type==='MultiPolygon'?geom.coordinates[0][0]:geom.coordinates[0];
+    if(!anel||!anel.length) return null;
+    return {lat:anel.reduce((s,p)=>s+p[1],0)/anel.length,lng:anel.reduce((s,p)=>s+p[0],0)/anel.length};
+}
+function corDano(v,max){
+    const f=Math.max(0,Math.min(1,v/Math.max(max,0.0001)));
+    const r=f<0.5?Math.round(34+(245-34)*(f*2)):245;
+    const g=f<0.5?Math.round(197+(158-197)*(f*2)):Math.round(158-(158-68)*((f-0.5)*2));
+    return `rgb(${r},${g},${f<0.5?94:11})`;
+}
+function desenhar(){
+    if(!window.L){ $('mapa').innerHTML='<p class="sub" style="padding:14px">Mapa indisponível sem conexão.</p>'; return; }
+    if(!mapa){ mapa=L.map('mapa').setView([-21.1,-49.6],10); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapa); }
+    if(camadaT) mapa.removeLayer(camadaT);
+    if(camadaC) mapa.removeLayer(camadaC);
+    const faz=$('f-faz').value;
+    const idx=new Map();
+    amostras.forEach(s=>{ const x=idx.get(s.talhao_id)||{p:0,n:0}; x.p+=Number(s.pontos)||0; x.n+=Number(s.ninfas)||0; idx.set(s.talhao_id,x); });
+    const val=t=>{const x=idx.get(t.id); return x&&x.p>0?x.n/(x.p*metros):null;};
+    const lista=talhoes.filter(t=>t.geom&&(!faz||t.nome_fazenda===faz));
+    const maxV=Math.max(...lista.map(t=>val(t)||0),0.0001);
+    const feic=lista.map(t=>({type:'Feature',properties:{codigo:`${t.codigo_bloco}-${t.codigo_talhao}`,fazenda:t.nome_fazenda||'',valor:val(t)},geometry:t.geom}));
+    camadaT=L.geoJSON({type:'FeatureCollection',features:feic},{
+        style:f=>{const v=f.properties.valor;return {color:'#fff',weight:1.5,opacity:.8,fillColor:v==null?'#64748b':corDano(v,maxV),fillOpacity:v==null?.12:.4};},
+        onEachFeature:(f,l)=>{const p=f.properties; l.bindTooltip(`<b>${esc(p.codigo)}</b><br>${esc(p.fazenda)}<br>${p.valor==null?'Sem amostragem':'Índice: '+p.valor.toFixed(2).replace('.',',')+' ninfas/m'}`,{sticky:true,className:'tip'});}
+    }).addTo(mapa);
+    const pts=lista.map(t=>{const c=centroide(t.geom),v=val(t); return c&&v!=null?[c.lat,c.lng,v]:null;}).filter(Boolean);
+    if(pts.length){ const m=Math.max(...pts.map(p=>p[2]),0.0001); camadaC=L.heatLayer(pts.map(p=>[p[0],p[1],p[2]/m]),{radius:26,blur:20,maxZoom:15}).addTo(mapa); }
+    const b=camadaT.getBounds(); if(b.isValid()) mapa.fitBounds(b,{padding:[20,20]});
+}
+async function init(){
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='../../index.html';return;}
+    const {data:cli,error}=await sb.rpc('agro_cliente_id');
+    if(error||!cli){ aviso('Não foi possível identificar o cliente desta conta.',true); return; }
+    const [cf,tl,am]=await Promise.all([
+        sb.from('cigarrinha_config').select('metros_por_ponto').eq('cliente_id',cli).maybeSingle(),
+        todas(()=>sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,geom').eq('cliente_id',cli).order('nome_fazenda')),
+        todas(()=>sb.from('pragas_cigarrinha').select('talhao_id,pontos,ninfas').eq('cliente_id',cli))
+    ]);
+    metros=Number(cf.data?.metros_por_ponto)||1;
+    talhoes=tl; amostras=am;
+    const fazs=[...new Set(talhoes.map(t=>t.nome_fazenda).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    $('f-faz').innerHTML='<option value="">Todas</option>'+fazs.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');
+    $('f-faz').addEventListener('change',desenhar);
+    desenhar();
+}
+$('logout').addEventListener('click',async()=>{try{await sb.auth.signOut();}catch(_){} location.href='../../index.html';});
+window.addEventListener('load',()=>{init().catch(e=>aviso(e.message||String(e),true));});
+})();
+</script>
+<script src="menu-cigarrinha.js"></script>
+<script src="../../agro-topo.js"></script>
+</body>
+</html>
