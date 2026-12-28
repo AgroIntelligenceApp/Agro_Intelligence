@@ -264,6 +264,15 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <div class="card-status">Disponível</div>
                 <button id="btn-praga-cigarrinha" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Importar Cigarrinha</button>
             </article>
+      <article class="module-card" id="card-cig-param">
+                <div>
+                    <div class="module-icon">🦗</div>
+                    <h3>Cigarrinha: parâmetros</h3>
+                    <p>Metodologia do cliente: metros por ponto, percentual de representatividade, limite de ninfas por metro, prazo de execução e produtos com residual.</p>
+                </div>
+                <div class="card-status">Disponível</div>
+                <button id="btn-cig-param" class="btn btn-primary full" type="button" style="margin-top:13px" disabled>Abrir parâmetros da cigarrinha</button>
+            </article>
             <article class="module-card disabled" id="card-praga-migdolus">
                 <div>
                     <div class="module-icon">🐛</div>
@@ -550,6 +559,35 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
         </div>
 
         <div id="status-broca" class="status"></div>
+    </section>
+
+    <section id="area-cig-param" class="panel import-area" style="display:none">
+        <div class="section-title">
+            <div><div class="eyebrow">Configuração por cliente</div><h2>Cigarrinha: parâmetros</h2></div>
+            <button id="btn-fechar-cig-param" class="btn btn-secondary" type="button">Fechar</button>
+        </div>
+        <p class="panel-description">Defina a metodologia deste cliente. Cada cliente pode ter uma forma de avaliar. Deixe o limite de ninfas em branco se ainda não houver critério: nenhuma recomendação é gerada.</p>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Parâmetro</th><th>Valor</th><th>Descrição</th></tr></thead>
+            <tbody>
+                <tr><td><b>Metros por ponto</b></td><td><input id="cig-metros" type="number" min="0.1" step="0.1" style="width:110px"></td><td class="muted">Cada ponto de amostragem representa esta distância linear avaliada.</td></tr>
+                <tr><td><b>% de representatividade</b></td><td><input id="cig-repr" type="number" min="1" max="100" step="1" style="width:110px"></td><td class="muted">Área que deve ser amostrada em cada grupo de talhões com as mesmas características.</td></tr>
+                <tr><td><b>Limite de ninfas por metro</b></td><td><input id="cig-limite" type="number" min="0" step="0.1" style="width:110px"></td><td class="muted">A partir deste índice o talhão recebe recomendação de controle.</td></tr>
+                <tr><td><b>Prazo de execução (dias)</b></td><td><input id="cig-prazo" type="number" min="1" max="60" style="width:110px"></td><td class="muted">Dias para executar o controle depois da recomendação.</td></tr>
+            </tbody>
+        </table></div>
+        <div class="toolbar" style="margin-top:18px"><button id="cig-salvar-param" class="btn btn-primary" type="button">Salvar parâmetros</button></div>
+        <h2 style="margin-top:22px">Produtos e residual</h2>
+        <p class="panel-description">O residual em dias define quando a área volta a ser avaliada depois da aplicação.</p>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Produto</th><th>Residual (dias)</th><th>Ativo</th><th></th></tr></thead>
+            <tbody id="cig-corpo-produtos"></tbody>
+        </table></div>
+        <div class="toolbar" style="margin-top:18px">
+            <button id="cig-add-produto" class="btn btn-secondary" type="button">Adicionar produto</button>
+            <button id="cig-salvar-produtos" class="btn btn-primary" type="button">Salvar produtos</button>
+        </div>
+        <div id="status-cig-param" class="status"></div>
     </section>
 
   <section id="area-faixas" class="panel import-area" style="display:none">
@@ -2381,6 +2419,66 @@ window.bcCliente=()=>clienteSelecionado;
 window.bcMensagem=mensagem;
 
 })();
+/* CIGARRINHA: parâmetros do cliente (metodologia e produtos) */
+(function(){
+'use strict';
+const sb=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cli=()=>window.bcCliente();
+const aviso=(t,tipo)=>window.bcMensagem($('status-cig-param'),t,tipo);
+function linhaProduto(p){
+    return `<tr><td><input data-f="nome" value="${esc(p?.nome||'')}"></td>`+
+        `<td><input data-f="res" type="number" min="1" value="${p?.residual_dias??''}" style="width:110px"></td>`+
+        `<td><input data-f="ativo" type="checkbox" ${p?.ativo===false?'':'checked'}></td>`+
+        `<td><button class="btn btn-secondary" type="button" data-remover-cig>Remover</button></td></tr>`;
+}
+async function carregar(){
+    const id=cli(); if(!id) return;
+    aviso('Carregando parâmetros…','info');
+    const [cfg,prod]=await Promise.all([
+        sb.from('cigarrinha_config').select('*').eq('cliente_id',id).maybeSingle(),
+        sb.from('pragas_produtos').select('*').eq('cliente_id',id).eq('praga','cigarrinha').order('nome')
+    ]);
+    if(cfg.error) return aviso('Erro: '+cfg.error.message,'error');
+    if(prod.error) return aviso('Erro: '+prod.error.message,'error');
+    const c=cfg.data||{metros_por_ponto:1,percentual_representatividade:30,limite_ninfas_por_metro:null,prazo_execucao_dias:7};
+    $('cig-metros').value=c.metros_por_ponto; $('cig-repr').value=c.percentual_representatividade;
+    $('cig-limite').value=c.limite_ninfas_por_metro??''; $('cig-prazo').value=c.prazo_execucao_dias;
+    $('cig-corpo-produtos').innerHTML=(prod.data||[]).map(linhaProduto).join('');
+    aviso('','');
+}
+async function salvarParametros(){
+    const lim=$('cig-limite').value;
+    const v={cliente_id:cli(),metros_por_ponto:+$('cig-metros').value,percentual_representatividade:+$('cig-repr').value,
+             limite_ninfas_por_metro:lim===''?null:+lim,prazo_execucao_dias:+$('cig-prazo').value};
+    if(!(v.metros_por_ponto>0&&v.percentual_representatividade>0&&v.percentual_representatividade<=100&&v.prazo_execucao_dias>=1)) return aviso('Confira: metros e prazo positivos e representatividade até 100%.','error');
+    const {error}=await sb.from('cigarrinha_config').upsert(v,{onConflict:'cliente_id'});
+    aviso(error?'Erro: '+error.message:'Parâmetros salvos.',error?'error':'ok');
+}
+async function salvarProdutos(){
+    const linhas=[...document.querySelectorAll('#cig-corpo-produtos tr')].map(tr=>{
+        const g=f=>tr.querySelector(`[data-f="${f}"]`);
+        return {cliente_id:cli(),praga:'cigarrinha',nome:g('nome').value.trim(),residual_dias:+g('res').value,ativo:g('ativo').checked};
+    });
+    if(linhas.some(l=>!l.nome||!(l.residual_dias>0))) return aviso('Cada produto precisa de nome e residual maior que zero.','error');
+    const {error}=await sb.from('pragas_produtos').upsert(linhas,{onConflict:'cliente_id,praga,nome'});
+    aviso(error?'Erro: '+error.message:'Produtos salvos.',error?'error':'ok');
+    if(!error) carregar();
+}
+document.getElementById('btn-cig-param').addEventListener('click',()=>{
+    const s=document.getElementById('area-cig-param'); s.style.display='block'; s.scrollIntoView({behavior:'smooth',block:'start'}); carregar();
+});
+document.getElementById('btn-fechar-cig-param').addEventListener('click',()=>{ document.getElementById('area-cig-param').style.display='none'; });
+document.getElementById('cig-salvar-param').addEventListener('click',salvarParametros);
+document.getElementById('cig-add-produto').addEventListener('click',()=>{ document.getElementById('cig-corpo-produtos').insertAdjacentHTML('beforeend',linhaProduto(null)); });
+document.getElementById('cig-salvar-produtos').addEventListener('click',salvarProdutos);
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-remover-cig]'); if(b) b.closest('tr').remove();});
+document.getElementById('cliente').addEventListener('change',()=>{
+    document.getElementById('btn-cig-param').disabled=!document.getElementById('cliente').value;
+    if(document.getElementById('area-cig-param').style.display!=='none') setTimeout(carregar,300);
+});
+})();
 /* BROCA ARMADILHAS: configuração dentro da Central (mesmo padrão das faixas de qualidade) */
 (function(){
 'use strict';
@@ -2536,6 +2634,7 @@ document.getElementById('cliente').addEventListener('change',()=>{
 });
 })();
 </script>
-<script src="./agro-topo.js"></script>
+<script src="./agro-topo.js">
+</script>
 </body>
 </html>
