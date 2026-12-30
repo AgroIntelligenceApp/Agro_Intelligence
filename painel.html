@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Painel de Talhões NDVI</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./config.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     </style>
@@ -39,7 +40,7 @@
 
     <script>
         const SUPABASE_URL = 'https://keiydgyountsuzjybsng.supabase.co/rest/v1';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg';
+        const SUPABASE_KEY = window.AGRO_CONFIG.SUPABASE_ANON_KEY;
 
         // Busca só o que importa para a lista (sem a imagem pesada e sem a geometria)
         fetch(`${SUPABASE_URL}/talhoes?select=id,codigo_talhao,imagem_ndvi,clientes(nome)&order=id.desc`, {

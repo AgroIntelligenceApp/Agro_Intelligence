@@ -1,0 +1,18 @@
+# arquivos do sistema operacional e do editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# pacotes de entrega e arquivos temporários
+*.zip
+*.log
+*.tmp
+node_modules/
+
+# segredos: nunca versionar
+.env
+.env.*
+*.pem
+*.key
+backups/

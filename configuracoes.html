@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Agro Intelligence | Configurações</title>
+<script src="./config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#07130c;--tx:#e8f5ec;--mu:#b0c9ba;--ac:#4ade80;--vd:rgba(255,255,255,.05);--bd:rgba(255,255,255,.1)}
@@ -126,7 +127,7 @@ footer a{color:#b0c9ba}footer a:hover{color:#fff;text-decoration:underline}
 <footer><a href="termos.html">Termos de Uso</a> | <a href="privacidade.html">Política de Privacidade</a><br>&copy; 2026 Agro Intelligence</footer>
 
 <script>
-const sb=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+const sb=supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 let whatsappAtual='',tabelaUsuario='usuarios';
 
