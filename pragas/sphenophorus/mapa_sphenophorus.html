@@ -46,6 +46,12 @@ select{padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a
     <h1>Mapa — Sphenophorus</h1>
     <p class="sub">Mapa de calor e contornos dos talhões, pelo índice de tocos atacados.</p>
     <div id="status" class="status" style="display:none"></div>
+    <div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0">
+        <div class="kpi"><small>Amostragens</small><strong id="k-amostras">—</strong></div>
+        <div class="kpi"><small>Talhões amostrados</small><strong id="k-talhoes">—</strong></div>
+        <div class="kpi"><small>Talhões sem amostra</small><strong id="k-sem">—</strong></div>
+    </div>
+
     <section class="panel">
         <div class="filtros">
             <div><label for="f-ano">Ano</label><select id="f-ano"><option value="">Todos</option></select></div>
@@ -54,6 +60,13 @@ select{padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a
     </section>
     <section class="panel">
         <div id="mapa"></div>
+    <div class="legenda" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.85rem">
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#22c55e"></i> menor índice</span>
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#f59e0b"></i> índice intermediário</span>
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ef4444"></i> maior índice</span>
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#64748b"></i> talhão sem amostragem</span>
+    </div>
+
         <p class="sub" style="font-size:.8rem">Contornos: verde = menos atacado, vermelho = mais atacado, cinza = sem amostra. O calor indica onde há mais tocos atacados: amostras com GPS usam o local da coleta; as demais usam o centro do talhão.</p>
     </section>
 </main>
@@ -97,6 +110,7 @@ function desenhar(){
             onEachFeature:(f,layer)=>{const p=f.properties;layer.bindTooltip(`<b>${esc(p.codigo)}</b>${p.fazenda?' · '+esc(p.fazenda):''}<br>`+(p.valor==null?'Sem amostra no filtro':`Tocos atacados: ${pct(p.valor)}<br>${p.n} amostra(s)`),{sticky:true});}
         }).addTo(mapa);
     }
+    { const el=id=>document.getElementById(id); const tot=talhoes.filter(t=>!faz||t.nome_fazenda===faz).length; if(el('k-amostras')) el('k-amostras').textContent=L2.length.toLocaleString('pt-BR'); if(el('k-talhoes')) el('k-talhoes').textContent=porTal.size.toLocaleString('pt-BR')+' de '+tot.toLocaleString('pt-BR'); if(el('k-sem')) el('k-sem').textContent=(tot-porTal.size).toLocaleString('pt-BR'); }
     const pts=SP.pontosMapa(L2,talhaoPorId).map(p=>[p.lat,p.lng,p.valor]);
     if(pts.length){
         const m=Math.max(...pts.map(p=>p[2]),0.0001);
