@@ -100,7 +100,7 @@ async function identificar(session){
 
 async function carregarContexto(session){
   const c=await identificar(session);
-  const {data:tal,error:et}=await sb.from('talhoes').select('id,codigo_talhao,codigo_bloco,nome_fazenda')
+  const {data:tal,error:et}=await sb.from('talhoes').select('id,codigo_talhao,codigo_bloco,nome_fazenda,area_hectares,geom')
     .eq('cliente_id',c.cliente_id).order('nome_fazenda').order('codigo_bloco').order('codigo_talhao');
   if(et) throw et;
   c.talhoes=tal||[];
@@ -682,38 +682,66 @@ function mapa(){
   const e=$('map');if(!e) return;
   if(!window.L){e.textContent='Mapa indisponível sem conexão. Os pontos GPS continuam salvos.';return;}
   const ind=$('mapa-ind')?.value||'estilhaco';
-  let modo=$('mapa-modo')?.value||'calor';
+  const modo=$('mapa-modo')?.value||'calor';
   const L2=filtrados();
   if(mapaInstancia){mapaInstancia.remove();mapaInstancia=null;}
   mapaInstancia=L.map(e).setView([-21.1,-49.6],9);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapaInstancia);
 
+  /* talhão de cada avaliação (por id ou por bloco+talhão) */
+  const talhaoDe=x=>(ctx.talhoes||[]).find(t=>String(t.id)===String(x.talhao_id))||
+    (ctx.talhoes||[]).find(t=>String(t.codigo_bloco).toUpperCase()+'-'+String(t.codigo_talhao).toUpperCase()===String(x.codigo_bloco).toUpperCase()+'-'+String(x.codigo_talhao).toUpperCase())||null;
   const temGps=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
-  const validos=L2.filter(x=>temGps(x.latitude)&&temGps(x.longitude))
-    .map(x=>({x,lat:Number(x.latitude),lng:Number(x.longitude),v:valorInd(x,ind)}))
-    .filter(p=>p.lat>=-90&&p.lat<=90&&p.lng>=-180&&p.lng<=180);
-  const pts=validos.map(p=>[p.lat,p.lng]);
-  const info=$('mapa-info');
+  const centro=g=>{if(!g||!g.coordinates) return null; const an=g.type==='MultiPolygon'?g.coordinates[0][0]:g.coordinates[0]; if(!an||!an.length) return null;
+    return {lat:an.reduce((s,p)=>s+p[1],0)/an.length,lng:an.reduce((s,p)=>s+p[0],0)/an.length};};
 
-  if(modo==='calor'&&!L.heatLayer){modo='pontos';if(info) info.textContent='Camada de calor indisponível (sem conexão); exibindo pontos.';}
-  else if(info) info.textContent=validos.length+' ponto(s) com GPS — indicador: '+(NOME[ind]||ind);
-
-  if(modo==='calor'&&validos.length){
-    const max=Math.max(...validos.map(p=>Number.isFinite(p.v)?p.v:0),0);
-    L.heatLayer(validos.map(p=>[p.lat,p.lng,max>0&&Number.isFinite(p.v)?Math.max(.05,p.v/max):.3]),{radius:32,blur:24,maxZoom:15}).addTo(mapaInstancia);
-  }
-  // Os pontos sempre ficam clicáveis; no modo calor são discretos
-  validos.forEach(p=>{
-    const c=ind==='perda'?null:classe(ind,p.v);
-    const cor=c==null?'#60a5fa':FX_COR[c];
-    L.circleMarker([p.lat,p.lng],{radius:modo==='calor'?4:9,color:modo==='calor'?'#ffffff99':'#fff',fillColor:cor,fillOpacity:modo==='calor'?.6:.9,weight:modo==='calor'?1:2})
-      .addTo(mapaInstancia)
-      .bindPopup('<b>'+esc(p.x.nome_fazenda)+'</b><br>Bloco: '+esc(p.x.codigo_bloco)+' · Talhão: '+esc(p.x.codigo_talhao)+
-        '<br>Data: '+esc(p.x.data_avaliacao)+'<br>Safra: '+esc(nomeSafra(p.x.safra_id))+
-        '<br><b>'+(NOME[ind]||ind)+': '+fmt(p.v,ind==='pisoteio'?0:3)+(ind==='pisoteio'?'%':' t/ha')+'</b>'+(c==null?'':' — '+FX_NOMES[c])+
-        '<br>Estilhaço: '+fmt(p.x.estilhaco_kg,3)+' t/ha<br>Pisoteio: '+fmt(pisoteioDe(p.x),0)+'%');
+  /* pontos: GPS quando existe; senão, centro do talhão */
+  const pontos=[];
+  L2.forEach(x=>{
+    const t=talhaoDe(x); let lat,lng,origem;
+    if(temGps(x.latitude)&&temGps(x.longitude)&&!(Number(x.latitude)===0&&Number(x.longitude)===0)&&Math.abs(Number(x.latitude))<=90&&Math.abs(Number(x.longitude))<=180){lat=Number(x.latitude);lng=Number(x.longitude);origem='GPS';}
+    else{const c=t?centro(t.geom):null; if(!c) return; lat=c.lat;lng=c.lng;origem='centro do talhão';}
+    pontos.push({x,t,lat,lng,origem,v:valorInd(x,ind)});
   });
-  if(pts.length) mapaInstancia.fitBounds(pts,{padding:[25,25],maxZoom:16});
+
+  /* polígonos: média do indicador por talhão, classificada pela faixa */
+  const porTalhao=new Map();
+  pontos.forEach(p=>{ if(!p.t||!Number.isFinite(p.v)) return; const k=String(p.t.id); const a=porTalhao.get(k)||{s:0,n:0}; a.s+=p.v; a.n++; porTalhao.set(k,a); });
+  const cor=c=>c==null?'#64748b':FX_COR[c];
+  const rotuloClasse=c=>['Crítico','Atenção','Ideal','Atenção','Crítico'][c];
+  const comGeom=(ctx.talhoes||[]).filter(t=>t.geom);
+  if(comGeom.length){
+    L.geoJSON({type:'FeatureCollection',features:comGeom.map(t=>{const a=porTalhao.get(String(t.id)); const m=a?a.s/a.n:null;
+      return {type:'Feature',properties:{codigo:String(t.codigo_bloco)+'-'+String(t.codigo_talhao),fazenda:t.nome_fazenda||'',valor:m,c:m==null?null:classe(ind,m)},geometry:t.geom};})},{
+      style:f=>({color:'#ffffff',weight:1.5,opacity:.8,fillColor:cor(f.properties.c),fillOpacity:f.properties.c==null?.12:.38}),
+      onEachFeature:(f,l)=>{const p=f.properties; l.bindTooltip('<b>'+esc(p.codigo)+'</b> · '+esc(p.fazenda)+'<br>'+(p.valor==null?'Sem avaliação':(NOME[ind]||ind)+': '+fmt(p.valor,ind==='pisoteio'?0:3)+(ind==='pisoteio'?'%':' t/ha')+(p.c==null?'':' — '+rotuloClasse(p.c))),{sticky:true});}
+    }).addTo(mapaInstancia);
+  }
+
+  /* calor (opcional) */
+  if(modo==='calor'&&L.heatLayer&&pontos.length){
+    const max=Math.max(...pontos.map(p=>Number.isFinite(p.v)?p.v:0),0);
+    L.heatLayer(pontos.map(p=>[p.lat,p.lng,max>0&&Number.isFinite(p.v)?Math.max(.05,p.v/max):.3]),{radius:28,blur:22,maxZoom:15}).addTo(mapaInstancia);
+  }
+  pontos.forEach(p=>{
+    const c=ind==='perda'?null:classe(ind,p.v);
+    L.circleMarker([p.lat,p.lng],{radius:6,color:'#ffffff',weight:1.5,fillColor:cor(c),fillOpacity:.95,dashArray:p.origem==='GPS'?null:'3 3'})
+      .addTo(mapaInstancia)
+      .bindPopup('<b>'+esc(p.x.nome_fazenda||(p.t&&p.t.nome_fazenda)||'')+'</b><br>Bloco: '+esc(p.x.codigo_bloco)+' · Talhão: '+esc(p.x.codigo_talhao)+
+        '<br>Data: '+esc(p.x.data_avaliacao)+'<br>Safra: '+esc(nomeSafra(p.x.safra_id))+
+        '<br><b>'+(NOME[ind]||ind)+': '+fmt(p.v,ind==='pisoteio'?0:3)+(ind==='pisoteio'?'%':' t/ha')+'</b>'+(c==null?'':' — '+rotuloClasse(c))+
+        '<br>Localização: '+p.origem);
+  });
+
+  /* indicadores */
+  const setT=(id,v)=>{const el=$(id); if(el) el.textContent=v;};
+  const comGps=pontos.filter(p=>p.origem==='GPS').length;
+  setT('k-avaliacoes',L2.length); setT('k-gps',comGps); setT('k-centro',pontos.length-comGps);
+  setT('k-talhoes',porTalhao.size+' de '+comGeom.length);
+  const info=$('mapa-info'); if(info) info.textContent=pontos.length+' avaliação(ões) no mapa · indicador: '+(NOME[ind]||ind);
+
+  const b=[...pontos.map(p=>[p.lat,p.lng])];
+  if(b.length) mapaInstancia.fitBounds(b,{padding:[25,25],maxZoom:16});
   setTimeout(()=>{if(mapaInstancia) mapaInstancia.invalidateSize();},100);
 }
 

@@ -123,8 +123,7 @@ body > header.topbar .top-actions {
         <h2>Distribuição geográfica</h2>
 
         <p class="muted">
-            Cada ponto é uma avaliação GPS, colorido pela faixa do indicador escolhido
-            (vermelho = crítico, amarelo = atenção, verde = ideal). Clique no ponto para ver os detalhes.
+            Talhões coloridos pela faixa do indicador escolhido. Avaliações com GPS aparecem no local da coleta; sem GPS, o ponto fica no centro do talhão.
         </p>
 
         <div class="grid">
@@ -149,9 +148,22 @@ body > header.topbar .top-actions {
                 </select>
             </div>
         </div>
+        <div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0">
+            <div class="kpi"><small>Avaliações</small><strong id="k-avaliacoes">—</strong></div>
+            <div class="kpi"><small>Com GPS</small><strong id="k-gps">—</strong></div>
+            <div class="kpi"><small>No centro do talhão</small><strong id="k-centro">—</strong></div>
+            <div class="kpi"><small>Talhões avaliados</small><strong id="k-talhoes">—</strong></div>
+        </div>
         <p class="muted" id="mapa-info"></p>
 
         <div id="map"></div>
+
+        <div class="legenda" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.85rem">
+            <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#22c55e"></i> Ideal</span>
+            <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#f59e0b"></i> Atenção</span>
+            <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ef4444"></i> Crítico</span>
+            <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#64748b"></i> Talhão sem avaliação</span>
+        </div>
 
     </section>
 
