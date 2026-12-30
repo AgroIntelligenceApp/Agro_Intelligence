@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Agro Intelligence | Lançamento — Sphenophorus</title>
+<script src="../../config.js"></script>
 <script src="./supabase.min.js"></script>
 <script src="./offline-db.js"></script>
 <style>
@@ -94,7 +95,7 @@ main{max-width:880px;margin:0 auto;padding:30px 20px 60px}h1{font-size:1.7rem;ma
 
 <script>
 'use strict';
-const sb=supabase.createClient('https://keiydgyountsuzjybsng.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+const sb=supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY);
 let clientId=null,talhaoData=null,clientName='',sessionUser=null,dbReady=false,contextReady=false,syncBusy=false;
 const pragaAtual='sphenophorus';
 const $=id=>document.getElementById(id);

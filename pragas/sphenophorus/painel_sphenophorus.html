@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Agro Intelligence | Sphenophorus</title>
-    <script src="./supabase.min.js"></script>
+    <script src="../../config.js"></script>
+<script src="./supabase.min.js"></script>
     <script src="./offline-db.js"></script>
     <style>
         :root { --bg:#07130c; --tx:#e8f5ec; --mu:#b0c9ba; --ac:#4ade80; --vd:rgba(255,255,255,.05); --bd:rgba(255,255,255,.1); }
@@ -276,7 +277,7 @@
     <script>
         // ====== CONFIGURAÇÃO ======
         // IMPORTANTE: ajuste a URL/anon key do seu projeto Supabase abaixo.
-        const supabaseClient = supabase.createClient('https://keiydgyountsuzjybsng.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg');
+        const supabaseClient = supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL, window.AGRO_CONFIG.SUPABASE_ANON_KEY);
 
         // Nome da coluna no Supabase que guarda a data do último corte do talhão.
         const CAMPO_DATA_COLHEITA = 'data_ultimo_corte';
