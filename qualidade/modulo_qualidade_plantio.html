@@ -9,6 +9,7 @@
 
 <link rel="stylesheet" href="plantio/plantio.css">
 
+<script src="../config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -201,10 +202,10 @@
 (() => {
 
     const SUPABASE_URL =
-        "https://keiydgyountsuzjybsng.supabase.co";
+        window.AGRO_CONFIG.SUPABASE_URL;
 
     const SUPABASE_ANON_KEY =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlaXlkZ3lvdW50c3V6anlic25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1ODY1MTksImV4cCI6MjA5ODE2MjUxOX0.Cd3TqUBZsNWV00AZGkrElJVmNlWPccDgtl-n95BVwjg";
+        window.AGRO_CONFIG.SUPABASE_ANON_KEY;
 
     const statusEl = document.getElementById("statusAcesso");
 
