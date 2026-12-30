@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 
-const URL_SB = 'https://keiydgyountsuzjybsng.supabase.co';
+const URL_SB = window.AGRO_CONFIG.SUPABASE_URL;
 const KEY_SB = 'sb_publishable_VlVmDrL1fusCD8SCmhHMKA_Y37An3Ic';
 
 const DB = 'agro_intelligence_offline';
