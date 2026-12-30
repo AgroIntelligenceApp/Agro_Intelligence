@@ -1,604 +1,218 @@
-
-/* =========================================================
-   AGRO INTELLIGENCE
-   MAPA GEOGRÁFICO DAS AVALIAÇÕES DE PLANTIO
-
-   Arquivo: qualidade/plantio/mapa_plantio.js
-
-   Integração:
-   - plantio.js
-   - Leaflet 1.9.4
-   - OpenStreetMap
-   - Dados da tabela avaliacoes_plantio
-   ========================================================= */
-
+/* Mapa geográfico das avaliações de plantio (mesmo padrão dos mapas do módulo Agro Intelligence).
+   - Polígonos dos talhões, coloridos pelo percentual de gemas viáveis do talhão.
+   - Avaliação com GPS: ponto no local da coleta.
+   - Avaliação sem GPS: ponto no centro do talhão.
+   Depende de window.PlantioAI.getMapData() (plantio.js). */
 (function () {
     'use strict';
 
-    const CONFIG = {
-        centroInicial: [-15.5, -49.5],
-        zoomInicial: 5,
-        intervaloAtualizacao: 3000,
-        limiteTentativas: 40
-    };
+    const CONFIG = { centro: [-15.5, -49.5], zoom: 5, tentativas: 40, intervalo: 1500 };
+    let mapa = null, camadaTalhoes = null, camadaPontos = null;
+    let talhoes = [], registros = [];
 
-    let mapa = null;
-    let camadaPontos = null;
-    let controleCamadas = null;
-    let inicializado = false;
-    let ultimaQuantidade = -1;
-
-    const elementos = {};
-
-    /* =====================================================
-       ELEMENTOS DA TELA
-       ===================================================== */
-
-    function localizarElementos() {
-        elementos.mapa = document.getElementById('map');
-        elementos.status = document.getElementById('status');
-        elementos.totalPontos = document.getElementById('total-pontos');
-        elementos.totalFazendas = document.getElementById('total-fazendas');
-        elementos.totalTalhoes = document.getElementById('total-talhoes');
-        elementos.sync = document.getElementById('sync-count');
-    }
-
-    /* =====================================================
-       MENSAGENS
-       ===================================================== */
-
-    function mensagem(texto, tipo) {
-        if (!elementos.status) return;
-
-        elementos.status.textContent = texto;
-        elementos.status.className = 'status';
-
-        if (tipo) {
-            elementos.status.classList.add(tipo);
-        }
-    }
-
-    /* =====================================================
-       TRATAMENTO DOS DADOS
-       ===================================================== */
-
-    function numero(valor) {
-        if (valor === null || valor === undefined || valor === '') {
-            return null;
-        }
-
-        const n = Number(
-            String(valor).replace(',', '.')
-        );
-
+    const el = id => document.getElementById(id);
+    const num = v => {
+        if (v === null || v === undefined || v === '') return null;
+        const n = Number(v);
         return Number.isFinite(n) ? n : null;
+    };
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const fmtPct = v => v == null ? '—' : v.toFixed(1).replace('.', ',') + '%';
+    const chave = (bloco, talhao) => (String(bloco || '') + '-' + String(talhao || '')).toUpperCase();
+
+    function status(texto, tipo) {
+        const s = el('status');
+        if (!s) return;
+        s.textContent = texto;
+        s.className = 'status' + (tipo ? ' ' + tipo : '');
+        s.style.display = texto ? 'block' : 'none';
     }
 
-    function texto(valor) {
-        if (valor === null || valor === undefined || valor === '') {
-            return 'Não informado';
+    /* Gemas viáveis: valor salvo ou total - danos mecânicos - danos de broca */
+    function viaveis(r) {
+        let v = num(r.gemas_viaveis);
+        const t = num(r.gemas_totais);
+        if (v === null && t !== null) {
+            const m = num(r.gemas_danos_mecanicos), b = num(r.gemas_danos_broca);
+            if (m !== null && b !== null) v = t - m - b;
         }
-
-        return String(valor);
+        return v;
     }
-
-    function escapar(valor) {
-        return String(valor ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+    function pctViaveis(r) {
+        const t = num(r.gemas_totais), v = viaveis(r);
+        if (t === null || t <= 0 || v === null) return null;
+        return v / t * 100;
     }
-
-    function obterGemasViaveis(registro) {
-        const salvo = numero(registro.gemas_viaveis);
-
-        if (salvo !== null) {
-            return salvo;
-        }
-
-        const total = numero(registro.gemas_totais);
-        const mecanico = numero(registro.gemas_danos_mecanicos);
-        const broca = numero(registro.gemas_danos_broca);
-
-        if (
-            total === null ||
-            mecanico === null ||
-            broca === null
-        ) {
-            return null;
-        }
-
-        return total - mecanico - broca;
-    }
-
-    function obterPercentualViaveis(registro) {
-        const total = numero(registro.gemas_totais);
-        const viaveis = obterGemasViaveis(registro);
-
-        if (
-            total === null ||
-            total <= 0 ||
-            viaveis === null
-        ) {
-            return null;
-        }
-
-        return (viaveis / total) * 100;
-    }
-
-    function obterCor(registro) {
-        const percentual = obterPercentualViaveis(registro);
-
-        if (percentual === null) {
-            return '#94a3b8';
-        }
-
-        if (percentual >= 80) {
-            return '#22c55e';
-        }
-
-        if (percentual >= 60) {
-            return '#eab308';
-        }
-
+    function corPct(p) {
+        if (p === null) return '#64748b';
+        if (p >= 80) return '#22c55e';
+        if (p >= 60) return '#eab308';
         return '#ef4444';
     }
 
-    /* =====================================================
-       VALIDAÇÃO DAS COORDENADAS
-       ===================================================== */
-
-    function obterCoordenadas(registro) {
-        const latitude = numero(registro.latitude);
-        const longitude = numero(registro.longitude);
-
-        if (latitude === null || longitude === null) {
-            return null;
-        }
-
-        if (latitude < -90 || latitude > 90) {
-            return null;
-        }
-
-        if (longitude < -180 || longitude > 180) {
-            return null;
-        }
-
-        if (latitude === 0 && longitude === 0) {
-            return null;
-        }
-
-        return [latitude, longitude];
+    /* Centro do talhão: média dos vértices do anel externo (Polygon ou MultiPolygon) */
+    function centroide(geom) {
+        if (!geom || !geom.coordinates) return null;
+        const anel = geom.type === 'MultiPolygon' ? geom.coordinates[0][0] : geom.coordinates[0];
+        if (!anel || !anel.length) return null;
+        return {
+            lat: anel.reduce((s, p) => s + p[1], 0) / anel.length,
+            lng: anel.reduce((s, p) => s + p[0], 0) / anel.length
+        };
     }
 
-    /* =====================================================
-       MAPA LEAFLET
-       ===================================================== */
+    /* Coordenada válida da avaliação, ou null */
+    function gps(r) {
+        const lat = num(r.latitude), lng = num(r.longitude);
+        if (lat === null || lng === null) return null;
+        if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+        if (lat === 0 && lng === 0) return null;
+        return { lat, lng };
+    }
 
-    function criarMapa() {
-        if (mapa) return;
-
-        if (!elementos.mapa) {
-            throw new Error('Elemento do mapa não encontrado.');
+    function talhaoDaAvaliacao(r) {
+        if (r.talhao_id) {
+            const porId = talhoes.find(t => String(t.id) === String(r.talhao_id));
+            if (porId) return porId;
         }
+        return talhoes.find(t => chave(t.codigo_bloco, t.codigo_talhao) === chave(r.codigo_bloco, r.codigo_talhao)) || null;
+    }
 
-        if (typeof L === 'undefined') {
-            throw new Error('Biblioteca Leaflet não foi carregada.');
+    function filtrados() {
+        const faz = el('filtro-fazenda') ? el('filtro-fazenda').value : '';
+        if (!faz) return registros;
+        return registros.filter(r => {
+            const t = talhaoDaAvaliacao(r);
+            return ((t && t.nome_fazenda) || r.nome_fazenda || '') === faz;
+        });
+    }
+
+    function desenhar() {
+        if (!window.L) {
+            el('map').innerHTML = '<p class="sub" style="padding:14px">Mapa indisponível sem conexão.</p>';
+            return;
         }
+        if (!mapa) {
+            mapa = L.map('map').setView(CONFIG.centro, CONFIG.zoom);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(mapa);
+        }
+        if (camadaTalhoes) mapa.removeLayer(camadaTalhoes);
+        if (camadaPontos) mapa.removeLayer(camadaPontos);
 
-        mapa = L.map('map', {
-            center: CONFIG.centroInicial,
-            zoom: CONFIG.zoomInicial,
-            zoomControl: true,
-            scrollWheelZoom: true
+        const lista = filtrados();
+        const faz = el('filtro-fazenda') ? el('filtro-fazenda').value : '';
+
+        /* percentual médio por talhão (ponderado pelas gemas) */
+        const porTalhao = new Map();
+        lista.forEach(r => {
+            const t = talhaoDaAvaliacao(r);
+            if (!t) return;
+            const k = String(t.id);
+            const x = porTalhao.get(k) || { tot: 0, via: 0, n: 0 };
+            const tot = num(r.gemas_totais), via = viaveis(r);
+            if (tot !== null && via !== null && tot > 0) { x.tot += tot; x.via += via; }
+            x.n++;
+            porTalhao.set(k, x);
         });
 
-        L.tileLayer(
-            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-            {
-                attribution:
-                    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
-                maxZoom: 19
-            }
-        ).addTo(mapa);
-
-        camadaPontos = L.layerGroup().addTo(mapa);
-
-        controleCamadas = L.control.layers(
-            null,
-            {
-                'Avaliações de plantio': camadaPontos
+        const poligonos = talhoes.filter(t => t.geom && (!faz || t.nome_fazenda === faz));
+        camadaTalhoes = L.geoJSON({
+            type: 'FeatureCollection',
+            features: poligonos.map(t => {
+                const x = porTalhao.get(String(t.id));
+                const p = x && x.tot > 0 ? x.via / x.tot * 100 : null;
+                return {
+                    type: 'Feature',
+                    properties: { codigo: chave(t.codigo_bloco, t.codigo_talhao), fazenda: t.nome_fazenda || '', area: num(t.area_hectares), pct: p, n: x ? x.n : 0 },
+                    geometry: t.geom
+                };
+            })
+        }, {
+            style: f => {
+                const p = f.properties.pct;
+                return { color: '#ffffff', weight: 1.5, opacity: .8, fillColor: corPct(p), fillOpacity: p === null ? .12 : .38 };
             },
-            {
-                collapsed: true
+            onEachFeature: (f, layer) => {
+                const p = f.properties;
+                layer.bindTooltip(
+                    `<b>${esc(p.codigo)}</b> · ${esc(p.fazenda)}<br>` +
+                    (p.area ? `${p.area.toFixed(2).replace('.', ',')} ha<br>` : '') +
+                    (p.pct === null ? 'Sem avaliação' : `Gemas viáveis: ${fmtPct(p.pct)} · ${p.n} avaliação(ões)`),
+                    { sticky: true }
+                );
             }
-        ).addTo(mapa);
+        }).addTo(mapa);
 
-        setTimeout(function () {
-            mapa.invalidateSize();
-        }, 300);
-    }
-
-    /* =====================================================
-       POPUP DA AVALIAÇÃO
-       ===================================================== */
-
-    function montarPopup(registro) {
-        const percentual = obterPercentualViaveis(registro);
-        const viaveis = obterGemasViaveis(registro);
-
-        const percentualTexto = percentual === null
-            ? 'Não calculado'
-            : percentual.toFixed(1).replace('.', ',') + '%';
-
-        const viaveisTexto = viaveis === null
-            ? 'Não informado'
-            : viaveis.toFixed(0);
-
-        const pendencia = registro.__pending
-            ? '<div style="color:#fbbf24;margin-top:6px;">Registro aguardando sincronização</div>'
-            : '';
-
-        return `
-            <div style="min-width:210px;">
-
-                <div class="popup-titulo">
-                    Avaliação de Plantio
-                </div>
-
-                <strong>Data:</strong>
-                ${escapar(texto(registro.data_avaliacao))}
-                <br>
-
-                <strong>Fazenda:</strong>
-                ${escapar(texto(registro.nome_fazenda))}
-                <br>
-
-                <strong>Bloco:</strong>
-                ${escapar(texto(registro.codigo_bloco))}
-                <br>
-
-                <strong>Talhão:</strong>
-                ${escapar(texto(registro.codigo_talhao))}
-                <br>
-
-                <strong>Tipo de plantio:</strong>
-                ${escapar(texto(registro.tipo_plantio))}
-                <br>
-
-                <hr style="border:0;border-top:1px solid rgba(255,255,255,.2);">
-
-                <strong>Gemas totais:</strong>
-                ${escapar(texto(registro.gemas_totais))}
-                <br>
-
-                <strong>Gemas viáveis:</strong>
-                ${escapar(viaveisTexto)}
-                <br>
-
-                <strong>Viabilidade:</strong>
-                <span style="font-weight:800;">
-                    ${escapar(percentualTexto)}
-                </span>
-                <br>
-
-                <strong>Espaçamento:</strong>
-                ${escapar(texto(registro.espacamento_m))} m
-                <br>
-
-                <strong>Cobrição:</strong>
-                ${escapar(texto(registro.cobricao_cm))} cm
-                <br>
-
-                <strong>Profundidade:</strong>
-                ${escapar(texto(registro.profundidade_sulco_cm))} cm
-
-                ${pendencia}
-
-            </div>
-        `;
-    }
-
-    /* =====================================================
-       MARCADOR GEOGRÁFICO
-       ===================================================== */
-
-    function criarMarcador(registro, coordenadas) {
-        const cor = obterCor(registro);
-
-        const marcador = L.circleMarker(coordenadas, {
-            radius: 9,
-            color: '#ffffff',
-            weight: 2,
-            opacity: 1,
-            fillColor: cor,
-            fillOpacity: 0.9
-        });
-
-        marcador.bindPopup(
-            montarPopup(registro),
-            {
-                maxWidth: 300
+        /* pontos: GPS quando existe; senão, centro do talhão */
+        camadaPontos = L.layerGroup().addTo(mapa);
+        let comGps = 0, semGps = 0;
+        lista.forEach(r => {
+            const t = talhaoDaAvaliacao(r);
+            let coord = gps(r), origem = 'GPS';
+            if (coord) comGps++;
+            else {
+                coord = t ? centroide(t.geom) : null;
+                origem = 'centro do talhão';
+                if (!coord) return;
+                semGps++;
             }
-        );
-
-        marcador.addTo(camadaPontos);
-
-        return marcador;
-    }
-
-    /* =====================================================
-       ATUALIZAÇÃO DOS INDICADORES
-       ===================================================== */
-
-    function atualizarResumo(registros, georreferenciados) {
-        const fazendas = new Set();
-        const talhoes = new Set();
-
-        georreferenciados.forEach(function (item) {
-            const registro = item.registro;
-
-            const fazenda = registro.nome_fazenda;
-
-            if (fazenda) {
-                fazendas.add(String(fazenda).trim());
-            }
-
-            const talhaoId = registro.talhao_id ||
-                [
-                    registro.codigo_bloco || '',
-                    registro.codigo_talhao || ''
-                ].join('-');
-
-            if (talhaoId) {
-                talhoes.add(String(talhaoId));
-            }
-        });
-
-        if (elementos.totalPontos) {
-            elementos.totalPontos.textContent =
-                georreferenciados.length +
-                ' avaliações georreferenciadas';
-        }
-
-        if (elementos.totalFazendas) {
-            elementos.totalFazendas.textContent =
-                fazendas.size + ' fazendas';
-        }
-
-        if (elementos.totalTalhoes) {
-            elementos.totalTalhoes.textContent =
-                talhoes.size + ' talhões';
-        }
-
-        if (elementos.sync) {
-            const pendentes = registros.filter(function (r) {
-                return r.__pending === true;
-            }).length;
-
-            elementos.sync.textContent =
-                pendentes + ' pendente(s)';
-
-            elementos.sync.className =
-                'pill ' + (pendentes ? 'pending' : '');
-        }
-    }
-
-    /* =====================================================
-       DESENHAR PONTOS NO MAPA
-       ===================================================== */
-
-    function desenharPontos(registros) {
-        camadaPontos.clearLayers();
-
-        const georreferenciados = [];
-
-        registros.forEach(function (registro) {
-            const coordenadas = obterCoordenadas(registro);
-
-            if (!coordenadas) return;
-
-            georreferenciados.push({
-                registro: registro,
-                coordenadas: coordenadas
+            const p = pctViaveis(r);
+            const m = L.circleMarker([coord.lat, coord.lng], {
+                radius: 6, color: '#ffffff', weight: 1.5,
+                fillColor: corPct(p), fillOpacity: .95,
+                dashArray: origem === 'GPS' ? null : '3 3'
             });
+            m.bindPopup(
+                `<b>${esc(t ? chave(t.codigo_bloco, t.codigo_talhao) : (r.codigo_talhao || '—'))}</b><br>` +
+                `${esc(t ? t.nome_fazenda : (r.nome_fazenda || ''))}<br>` +
+                `Data: ${esc(String(r.data_avaliacao || '').slice(0, 10))}<br>` +
+                `Gemas viáveis: ${fmtPct(p)}<br>` +
+                `Localização: ${origem}`
+            );
+            m.addTo(camadaPontos);
         });
 
-        georreferenciados.forEach(function (item) {
-            criarMarcador(
-                item.registro,
-                item.coordenadas
-            );
-        });
+        /* indicadores */
+        const talhoesAvaliados = new Set(lista.map(r => { const t = talhaoDaAvaliacao(r); return t ? String(t.id) : null; }).filter(Boolean));
+        const fazendas = new Set(talhoes.map(t => t.nome_fazenda).filter(Boolean));
+        el('k-avaliacoes').textContent = lista.length.toLocaleString('pt-BR');
+        el('k-gps').textContent = comGps.toLocaleString('pt-BR');
+        el('k-centro').textContent = semGps.toLocaleString('pt-BR');
+        el('k-talhoes').textContent = talhoesAvaliados.size.toLocaleString('pt-BR') + ' de ' + poligonos.length.toLocaleString('pt-BR');
+        el('k-fazendas').textContent = fazendas.size.toLocaleString('pt-BR');
 
-        atualizarResumo(registros, georreferenciados);
-
-        if (georreferenciados.length > 0) {
-            const limites = L.latLngBounds(
-                georreferenciados.map(function (item) {
-                    return item.coordenadas;
-                })
-            );
-
-            mapa.fitBounds(limites, {
-                padding: [40, 40],
-                maxZoom: 17
-            });
-
-            mensagem(
-                georreferenciados.length +
-                ' avaliações localizadas no mapa.',
-                'success'
-            );
-
-        } else {
-            mapa.setView(
-                CONFIG.centroInicial,
-                CONFIG.zoomInicial
-            );
-
-            mensagem(
-                registros.length
-                    ? 'Existem avaliações cadastradas, mas nenhuma possui coordenadas GPS válidas.'
-                    : 'Nenhuma avaliação de plantio encontrada para este cliente.',
-                'warn'
-            );
-        }
-
-        setTimeout(function () {
-            mapa.invalidateSize();
-        }, 200);
+        const b = camadaTalhoes.getBounds();
+        if (b.isValid()) mapa.fitBounds(b, { padding: [20, 20] });
     }
 
-    /* =====================================================
-       BUSCAR DADOS DO PLANTIO.JS
-       ===================================================== */
+    function preencherFiltro() {
+        const f = el('filtro-fazenda');
+        if (!f) return;
+        const fazendas = [...new Set(talhoes.map(t => t.nome_fazenda).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        f.innerHTML = '<option value="">Todas</option>' + fazendas.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+        f.onchange = desenhar;
+    }
 
-    async function carregarDados() {
-        if (
-            !window.PlantioAI ||
-            typeof window.PlantioAI.getMapData !== 'function'
-        ) {
-            return false;
-        }
-
-        const resultado = await window.PlantioAI.getMapData();
-
-        if (!resultado || resultado.pronto !== true) {
-            return false;
-        }
-
-        const registros = Array.isArray(resultado.registros)
-            ? resultado.registros
-            : [];
-
-        desenharPontos(registros);
-
-        ultimaQuantidade = registros.length;
-
+    async function carregar() {
+        if (!window.PlantioAI || typeof window.PlantioAI.getMapData !== 'function') return false;
+        const res = await window.PlantioAI.getMapData();
+        if (!res || res.pronto !== true) return false;
+        registros = Array.isArray(res.registros) ? res.registros : [];
+        talhoes = Array.isArray(res.talhoes) ? res.talhoes : [];
+        preencherFiltro();
+        desenhar();
+        status(registros.length ? '' : 'Ainda não há avaliações cadastradas para o mapa.', '');
         return true;
     }
 
-    /* =====================================================
-       INICIALIZAÇÃO
-       ===================================================== */
-
     async function iniciar() {
-        localizarElementos();
-
-        if (!elementos.mapa) {
-            return;
+        let ok = false;
+        for (let i = 0; i < CONFIG.tentativas && !ok; i++) {
+            try { ok = await carregar(); } catch (e) { console.error(e); }
+            if (!ok) await new Promise(r => setTimeout(r, CONFIG.intervalo));
         }
-
-        try {
-            criarMapa();
-
-            mensagem(
-                'Aguardando carregamento das avaliações de plantio…'
-            );
-
-            let tentativas = 0;
-
-            const verificar = async function () {
-                tentativas++;
-
-                try {
-                    const carregou = await carregarDados();
-
-                    if (carregou) {
-                        inicializado = true;
-                        return;
-                    }
-
-                    if (tentativas >= CONFIG.limiteTentativas) {
-                        mensagem(
-                            'Não foi possível carregar os dados do Plantio. Verifique a inicialização do módulo.',
-                            'error'
-                        );
-                        return;
-                    }
-
-                    setTimeout(verificar, CONFIG.intervaloAtualizacao);
-
-                } catch (erro) {
-                    console.error(
-                        'Erro ao carregar avaliações:',
-                        erro
-                    );
-
-                    if (tentativas >= CONFIG.limiteTentativas) {
-                        mensagem(
-                            'Erro ao carregar avaliações: ' +
-                            (erro.message || String(erro)),
-                            'error'
-                        );
-                        return;
-                    }
-
-                    setTimeout(verificar, CONFIG.intervaloAtualizacao);
-                }
-            };
-
-            verificar();
-
-        } catch (erro) {
-            console.error('Erro ao iniciar mapa de plantio:', erro);
-
-            mensagem(
-                erro.message || 'Não foi possível iniciar o mapa.',
-                'error'
-            );
-        }
+        if (!ok) status('Não foi possível carregar os dados do mapa. Verifique a conexão e atualize a página.', 'error');
     }
 
-    /* =====================================================
-       ATUALIZAÇÃO MANUAL
-       ===================================================== */
-
-    window.MapaPlantioAI = {
-        atualizar: async function () {
-            try {
-                await carregarDados();
-            } catch (erro) {
-                console.error(erro);
-
-                mensagem(
-                    'Erro ao atualizar o mapa.',
-                    'error'
-                );
-            }
-        },
-
-        centralizar: function () {
-            if (mapa) {
-                mapa.setView(
-                    CONFIG.centroInicial,
-                    CONFIG.zoomInicial
-                );
-            }
-        },
-
-        estado: function () {
-            return {
-                inicializado: inicializado,
-                quantidade: ultimaQuantidade
-            };
-        }
-    };
-
-    /* =====================================================
-       EVENTO DE INICIALIZAÇÃO
-       ===================================================== */
-
-    if (document.readyState === 'loading') {
-        document.addEventListener(
-            'DOMContentLoaded',
-            iniciar
-        );
-    } else {
-        iniciar();
-    }
-
+    document.addEventListener('DOMContentLoaded', () => { iniciar(); });
 })();

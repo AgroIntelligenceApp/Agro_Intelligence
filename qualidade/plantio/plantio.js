@@ -310,7 +310,7 @@ async function init() {
 
         const { data:talhoes, error:erroTalhoes } = await sb
             .from('talhoes')
-            .select('id,codigo_talhao,codigo_bloco,nome_fazenda')
+            .select('id,codigo_talhao,codigo_bloco,nome_fazenda,area_hectares,geom')
             .eq('cliente_id', ctx.cliente_id)
             .order('codigo_bloco')
             .order('codigo_talhao');
@@ -1104,7 +1104,8 @@ window.PlantioAI = {
 
             return {
                 pronto: true,
-                registros: locais
+                registros: locais,
+                talhoes: ctx.talhoes || []
             };
         }
 
@@ -1162,7 +1163,8 @@ window.PlantioAI = {
 
             return {
                 pronto: true,
-                registros: registros
+                registros: registros,
+                talhoes: ctx.talhoes || []
             };
 
         } catch (erro) {

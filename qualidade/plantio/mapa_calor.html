@@ -1,174 +1,44 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-
-    <link rel="manifest" href="manifest.webmanifest">
-    <link rel="stylesheet" href="plantio.css">
-
-    <title>Mapa de Calor | Agro Intelligence</title>
-
-    <!-- Bibliotecas -->
-    <script src="../../config.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agro Intelligence | Qualidade do Plantio — Mapa</title>
+<meta name="theme-color" content="#10251a">
+<script src="../../config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    >
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <!-- Mantém as funções gerais do módulo Plantio -->
-    <script defer src="plantio.js"></script>
-
-    <!-- Novo mapa geográfico do Plantio -->
-    <script defer src="mapa_plantio.js"></script>
-
-    <style>
-        body > header {
-            position: relative;
-            min-height: 82px;
-            padding: 14px 22px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        body > header .brand {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            color: inherit;
-            text-decoration: none;
-            font-size: 1.25rem;
-            font-weight: 800;
-        }
-
-        body > header .brand img {
-            display: block;
-            width: 48px;
-            height: 48px;
-            object-fit: contain;
-        }
-
-        body > header .header-actions {
-            position: absolute;
-            right: 22px;
-            top: 50%;
-            transform: translateY(-50%);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        #map {
-            width: 100%;
-            height: 560px;
-            min-height: 360px;
-            border: 1px solid rgba(255,255,255,.15);
-            border-radius: 14px;
-            overflow: hidden;
-            background: #10251a;
-            z-index: 1;
-        }
-
-        .mapa-legenda {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 18px;
-            margin-top: 18px;
-            color: #c8dfd0;
-            font-size: .86rem;
-        }
-
-        .mapa-legenda-item {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-        }
-
-        .mapa-cor {
-            width: 13px;
-            height: 13px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-
-        .mapa-resumo {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin: 14px 0;
-        }
-
-        .mapa-resumo span {
-            display: inline-flex;
-            padding: 7px 12px;
-            border: 1px solid rgba(255,255,255,.13);
-            border-radius: 9px;
-            background: rgba(255,255,255,.04);
-            color: #d8eee0;
-            font-size: .83rem;
-        }
-
-        .leaflet-popup-content-wrapper,
-        .leaflet-popup-tip {
-            background: #10251a;
-            color: #edf8f0;
-        }
-
-        .leaflet-popup-content {
-            line-height: 1.7;
-        }
-
-        .popup-titulo {
-            font-weight: 800;
-            color: #86efac;
-            margin-bottom: 5px;
-        }
-
-        @media (max-width: 650px) {
-            body > header {
-                flex-direction: column;
-                gap: 12px;
-                padding: 14px;
-            }
-
-            body > header .header-actions {
-                position: static;
-                transform: none;
-                flex-wrap: wrap;
-                justify-content: center;
-            }
-
-            body > header .brand img {
-                width: 42px;
-                height: 42px;
-            }
-
-            body > header .brand {
-                font-size: 1.1rem;
-            }
-
-            #map {
-                height: 440px;
-            }
-        }
-    </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link rel="stylesheet" href="../../agro-topo.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#07130c;color:#e8f5ec}
+main{max-width:1100px;margin:auto;padding:18px 22px 40px}
+h1{font-size:1.4rem;margin:6px 0}
+.sub{color:#9ab3a3;font-size:.9rem}
+.panel{background:rgba(20,35,28,.85);border:1px solid #2f5b40;border-radius:14px;padding:16px;margin:14px 0}
+.panel h2{font-size:1rem;margin:0 0 10px}
+.filtros{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#9ab3a3;margin-bottom:4px}
+select{padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a11;color:#fff;min-width:220px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:linear-gradient(145deg,#153524,#0c1d14);border:1px solid #2f5b40;border-radius:14px;padding:14px}
+.kpi small{color:#9bc7a8;font-size:.72rem;text-transform:uppercase}
+.kpi strong{display:block;font-size:1.4rem;color:#fff;margin-top:4px}
+#map{height:520px;border-radius:12px;background:#0a1a11}
+.legenda{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.85rem}
+.legenda span{display:flex;align-items:center;gap:6px}
+.legenda i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #fff}
+.status{padding:10px 14px;border-radius:10px;border:1px solid #345d42;background:#10281a;color:#ccebd5;margin:10px 0;display:none}
+.status.error{border-color:#8f4141;background:#351616;color:#ffcaca}
+.status.warn{border-color:#8b7132;background:#30260f;color:#ffe8a6}
+.pill{display:inline-block;padding:4px 10px;border:1px solid #3b674a;border-radius:99px;font-size:.78rem;color:#bde8c9}
+.pill.pend{color:#ffe08a;border-color:#8b7132}
+.tip{background:rgba(10,26,16,.95);border:1px solid #2f5b40;color:#e8f5ec;border-radius:8px}
+</style>
 </head>
-
-<!--
-    IMPORTANTE:
-    O valor mapa-geografico impede que o desenho antigo em SVG
-    do plantio.js seja executado nesta página.
--->
 <body data-page="mapa-geografico">
-
 <header class="top">
     <div class="top-left"></div>
     <div class="top-center">
@@ -178,81 +48,47 @@
         </a>
     </div>
     <div class="top-right">
-        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+        <a class="ib" href="../../configuracoes.html" aria-label="Configurações" title="Configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg></a>
         <div class="user"><div id="user-avatar" role="img" aria-label="Usuário"></div></div>
         <button class="btn-logout" id="logout">Sair</button>
     </div>
 </header>
 
-<main class="wrap">
+<main>
+    <h1>Qualidade do Plantio — Mapa</h1>
+    <p class="sub">Talhões coloridos pelo percentual de gemas viáveis. Avaliações com GPS aparecem no local da coleta; sem GPS, o ponto fica no centro do talhão.</p>
 
-    <div class="heading">
-        <div>
-            <div class="eyebrow">Qualidade Agrícola / Plantio</div>
-
-            <h1>Mapa de calor das avaliações</h1>
-
-            <p class="sub">
-                Distribuição geográfica das avaliações de plantio
-                conforme a proporção de gemas viáveis.
-            </p>
-        </div>
-    </div>
-
-    <div id="status" class="status">
-        Inicializando mapa geográfico…
-    </div>
+    <div id="status" class="status"></div>
+    <span id="sync-count" class="pill" style="display:none"></span>
 
     <section class="panel">
-
-        <h2>Distribuição geográfica</h2>
-
-        <p class="muted">
-            Cada marcador representa uma avaliação realizada com GPS.
-            Clique no marcador para consultar os dados da avaliação.
-        </p>
-
-        <div class="mapa-resumo">
-            <span id="total-pontos">0 avaliações georreferenciadas</span>
-            <span id="total-fazendas">0 fazendas</span>
-            <span id="total-talhoes">0 talhões</span>
+        <div class="filtros">
+            <div><label for="filtro-fazenda">Fazenda</label><select id="filtro-fazenda"><option value="">Todas</option></select></div>
         </div>
-
-        <div id="map"></div>
-
-        <div class="mapa-legenda">
-
-            <div class="mapa-legenda-item">
-                <i class="mapa-cor" style="background:#22c55e"></i>
-                80% ou mais de gemas viáveis
-            </div>
-
-            <div class="mapa-legenda-item">
-                <i class="mapa-cor" style="background:#eab308"></i>
-                60% a 79% de gemas viáveis
-            </div>
-
-            <div class="mapa-legenda-item">
-                <i class="mapa-cor" style="background:#ef4444"></i>
-                Abaixo de 60%
-            </div>
-
-            <div class="mapa-legenda-item">
-                <i class="mapa-cor" style="background:#94a3b8"></i>
-                Sem dados suficientes
-            </div>
-
-        </div>
-
-        <p class="muted" style="margin-top:15px;font-size:.8rem">
-            A visualização utiliza as coordenadas GPS registradas
-            durante as avaliações. A posição dos marcadores corresponde
-            ao local de coleta.
-        </p>
-
     </section>
 
+    <section class="kpis">
+        <div class="kpi"><small>Avaliações</small><strong id="k-avaliacoes">—</strong></div>
+        <div class="kpi"><small>Com GPS</small><strong id="k-gps">—</strong></div>
+        <div class="kpi"><small>No centro do talhão</small><strong id="k-centro">—</strong></div>
+        <div class="kpi"><small>Talhões avaliados</small><strong id="k-talhoes">—</strong></div>
+        <div class="kpi"><small>Fazendas</small><strong id="k-fazendas">—</strong></div>
+    </section>
+
+    <section class="panel">
+        <h2>Mapa</h2>
+        <div id="map"></div>
+        <div class="legenda">
+            <span><i style="background:#22c55e"></i> 80% ou mais de gemas viáveis</span>
+            <span><i style="background:#eab308"></i> 60% a 79%</span>
+            <span><i style="background:#ef4444"></i> abaixo de 60%</span>
+            <span><i style="background:#64748b"></i> talhão sem avaliação</span>
+        </div>
+    </section>
 </main>
+
+<script src="plantio.js" defer></script>
+<script src="mapa_plantio.js" defer></script>
 <script src="../../agro-topo.js"></script>
 </body>
 </html>
