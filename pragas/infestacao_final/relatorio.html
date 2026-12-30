@@ -98,6 +98,13 @@ select,input{width:100%;padding:10px;border-radius:10px;border:1px solid #31563d
     <section class="panel">
         <h2>Mapa de calor e talhões: onde houve mais dano</h2>
         <div id="mapa"></div>
+    <div class="legenda" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.85rem">
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#22c55e"></i> menor índice</span>
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#f59e0b"></i> índice intermediário</span>
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ef4444"></i> maior índice</span>
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#64748b"></i> talhão sem amostragem</span>
+    </div>
+
         <p class="sub" style="font-size:.8rem">Os contornos mostram os talhões: verde = menos brocado, vermelho = mais brocado, cinza = ainda sem amostra. Passe o dedo ou o mouse sobre um talhão para ver o código e a %. Amostras com GPS usam o local da coleta; as importadas usam o centro do talhão.</p>
     </section>
 
