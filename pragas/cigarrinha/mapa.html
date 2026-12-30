@@ -45,6 +45,11 @@ select{padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a
     <h1>Cigarrinha — Mapa</h1>
     <p class="sub">Talhões coloridos pelo índice de ninfas por metro (verde = menos, vermelho = mais). Cinza = ainda sem amostragem. O calor indica onde há mais ninfas.</p>
     <div id="status" class="status"></div>
+    <div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0">
+        <div class="kpi"><small>Amostragens</small><strong id="k-amostras">—</strong></div>
+        <div class="kpi"><small>Talhões amostrados</small><strong id="k-talhoes">—</strong></div>
+        <div class="kpi"><small>Talhões sem amostra</small><strong id="k-sem">—</strong></div>
+    </div>
     <section class="panel">
         <div style="display:flex;gap:12px;flex-wrap:wrap">
             <div><div class="sub">Fazenda</div><select id="f-faz"><option value="">Todas</option></select></div>
@@ -52,6 +57,13 @@ select{padding:10px;border-radius:10px;border:1px solid #31563d;background:#0a1a
     </section>
     <section class="panel">
         <div id="mapa"></div>
+    <div class="legenda" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.85rem">
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#22c55e"></i> menor índice</span>
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#f59e0b"></i> índice intermediário</span>
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ef4444"></i> maior índice</span>
+        <span><i style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#64748b"></i> talhão sem amostragem</span>
+    </div>
+
     </section>
 </main>
 <script>
@@ -91,6 +103,7 @@ function desenhar(){
         style:f=>{const v=f.properties.valor;return {color:'#fff',weight:1.5,opacity:.8,fillColor:v==null?'#64748b':corDano(v,maxV),fillOpacity:v==null?.12:.4};},
         onEachFeature:(f,l)=>{const p=f.properties; l.bindTooltip(`<b>${esc(p.codigo)}</b><br>${esc(p.fazenda)}<br>${p.valor==null?'Sem amostragem':'Índice: '+p.valor.toFixed(2).replace('.',',')+' ninfas/m'}`,{sticky:true,className:'tip'});}
     }).addTo(mapa);
+    { const comVal=lista.filter(t=>val(t)!=null).length; const el=id=>document.getElementById(id); if(el('k-amostras')) el('k-amostras').textContent=amostras.length.toLocaleString('pt-BR'); if(el('k-talhoes')) el('k-talhoes').textContent=comVal.toLocaleString('pt-BR')+' de '+lista.length.toLocaleString('pt-BR'); if(el('k-sem')) el('k-sem').textContent=(lista.length-comVal).toLocaleString('pt-BR'); }
     const pts=lista.map(t=>{const c=centroide(t.geom),v=val(t); return c&&v!=null?[c.lat,c.lng,v]:null;}).filter(Boolean);
     if(pts.length){ const m=Math.max(...pts.map(p=>p[2]),0.0001); camadaC=L.heatLayer(pts.map(p=>[p[0],p[1],p[2]/m]),{radius:26,blur:20,maxZoom:15}).addTo(mapa); }
     const b=camadaT.getBounds(); if(b.isValid()) mapa.fitBounds(b,{padding:[20,20]});
