@@ -2651,8 +2651,10 @@ async function criarBlocos(){
     }
     sugestao=[];
     $('sugestao-resumo').textContent='';
+    const {data:vinc,error:eV}=await sb.rpc('broca_vincular_armadilhas',{p_cliente_id:id});
     await carregar();
-    aviso(`${criados} bloco(s) criado(s) para ${criados?'os talhões com estágio e maturação':'nenhum talhão'}.`,'ok');
+    const extra=eV?` Não foi possível vincular as armadilhas: ${eV.message}`:` Armadilhas vinculadas: ${vinc.vinculadas} · recomendações geradas: ${vinc.recomendacoes_geradas}.`;
+    aviso(`${criados} bloco(s) criado(s).${extra}`,eV?'error':'ok');
 }
 async function padrao(){
     const {error}=await sb.rpc('broca_padrao_cliente',{p_cliente_id:cli()});
