@@ -551,6 +551,7 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
                 <button id="sugerir" class="btn btn-secondary" type="button">Ver prévia da divisão</button>
                 <button id="criar-blocos" class="btn btn-primary" type="button">Criar blocos pelos parâmetros</button>
             </div>
+            <div id="bc-blocos-status" class="status" style="display:none;margin:10px 0"></div>
             <div id="sugestao-resumo" class="muted" style="margin:10px 0"></div>
             <h3 style="font-size:.95rem;margin:14px 0 8px">Talhões cadastrados</h3>
             <div id="bc-talhoes-resumo" class="muted" style="margin-bottom:8px"></div>
@@ -2494,7 +2495,11 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const cli=()=>window.bcCliente();
-const aviso=(t,tipo)=>window.bcMensagem($('status-broca'),t,tipo);
+const aviso=(t,tipo)=>{
+    window.bcMensagem($('status-broca'),t,tipo);
+    const b=$('bc-blocos-status');
+    if(b&&t){ window.bcMensagem(b,t,tipo); b.style.display='block'; b.scrollIntoView({behavior:'smooth',block:'center'}); }
+};
 let sugestao=[];
 
 function mostrarConjunto(){
@@ -2615,6 +2620,7 @@ async function sugerirBlocos(){
 }
 async function criarBlocos(){
     const id=cli();
+    aviso('Verificando talhões e parâmetros…','info');
     const {data,error}=await sb.rpc('broca_sugerir_blocos',{p_cliente_id:id});
     if(error) return aviso('Erro: '+error.message,'error');
     sugestao=data||[];
