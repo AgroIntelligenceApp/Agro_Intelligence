@@ -69,6 +69,9 @@ th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
 
     <section class="panel">
         <h2>Armadilhas</h2>
+        <p class="sub">Armadilhas sem bloco não geram recomendação. Ao vincular, cada uma entra no bloco do talhão que ela cobre, e o bloco é reavaliado.</p>
+        <button class="btn" id="btn-vincular" type="button">Vincular armadilhas aos blocos</button>
+        <div id="vinc-status" class="sub" style="margin:8px 0"></div>
         <div style="overflow-x:auto"><table><thead><tr><th>Código</th><th>Bloco</th><th>Situação</th><th>Retorno previsto</th><th>Última coleta</th><th>Recomendação</th></tr></thead><tbody id="armadilhas"></tbody></table></div>
     </section>
 
@@ -139,6 +142,18 @@ async function init(){
 document.getElementById('logout').addEventListener('click',async()=>{try{await sb.auth.signOut();}catch(_){} location.href='../../index.html';});
 document.addEventListener('DOMContentLoaded',()=>{init().catch(e=>aviso(e.message||String(e)));});
 })();
+
+document.getElementById('btn-vincular')?.addEventListener('click',async()=>{
+    const st=document.getElementById('vinc-status'); st.textContent='Vinculando armadilhas e avaliando os blocos…';
+    const sb2=window.supabase.createClient(window.AGRO_CONFIG.SUPABASE_URL,window.AGRO_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+    const {data:{session}}=await sb2.auth.getSession();
+    const {data:cli,error:e1}=await sb2.rpc('agro_cliente_id');
+    if(e1||!cli){ st.textContent='Não foi possível identificar o cliente.'; return; }
+    const {data,error}=await sb2.rpc('broca_vincular_armadilhas',{p_cliente_id:cli});
+    if(error){ st.textContent='Erro: '+error.message; return; }
+    st.textContent=`${data.vinculadas} armadilha(s) vinculada(s) · ${data.blocos_avaliados} bloco(s) avaliado(s) · ${data.recomendacoes_geradas} recomendação(ões) gerada(s).`;
+    setTimeout(()=>location.reload(),1500);
+});
 </script>
 <script src="../../agro-topo.js"></script>
 </body>
