@@ -1,0 +1,4 @@
+-- JÁ APLICADO no projeto de produção (migração "broca_vincular_armadilhas_e_avaliar_blocos").
+-- broca_vincular_armadilhas(cliente): liga cada armadilha sem bloco ao bloco do talhão que ela cobre
+-- e reavalia esses blocos (gera recomendação quando >= 60% das armadilhas passam do limite do mês).
+-- Usada pelo botão do relatório da Broca Armadilhas e logo após criar os blocos na Central.
