@@ -546,15 +546,22 @@ footer{text-align:center;color:#67816e;font-size:11px;padding:20px}
         </div>
 
         <div id="bc-v-blocos" class="bc-view" style="display:none">
-            <p class="panel-description">Blocos reúnem talhões com o mesmo estágio de corte e maturação, até o limite de área. O sistema sugere a divisão; você confere e aprova.</p>
+            <p class="panel-description">Blocos reúnem talhões com o mesmo estágio de corte e maturação, até o limite de área configurado (500 ha). Talhões sem estágio ou maturação precisam ser completados no cadastro de talhões antes.</p>
             <div class="toolbar">
-                <button id="sugerir" class="btn btn-secondary" type="button">Sugerir blocos</button>
-                <button id="aprovar" class="btn btn-primary" type="button" disabled>Aprovar sugestão</button>
+                <button id="sugerir" class="btn btn-secondary" type="button">Ver prévia da divisão</button>
+                <button id="criar-blocos" class="btn btn-primary" type="button">Criar blocos pelos parâmetros</button>
             </div>
             <div id="sugestao-resumo" class="muted" style="margin:10px 0"></div>
+            <h3 style="font-size:.95rem;margin:14px 0 8px">Talhões cadastrados</h3>
+            <div id="bc-talhoes-resumo" class="muted" style="margin-bottom:8px"></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Fazenda</th><th>Bloco</th><th>Talhão</th><th>Área (ha)</th><th>Variedade</th><th>Estágio</th><th>Maturação</th><th>Situação</th></tr></thead>
+                <tbody id="bc-talhoes-corpo"><tr><td colspan="8" class="muted">Carregando talhões…</td></tr></tbody>
+            </table></div>
+            <h3 style="font-size:.95rem;margin:18px 0 8px">Blocos criados</h3>
             <div class="table-wrap"><table>
                 <thead><tr><th>Bloco</th><th>Estágio</th><th>Maturação</th><th>Talhões</th><th>Área (ha)</th></tr></thead>
-                <tbody id="corpo-blocos"><tr><td colspan="5" class="muted">Clique em "Sugerir blocos".</td></tr></tbody>
+                <tbody id="corpo-blocos"><tr><td colspan="5" class="muted">Nenhum bloco cadastrado ainda.</td></tr></tbody>
             </table></div>
         </div>
 
@@ -2515,6 +2522,7 @@ async function carregar(){
     $('corpo-regras').innerHTML=(regras.data||[]).map(linhaRegra).join('');
     $('corpo-produtos').innerHTML=(produtos.data||[]).map(linhaProduto).join('');
     $('corpo-blocos').innerHTML=(blocos.data||[]).length?blocos.data.map(b=>`<tr><td>${esc(b.nome)}</td><td>${b.numero_corte===0?'Plantio':b.numero_corte+'º corte'}</td><td>${esc(b.maturacao)}</td><td colspan="2" class="muted">já cadastrado</td></tr>`).join(''):'<tr><td colspan="5" class="muted">Nenhum bloco cadastrado ainda.</td></tr>';
+    carregarTalhoes();
     aviso('','');
 }
 function opcoesMes(sel){return '<option value="">Todos</option>'+MESES.map((n,i)=>`<option value="${i+1}" ${sel==i+1?'selected':''}>${n}</option>`).join('');}
@@ -2571,38 +2579,74 @@ async function salvarProdutos(){
     aviso(error?'Erro: '+error.message:'Produtos salvos.',error?'error':'ok');
     if(!error) carregar();
 }
+async function carregarTalhoes(){
+    const id=cli(); if(!id) return;
+    const [tal,blocos,bt]=await Promise.all([
+        sb.from('talhoes').select('id,codigo_bloco,codigo_talhao,nome_fazenda,area_hectares,variedade,numero_corte,maturacao').eq('cliente_id',id).order('nome_fazenda').order('codigo_talhao'),
+        sb.from('broca_blocos').select('id,nome').eq('cliente_id',id),
+        sb.from('broca_bloco_talhoes').select('bloco_id,talhao_id').eq('cliente_id',id)
+    ]);
+    if(tal.error||blocos.error||bt.error){ $('bc-talhoes-corpo').innerHTML='<tr><td colspan="8" class="muted">Erro ao carregar talhões.</td></tr>'; return; }
+    const nomeBloco=new Map((blocos.data||[]).map(b=>[b.id,b.nome]));
+    const emBloco=new Map((bt.data||[]).map(x=>[x.talhao_id,nomeBloco.get(x.bloco_id)||'']));
+    const lista=tal.data||[];
+    let semEstagio=0, semBloco=0, comBloco=0;
+    $('bc-talhoes-corpo').innerHTML=lista.length?lista.map(t=>{
+        const incompleto=t.numero_corte===null||t.numero_corte===undefined||!t.maturacao;
+        let situacao;
+        if(incompleto){ situacao='<span style="color:#ffe08a">Sem estágio ou maturação</span>'; semEstagio++; }
+        else if(emBloco.has(t.id)){ situacao=esc(emBloco.get(t.id)); comBloco++; }
+        else { situacao='<span style="color:#fca5a5">Sem bloco</span>'; semBloco++; }
+        return `<tr><td>${esc(t.nome_fazenda||'—')}</td><td>${esc(t.codigo_bloco)}</td><td>${esc(t.codigo_talhao)}</td>`+
+            `<td>${t.area_hectares==null?'—':Number(t.area_hectares).toLocaleString('pt-BR',{maximumFractionDigits:2})}</td>`+
+            `<td>${esc(t.variedade||'—')}</td><td>${t.numero_corte===null||t.numero_corte===undefined?'—':(t.numero_corte===0?'Plantio':t.numero_corte+'º corte')}</td>`+
+            `<td>${esc(t.maturacao||'—')}</td><td>${situacao}</td></tr>`;
+    }).join(''):'<tr><td colspan="8" class="muted">Nenhum talhão cadastrado para este cliente.</td></tr>';
+    $('bc-talhoes-resumo').textContent=`${lista.length} talhão(ões): ${comBloco} em bloco · ${semBloco} sem bloco · ${semEstagio} sem estágio ou maturação.`;
+}
 async function sugerirBlocos(){
-    aviso('Calculando a sugestão de blocos…','info');
+    aviso('Calculando a divisão em blocos…','info');
     const {data,error}=await sb.rpc('broca_sugerir_blocos',{p_cliente_id:cli()});
     if(error) return aviso('Erro: '+error.message,'error');
     sugestao=data||[];
-    const grupos=new Map();
-    sugestao.forEach(r=>{ if(!grupos.has(r.bloco_ref)) grupos.set(r.bloco_ref,{corte:r.numero_corte,mat:r.maturacao,total:r.total_bloco_ha,talhoes:[]}); grupos.get(r.bloco_ref).talhoes.push(r); });
-    $('corpo-blocos').innerHTML=[...grupos.entries()].map(([ref,g])=>
-        `<tr><td>Bloco ${String(ref).padStart(2,'0')}</td><td>${g.corte===0?'Plantio':g.corte+'º corte'}</td><td>${esc(g.mat)}</td>`+
-        `<td>${g.talhoes.map(t=>esc(t.codigo)).join(', ')}</td><td>${Number(g.total).toLocaleString('pt-BR',{maximumFractionDigits:2})}</td></tr>`).join('')
-        ||'<tr><td colspan="5" class="muted">Nenhum talhão com estágio e maturação cadastrados.</td></tr>';
-    $('sugestao-resumo').textContent=`${grupos.size} bloco(s) sugerido(s) para ${sugestao.length} talhão(ões). Nada foi gravado.`;
-    $('aprovar').disabled=!sugestao.length;
-    aviso('Sugestão pronta. Confira e clique em "Aprovar sugestão" para gravar.','ok');
+    const grupos=new Set(sugestao.map(r=>r.bloco_ref));
+    $('sugestao-resumo').textContent=sugestao.length?`Prévia: ${grupos.size} bloco(s) para ${sugestao.length} talhão(ões). Nada foi gravado.`:'Nenhum talhão com estágio e maturação para agrupar.';
+    aviso(sugestao.length?'Prévia pronta. Para gravar, clique em "Criar blocos pelos parâmetros".':'','info');
 }
-async function aprovarBlocos(){
-    if(!sugestao.length) return;
-    if(!confirm('Gravar estes blocos? Eles passam a valer para as armadilhas e recomendações.')) return;
+async function criarBlocos(){
+    const id=cli();
+    const {data,error}=await sb.rpc('broca_sugerir_blocos',{p_cliente_id:id});
+    if(error) return aviso('Erro: '+error.message,'error');
+    sugestao=data||[];
+    if(!sugestao.length) return aviso('Nenhum talhão com estágio e maturação para agrupar. Complete o cadastro dos talhões primeiro.','error');
     const grupos=new Map();
     sugestao.forEach(r=>{ if(!grupos.has(r.bloco_ref)) grupos.set(r.bloco_ref,{corte:r.numero_corte,mat:r.maturacao,talhoes:[]}); grupos.get(r.bloco_ref).talhoes.push(r); });
+    const {data:existentes,error:eEx}=await sb.from('broca_blocos').select('id').eq('cliente_id',id);
+    if(eEx) return aviso('Erro: '+eEx.message,'error');
+    const substituir=(existentes||[]).length>0;
+    const msg=`Criar ${grupos.size} bloco(s) para ${sugestao.length} talhão(ões), até o limite configurado?`+
+        (substituir?`\n\nJá existem ${existentes.length} bloco(s) deste cliente. Eles serão substituídos (só se não estiverem em uso por armadilhas ou recomendações).`:'');
+    if(!confirm(msg)) return;
+    if(substituir){
+        const ids=existentes.map(x=>x.id);
+        const {error:eBt}=await sb.from('broca_bloco_talhoes').delete().in('bloco_id',ids);
+        if(eBt) return aviso('Erro ao remover talhões dos blocos antigos: '+eBt.message,'error');
+        const {error:eB}=await sb.from('broca_blocos').delete().in('id',ids);
+        if(eB) return aviso('Não foi possível substituir os blocos antigos (estão em uso por armadilhas ou recomendações): '+eB.message,'error');
+    }
     let criados=0;
     for(const [ref,g] of grupos){
         const nome=`Bloco ${String(ref).padStart(2,'0')} · ${g.corte===0?'plantio':g.corte+'º corte'} · ${g.mat}`;
-        const {data:b,error:e1}=await sb.from('broca_blocos').insert({cliente_id:cli(),nome,numero_corte:g.corte,maturacao:g.mat}).select('id').single();
+        const {data:b,error:e1}=await sb.from('broca_blocos').insert({cliente_id:id,nome,numero_corte:g.corte,maturacao:g.mat}).select('id').single();
         if(e1) return aviso('Erro ao criar '+nome+': '+e1.message,'error');
-        const {error:e2}=await sb.from('broca_bloco_talhoes').insert(g.talhoes.map(t=>({bloco_id:b.id,talhao_id:t.talhao_id,cliente_id:cli(),area_ha:t.area_ha})));
+        const {error:e2}=await sb.from('broca_bloco_talhoes').insert(g.talhoes.map(t=>({bloco_id:b.id,talhao_id:t.talhao_id,cliente_id:id,area_ha:t.area_ha})));
         if(e2) return aviso('Erro nos talhões de '+nome+': '+e2.message,'error');
         criados++;
     }
-    aviso(`${criados} bloco(s) gravado(s).`,'ok');
-    sugestao=[]; $('aprovar').disabled=true;
-    carregar();
+    sugestao=[];
+    $('sugestao-resumo').textContent='';
+    await carregar();
+    aviso(`${criados} bloco(s) criado(s) para ${criados?'os talhões com estágio e maturação':'nenhum talhão'}.`,'ok');
 }
 async function padrao(){
     const {error}=await sb.rpc('broca_padrao_cliente',{p_cliente_id:cli()});
@@ -2619,7 +2663,7 @@ $('salvar-regras').addEventListener('click',salvarRegras);
 $('add-produto').addEventListener('click',()=>{$('corpo-produtos').insertAdjacentHTML('beforeend',linhaProduto(null));});
 $('salvar-produtos').addEventListener('click',salvarProdutos);
 $('sugerir').addEventListener('click',sugerirBlocos);
-$('aprovar').addEventListener('click',aprovarBlocos);
+$('criar-blocos').addEventListener('click',criarBlocos);
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-remover]'); if(b) b.closest('tr').remove();});
 mostrarConjunto();
 document.getElementById('btn-broca-config').addEventListener('click',()=>{
