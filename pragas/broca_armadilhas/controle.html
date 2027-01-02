@@ -67,8 +67,28 @@ th{color:#9ab3a3;font-size:.72rem;text-transform:uppercase}
     </section>
 
     <section class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <h2 style="margin:0">Área recomendada x monitorada</h2>
+            <div><label for="ano-comp" style="margin:0">Ano</label> <select id="ano-comp"></select></div>
+        </div>
+        <p class="sub">Área monitorada = área dos blocos recomendados que receberam coleta depois da recomendação.</p>
+        <div class="grid2" style="display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:center">
+            <div id="velo-rec"></div>
+            <div id="barras-mes"></div>
+        </div>
+    </section>
+
+    <section class="panel">
         <h2>Aplicações e retorno ao monitoramento</h2>
         <div style="overflow-x:auto"><table><thead><tr><th>Bloco</th><th>Produto</th><th>Aplicada em</th><th>Residual</th><th>Monitorar a partir de</th></tr></thead><tbody id="apls"></tbody></table></div>
+    </section>
+
+    <section class="panel">
+        <h2>Área recomendada x aplicada, e prazo</h2>
+        <p class="sub">Cada recomendação é classificada pela data da aplicação em relação ao prazo (aplicar até).</p>
+        <div id="cards-prazo" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:10px 0"></div>
+        <div id="barra-aplicada"></div>
+        <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Bloco</th><th>Área (ha)</th><th>Avaliação</th><th>Aplicar até</th><th>Aplicada em</th><th>Classificação</th></tr></thead><tbody id="tab-prazo"></tbody></table></div>
     </section>
 </main>
 <script>
@@ -83,6 +103,91 @@ const somaDias=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUT
 function aviso(m,erro){const e=$('status');e.textContent=m;e.style.display=m?'block':'none';e.className='status'+(erro?' error':'');}
 let cliente=null, recs=[], produtos=[], blocos=new Map(), resid=new Map();
 
+let areaBloco=new Map(), coletasTodas=[], armadilhasMap=new Map();
+async function carregarComparativos(){
+    const [bt,arm,col]=await Promise.all([
+        sb.from('broca_bloco_talhoes').select('bloco_id,area_ha'),
+        sb.from('broca_armadilhas').select('id,bloco_id'),
+        sb.from('broca_coletas').select('armadilha_id,data_coleta')
+    ]);
+    for(const x of [bt,arm,col]) if(x.error) throw new Error(x.error.message);
+    areaBloco=new Map();
+    (bt.data||[]).forEach(x=>areaBloco.set(x.bloco_id,(areaBloco.get(x.bloco_id)||0)+(Number(x.area_ha)||0)));
+    armadilhasMap=new Map((arm.data||[]).map(x=>[x.id,x.bloco_id]));
+    coletasTodas=(col.data||[]).map(x=>({bloco:armadilhasMap.get(x.armadilha_id),data:String(x.data_coleta).slice(0,10)})).filter(x=>x.bloco);
+}
+function velocimetroHTML(pct,texto,rodape){
+    const p=Math.max(0,Math.min(100,pct||0)), ang=Math.PI*(1-p/100), cx=150, cy=130, r=110;
+    const arco=(a1,a2)=>{const x1=cx+r*Math.cos(a1),y1=cy-r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy-r*Math.sin(a2);return `M${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2}`;};
+    const x=cx+r*Math.cos(ang), y=cy-r*Math.sin(ang);
+    return `<svg viewBox="0 0 300 160" style="width:100%;max-width:300px;display:block;margin:auto">`+
+        `<path d="${arco(Math.PI,0)}" fill="none" stroke="#173124" stroke-width="22" stroke-linecap="round"/>`+
+        (p>0?`<path d="${arco(Math.PI,ang)}" fill="none" stroke="#22c55e" stroke-width="22" stroke-linecap="round"/>`:'')+
+        `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`+
+        `<circle cx="${cx}" cy="${cy}" r="8" fill="#fff"/>`+
+        `<text x="${cx}" y="${cy-26}" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">${texto}</text></svg>`+
+        `<p class="sub" style="text-align:center;margin:6px 0 0">${rodape}</p>`;
+}
+const ha=v=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' ha';
+function renderComparativos(){
+    const sel=$('ano-comp');
+    const anos=[...new Set(recs.map(r=>String(r.data_avaliacao).slice(0,4)))].sort().reverse();
+    if(!anos.length) anos.push(String(new Date().getFullYear()));
+    if(!sel.options.length||[...sel.options].map(o=>o.value).join()!==anos.join()) sel.innerHTML=anos.map(a=>`<option value="${a}">${a}</option>`).join('');
+    const ano=sel.value||anos[0];
+    const rAno=recs.filter(r=>r.status!=='cancelada'&&String(r.data_avaliacao).slice(0,4)===ano);
+    /* área recomendada: blocos distintos com recomendação no ano */
+    const blocosRec=new Set(rAno.map(r=>r.bloco_id));
+    const recHa=[...blocosRec].reduce((s,b)=>s+(areaBloco.get(b)||0),0);
+    /* área monitorada: blocos recomendados com coleta depois da recomendação */
+    const dataRec=new Map();
+    rAno.forEach(r=>{ const d=String(r.data_avaliacao).slice(0,10); if(!dataRec.has(r.bloco_id)||d<dataRec.get(r.bloco_id)) dataRec.set(r.bloco_id,d); });
+    const monitorados=new Set();
+    coletasTodas.forEach(c=>{ if(dataRec.has(c.bloco)&&c.data>=dataRec.get(c.bloco)) monitorados.add(c.bloco); });
+    const monHa=[...monitorados].reduce((s,b)=>s+(areaBloco.get(b)||0),0);
+    const pct=recHa>0?monHa/recHa*100:0;
+    $('velo-rec').innerHTML=velocimetroHTML(pct,pct.toFixed(0)+'%',`${ha(monHa)} monitorados de ${ha(recHa)} recomendados`);
+    /* barras por mês */
+    const meses=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    const porMes=meses.map((nome,i)=>{
+        const mm=String(i+1).padStart(2,'0');
+        const recM=new Set(rAno.filter(r=>String(r.data_avaliacao).slice(5,7)===mm).map(r=>r.bloco_id));
+        const monM=new Set(coletasTodas.filter(c=>c.data.slice(0,4)===ano&&c.data.slice(5,7)===mm).map(c=>c.bloco));
+        return {nome,rec:[...recM].reduce((s,b)=>s+(areaBloco.get(b)||0),0),mon:[...monM].reduce((s,b)=>s+(areaBloco.get(b)||0),0)};
+    });
+    const max=Math.max(...porMes.map(m=>Math.max(m.rec,m.mon)),1);
+    $('barras-mes').innerHTML='<div style="display:flex;gap:14px;font-size:.8rem;margin-bottom:6px"><span><i style="display:inline-block;width:12px;height:12px;background:#64748b;border-radius:2px"></i> recomendada</span><span><i style="display:inline-block;width:12px;height:12px;background:#22c55e;border-radius:2px"></i> monitorada</span></div>'+
+        '<div style="display:flex;align-items:flex-end;gap:6px;height:180px">'+porMes.map(m=>
+            `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">`+
+            `<div style="display:flex;gap:2px;align-items:flex-end;height:150px"><div title="recomendada ${ha(m.rec)}" style="width:12px;height:${(m.rec/max*150).toFixed(0)}px;background:#64748b;border-radius:3px 3px 0 0"></div>`+
+            `<div title="monitorada ${ha(m.mon)}" style="width:12px;height:${(m.mon/max*150).toFixed(0)}px;background:#22c55e;border-radius:3px 3px 0 0"></div></div>`+
+            `<small class="sub">${m.nome}</small></div>`).join('')+'</div>';
+    /* aplicação: área recomendada x aplicada e prazo */
+    const hoje0=hoje();
+    const aplPorRec=new Map((apls0||[]).filter(a=>a.recomendacao_id).map(a=>[a.recomendacao_id,a]));
+    const linhas=rAno.map(r=>{
+        const ap=aplPorRec.get(r.id);
+        let cls, cor;
+        if(ap){
+            const atraso=Math.round((Date.parse(String(ap.data_aplicacao).slice(0,10))-Date.parse(String(r.data_limite_aplicacao).slice(0,10)))/86400000);
+            if(atraso<=0){cls='Dentro do prazo';cor='#22c55e';} else {cls=`Fora do prazo (+${atraso} dia${atraso>1?'s':''})`;cor='#f59e0b';}
+        } else if(r.status==='pendente' && hoje0>String(r.data_limite_aplicacao).slice(0,10)){cls='Vencida sem aplicação';cor='#ef4444';}
+        else {cls='Em aberto';cor='#64748b';}
+        return {r,ap,cls,cor,ha:areaBloco.get(r.bloco_id)||0};
+    });
+    const grupo=k=>linhas.filter(x=>x.cls.startsWith(k));
+    const soma=arr=>arr.reduce((s,x)=>s+x.ha,0);
+    const cards=[['Dentro do prazo',grupo('Dentro')],['Fora do prazo',grupo('Fora')],['Em aberto',grupo('Em aberto')],['Vencida sem aplicação',grupo('Vencida')]];
+    $('cards-prazo').innerHTML=cards.map(([n,arr])=>`<div class="kpi" style="background:linear-gradient(145deg,#153524,#0c1d14);border:1px solid #2f5b40;border-radius:14px;padding:14px"><small style="color:#9bc7a8;font-size:.72rem;text-transform:uppercase">${n}</small><strong style="display:block;font-size:1.3rem;color:#fff;margin-top:4px">${arr.length} bloco(s)</strong><span class="sub">${ha(soma(arr))}</span></div>`).join('');
+    const recAreaHa=soma(linhas), aplHa=soma(linhas.filter(x=>x.ap));
+    const pa=recAreaHa>0?aplHa/recAreaHa*100:0;
+    $('barra-aplicada').innerHTML=`<div style="font-size:.9rem;margin-bottom:4px">Área aplicada: <b>${ha(aplHa)}</b> de <b>${ha(recAreaHa)}</b> recomendados (${pa.toFixed(0)}%)</div>`+
+        `<div style="background:#173124;border-radius:6px;height:16px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,pa).toFixed(1)}%;background:linear-gradient(90deg,#22c55e,#86efac)"></i></div>`;
+    $('tab-prazo').innerHTML=linhas.length?linhas.map(x=>`<tr><td>${esc(blocos.get(x.r.bloco_id)||'—')}</td><td>${ha(x.ha)}</td><td>${dt(x.r.data_avaliacao)}</td><td>${dt(x.r.data_limite_aplicacao)}</td>`+
+        `<td>${x.ap?dt(x.ap.data_aplicacao):'—'}</td><td><span class="tag" style="background:${x.cor};color:#0b1a10">${esc(x.cls)}</span></td></tr>`).join('')
+        :'<tr><td colspan="6" class="sub">Nenhuma recomendação no ano selecionado.</td></tr>';
+}
+let apls0=[];
 async function carregar(){
     const [r,p,a,b]=await Promise.all([
         sb.from('broca_recomendacoes').select('*').order('data_avaliacao',{ascending:false}),
@@ -108,8 +213,12 @@ async function carregar(){
         const p=produtos.find(q=>q.id===x.produto_id);
         return `<tr><td>${esc(blocos.get(x.bloco_id)||'—')}</td><td>${esc(p?p.nome:'produto')}</td><td>${dt(x.data_aplicacao)}</td><td>${resid.get(x.produto_id)??'—'} dias</td><td><b>${dt(x.data_retorno_monitoramento)}</b></td></tr>`;}).join('')
         :'<tr><td colspan="5" class="sub">Nenhuma aplicação registrada.</td></tr>';
+    apls0=a.data||[];
+    await carregarComparativos();
+    renderComparativos();
     atualizarPrevia();
 }
+$('ano-comp')?.addEventListener('change',()=>renderComparativos());
 function atualizarPrevia(){
     const prod=$('prod').value, d=$('data').value;
     if(!prod||!d){ $('previa').textContent=''; return; }
